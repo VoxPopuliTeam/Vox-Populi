@@ -1252,13 +1252,20 @@ int PathDestValid(int iToX, int iToY, const SPathFinderUserData&, const CvAStar*
 
 //	--------------------------------------------------------------------------------
 /// Standard path finder - determine heuristic cost
-int PathHeuristic(int /*iCurrentX*/, int /*iCurrentY*/, int iNextX, int iNextY, int iDestX, int iDestY, int iBaseMoves)
+int PathHeuristic(int /*iCurrentX*/, int /*iCurrentY*/, int iNextX, int iNextY, int iDestX, int iDestY, int iBaseMoves, int iDomain)
 {
 	//for the heuristic to be admissible, it needs to never overestimate the cost of reaching the target
 	//a regular step by a unit costs PATH_BASE_COST*MOVE_DENOMINATOR/MOVES_PER_TURN
-	//for a unit on a road, moves per turn can be high ... let's assume 10 per movement point
+	//land units can be fast on railroads ... let's assume 10 tiles per movement point, which gives a
+	//floor of MOVE_DENOMINATOR/10 per step (this also matches the free city disembark cost)
+	//air and naval units can't use land routes at all: their cheapest step is one full movement point
+	//(GetCostsForMove returns exactly MOVE_DENOMINATOR for air, water terrain costs at least one move),
+	//so they get a 10x tighter floor without breaking admissibility
+	//unknown domains fall back to the conservative land floor
+	int iMinStepCost = (iDomain == DOMAIN_SEA || iDomain == DOMAIN_AIR) ?
+		GD_INT_GET(MOVE_DENOMINATOR) : GD_INT_GET(MOVE_DENOMINATOR)/10;
 
-	return plotDistance(iNextX, iNextY, iDestX, iDestY)*PATH_BASE_COST*6/iBaseMoves;
+	return plotDistance(iNextX, iNextY, iDestX, iDestY)*PATH_BASE_COST*iMinStepCost/iBaseMoves;
 }
 
 //	--------------------------------------------------------------------------------
@@ -1771,8 +1778,8 @@ void CvTwoLayerPathFinder::NodeAddedToPath(CvAStarNode* parent, CvAStarNode* nod
 	if (node->m_iHeuristicCost == 0 && udHeuristic && isValid(m_iXdest, m_iYdest))
 	{
 		int iHeuristicCost = parent ?
-			udHeuristic(parent->m_iX, parent->m_iY, node->m_iX, node->m_iY, m_iXdest, m_iYdest, pCacheData->baseMoves(false)):
-			udHeuristic(m_iXstart, m_iYstart, node->m_iX, node->m_iY, m_iXdest, m_iYdest, pCacheData->baseMoves(false));
+			udHeuristic(parent->m_iX, parent->m_iY, node->m_iX, node->m_iY, m_iXdest, m_iYdest, pCacheData->baseMoves(false), pCacheData->getDomainType()):
+			udHeuristic(m_iXstart, m_iYstart, node->m_iX, node->m_iY, m_iXdest, m_iYdest, pCacheData->baseMoves(false), pCacheData->getDomainType());
 		node->m_iHeuristicCost = iHeuristicCost;
 	}
 	node->m_iTotalCost = node->m_iKnownCost*giKnownCostWeight + node->m_iHeuristicCost*giHeuristicCostWeight;
@@ -1866,14 +1873,14 @@ int StepDestValid(int iToX, int iToY, const SPathFinderUserData&, const CvAStar*
 
 //	--------------------------------------------------------------------------------
 /// Default heuristic cost
-int StepHeuristic(int /*iCurrentX*/, int /*iCurrentY*/, int iNextX, int iNextY, int iDestX, int iDestY, int /*iBaseMoves*/)
+int StepHeuristic(int /*iCurrentX*/, int /*iCurrentY*/, int iNextX, int iNextY, int iDestX, int iDestY, int /*iBaseMoves*/, int /*iDomain*/)
 {
 	return plotDistance(iNextX, iNextY, iDestX, iDestY) * PATH_BASE_COST;
 }
 
 //	--------------------------------------------------------------------------------
 /// Heuristic cost for land trade routes. Plot costs can be much lower than PATH_BASE_COST, see TradePathLandCost
-int StepHeuristicTradeLand(int /*iCurrentX*/, int /*iCurrentY*/, int iNextX, int iNextY, int iDestX, int iDestY, int /*iBaseMoves*/)
+int StepHeuristicTradeLand(int /*iCurrentX*/, int /*iCurrentY*/, int iNextX, int iNextY, int iDestX, int iDestY, int /*iBaseMoves*/, int /*iDomain*/)
 {
 	return plotDistance(iNextX, iNextY, iDestX, iDestY) * PATH_BASE_COST / 4;
 }
@@ -2010,9 +2017,10 @@ void CvStepFinder::NodeAddedToPath(CvAStarNode* parent, CvAStarNode* node, int i
 	//compute heuristic cost only once ...
 	if (node->m_iHeuristicCost == 0 && udHeuristic && isValid(m_iXdest, m_iYdest))
 	{
+		//no unit involved, so there's no domain to pass - the step heuristics ignore the parameter
 		int iHeuristicCost = parent ?
-			udHeuristic(parent->m_iX, parent->m_iY, node->m_iX, node->m_iY, m_iXdest, m_iYdest, 1):
-			udHeuristic(m_iXstart, m_iYstart, node->m_iX, node->m_iY, m_iXdest, m_iYdest, 1);
+			udHeuristic(parent->m_iX, parent->m_iY, node->m_iX, node->m_iY, m_iXdest, m_iYdest, 1, NO_DOMAIN):
+			udHeuristic(m_iXstart, m_iYstart, node->m_iX, node->m_iY, m_iXdest, m_iYdest, 1, NO_DOMAIN);
 		node->m_iHeuristicCost = iHeuristicCost;
 	}
 	node->m_iTotalCost = node->m_iKnownCost*giKnownCostWeight + node->m_iHeuristicCost*giHeuristicCostWeight;
@@ -3184,6 +3192,12 @@ bool CvTwoLayerPathFinder::AddStopNodeIfRequired(const CvAStarNode* current, con
 		pStopNode->m_kCostCacheData = current->m_kCostCacheData;
 		pStopNode->m_bIsStopNode = true;
 		
+		//NOTE: this AddToOpen is deliberately not guarded by an m_bIsOpen check. It's safe because each
+		//first-layer node is expanded at most once per run (CreateChildren runs once per popped node and
+		//LinkChild never re-adds open or closed nodes), so the partial-move node can't already be in the
+		//open list here. Stop nodes have m_iMoves == 0, so if one is expanded later, the guard at the top
+		//of this function prevents nested stop nodes. If that once-per-run invariant ever breaks, duplicate
+		//open-list entries would corrupt m_iOpenListIndex and the heap.
 		AddToOpen(pStopNode);
 		return true;
 	}
