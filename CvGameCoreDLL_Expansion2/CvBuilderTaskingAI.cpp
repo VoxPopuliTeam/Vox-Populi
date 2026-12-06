@@ -1915,11 +1915,11 @@ vector<OptionWithScore<BuilderDirective>> CvBuilderTaskingAI::GetRouteDirectives
 		}
 	}
 
-	map<CvPlot*, pair<int, int>> plotValues;
-	map<CvPlot*, RouteTypes> plotBestRouteType;
-	map<CvPlot*, PlannedRoute> plotShortestRoute;
-	map<CvPlot*, int> plotShortestRouteBuildTime;
-	map<CvPlot*, RoutePurpose> plotPurposes;
+	map<CvPlot*, pair<int, int>, PrSortByPlotIndex> plotValues;
+	map<CvPlot*, RouteTypes, PrSortByPlotIndex> plotBestRouteType;
+	map<CvPlot*, PlannedRoute, PrSortByPlotIndex> plotShortestRoute;
+	map<CvPlot*, int, PrSortByPlotIndex> plotShortestRouteBuildTime;
+	map<CvPlot*, RoutePurpose, PrSortByPlotIndex> plotPurposes;
 	// Loop through all the best routes and give their respective plots the best value out of all possible paths
 	for (map<PlotPair, pair<int, int>>::const_iterator it = bestRouteValues.begin(); it != bestRouteValues.end(); ++it)
 	{
@@ -1958,7 +1958,7 @@ vector<OptionWithScore<BuilderDirective>> CvBuilderTaskingAI::GetRouteDirectives
 	}
 
 	// Finally, add build directives to the all the chosen plots
-	for (map<CvPlot*, pair<int, int>>::const_iterator it = plotValues.begin(); it != plotValues.end(); ++it)
+	for (map<CvPlot*, pair<int, int>, PrSortByPlotIndex>::const_iterator it = plotValues.begin(); it != plotValues.end(); ++it)
 	{
 		CvPlot* pPlot = it->first;
 		int iValue = it->second.first + it->second.second;
@@ -6100,7 +6100,7 @@ void CvBuilderTaskingAI::SetupExtraXAdjacentPlots()
 
 void CvBuilderTaskingAI::SetupExtraXAdjacentPlotsForBuild(BuildTypes eBuild, ImprovementTypes eImprovement, int iAdjacencyRequirement)
 {
-	set<CvPlot*> sPlotsToCheck;
+	set<CvPlot*, PrSortByPlotIndex> sPlotsToCheck;
 
 	for (int iI = 0; iI < GC.getMap().numPlots(); iI++)
 	{
@@ -6111,8 +6111,8 @@ void CvBuilderTaskingAI::SetupExtraXAdjacentPlotsForBuild(BuildTypes eBuild, Imp
 
 	while (!sPlotsToCheck.empty())
 	{
-		set<CvPlot*> sNewPlotsToCheck;
-		for (set<CvPlot*>::const_iterator it = sPlotsToCheck.begin(); it != sPlotsToCheck.end(); ++it)
+		set<CvPlot*, PrSortByPlotIndex> sNewPlotsToCheck;
+		for (set<CvPlot*, PrSortByPlotIndex>::const_iterator it = sPlotsToCheck.begin(); it != sPlotsToCheck.end(); ++it)
 		{
 			CvPlot* pPlot = *it;
 
