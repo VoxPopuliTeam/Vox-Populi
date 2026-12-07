@@ -53,7 +53,7 @@ public:
 		if( !index ) { lua_pushnil(L); return; }
 		if( void* ud = luaVp_tryPushUIDObject(L,index) )
 		{
-			if( LuaUID::isValidUD(ud) ) { return; }
+			if( lua_objlen(L,-1) == sizeof(ScriptingUID) && LuaUID::isValidUD(ud) ) { return; }
 			lua_pop(L,1);
 		}
 		LuaUID::constructPush(L,uid,T::getTypeTag());

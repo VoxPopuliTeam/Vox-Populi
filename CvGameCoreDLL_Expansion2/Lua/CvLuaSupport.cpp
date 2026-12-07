@@ -320,206 +320,95 @@ namespace LuaSupport {
 		//ScriptingContextHandle* LUACONTEXT_HANDLE = ScriptingSupport::registerContext(&LUACONTEXT);
 		
 		
-		struct BasicScriptingApiCollection : ScriptingApiCollection {
-			struct BasicObject;
+		// Writes the API straight into L's globals while it is registered. Every object's table stays on L's stack
+		// (Object::tableid) until the collection is destroyed, which restores L's stack.
+		struct LuaScriptingCollection : ScriptingApiCollection {
+			lua_State* L;
+			int prev_top;
+			LuaScriptingCollection(lua_State* L) : L(L), prev_top(lua_gettop(L)) {}
 			
-			struct chainedString {
-				chainedString( chainedString* n, const char* s ) : next(n), val(s?s:"") {}
-				const char* c_str() const { return val.c_str(); }
-				chainedString* next; 
-				std::string val; 
-			};
-			
-			struct functionEntry {
-				functionEntry* next;
-				BasicObject* owner;
-				chainedString* name;
-				functionType func;
-				functionType aux;
-			};
-			
-			template<class T>
-			struct valueEntry { valueEntry<T>* next; BasicObject* owner; chainedString* name; T val; size_t arrpos; };
-			
-			chainedString* nameStringChain;
-			functionEntry* functions;
-			valueEntry<std::string>* strings;
-			valueEntry<bool>* bools;
-			valueEntry<int>* ints;
-			BasicObject* objects;
-			
-			BasicScriptingApiCollection() :
-				nameStringChain(NULL),
-				functions(NULL),
-				strings(NULL),
-				bools(NULL),
-				ints(NULL),
-				objects(NULL) 
-				{}
+			struct Object : ScriptingApiCollection::Object, ScriptingApiCollection::Array {
+				int tableid;
+				lua_State* L;
 				
-			
-			chainedString* addName(const char* in) { return nameStringChain = new chainedString( nameStringChain, in); }
-			
-			struct BasicObject : ScriptingApiCollection::Object, ScriptingApiCollection::Array {
-				BasicObject* next;
-				BasicScriptingApiCollection* parent;
-				chainedString* name;
-				int type_or_rows; // -1=Utility -2=GamecoreUtility -3=GamcoreType, 0<=Array
-				uid_ttag_t type_tag; // GamecoreType only
-				
-				BasicObject(BasicObject* n, BasicScriptingApiCollection* p, chainedString* s, int t, uid_ttag_t tag = 0)
-					: next(n), parent(p), name(s), type_or_rows(t), type_tag(tag) {}
+				Object(int tableid, lua_State* L) : tableid(tableid), L(L) {}
 				
 				virtual void registerFunction( const char* name, functionType func ) {
-					registerFunctionWithAux(name,func,NULL);
+					lua_pushcclosure(L,func,0);
+					lua_setfield(L,tableid,name);
 				}
 				virtual void registerFunctionWithAux( const char* name, functionType func, functionType aux ) {
-					functionEntry tmp = { parent->functions, this, parent->addName(name), func, aux };
-					parent->functions = new functionEntry(tmp);
+					lua_pushcclosure(L,aux,0);
+					lua_pushcclosure(L,func,1);
+					lua_setfield(L,tableid,name);
 				}
-				virtual void namedValue( const char* name, const char* val ) {
-					if(!val) return;
-					valueEntry<std::string> tmp = { parent->strings, this, parent->addName(name), val, -1 };
-					parent->strings = new valueEntry<std::string>(tmp);
-				}
-				virtual void namedValue( const char* name, int val ) {
-					valueEntry<int> tmp = { parent->ints, this, parent->addName(name), val, -1 };
-					parent->ints = new valueEntry<int>(tmp);
-				}
-				virtual void namedValue( const char* name, bool val ) {
-					valueEntry<bool> tmp = { parent->bools, this, parent->addName(name), val, -1 };
-					parent->bools = new valueEntry<bool>(tmp);
-				}
-				virtual void setVal( size_t row, const char* col, const char* val ) {
-					if(!val) return;
-					valueEntry<std::string> tmp = { parent->strings, this, parent->addName(col), val, row };
-					parent->strings = new valueEntry<std::string>(tmp);
-				}
-				virtual void setVal( size_t row, const char* col, int val ) {
-					valueEntry<int> tmp = { parent->ints, this, parent->addName(col), val, row };
-					parent->ints = new valueEntry<int>(tmp);
-				}
-				virtual void setVal( size_t row, const char* col, bool val ) {
-					valueEntry<bool> tmp = { parent->bools, this, parent->addName(col), val, row };
-					parent->bools = new valueEntry<bool>(tmp);
+				virtual void namedValue( const char* name, const char* val ) { luaEx_quickset(L,tableid,name,val); }
+				virtual void namedValue( const char* name, int val ) { luaEx_quickset(L,tableid,name,val); }
+				virtual void namedValue( const char* name, bool val ) { luaEx_quickset(L,tableid,name,val); }
+				
+				template<class T>
+				void arrset( size_t row, const char* col, T val ) {
+					lua_rawgeti(L,tableid,row);
+					if(lua_isnil(L,-1))
+					{
+						lua_pop(L,1);
+						lua_createtable(L,0,0);
+						lua_pushvalue(L,-1);
+						lua_rawseti(L,tableid,row);
+					}
+					luaEx_quickset(L,-1,col,val);
+					lua_pop(L,1);
 				}
 				
+				virtual void setVal( size_t row, const char* col, const char* val ) { if(!val) return; arrset(row,col,val); }
+				virtual void setVal( size_t row, const char* col, int val ) { arrset(row,col,val); }
+				virtual void setVal( size_t row, const char* col, bool val ) { arrset(row,col,val); }
 			};
 			
+			std::list<Object> objlist;
 			
-			virtual Object& addUtility( const char* name ) { return *(objects = new BasicObject(objects,this,addName(name),-1) ); }
-			virtual Object& addGamecoreUtility( const char* name ) { return *(objects = new BasicObject(objects,this,addName(name),-2) ); }
-			virtual Object& addGamecoreType( const char* name, uid_ttag_t type_tag ) { return *(objects = new BasicObject(objects,this,addName(name),-3,type_tag) ); }
+			Object& getobj( const char* name, int rows_hint = 0 ) {
+				// one slot stays for the table; the Object functions need up to 3 more on top
+				luaL_checkstack(L,4,"LuaScriptingCollection: too many objects");
+				lua_createtable(L,rows_hint,0);
+				lua_pushvalue(L,-1);
+				lua_setglobal(L,name);
+				
+				objlist.push_back(Object(lua_gettop(L),L));
+				return objlist.back();
+			}
 			
+			virtual Object& addUtility( const char* name ) { return getobj(name); }
+			virtual Object& addGamecoreUtility( const char* name ) { return getobj(name); }
 			//negative rows are UB
-			virtual Array& addGamecoreArray( const char* name, int rows ) {
-				return *(objects = new BasicObject(objects,this,addName(name),rows));
-			}
-			
-			template<class T> void chainDelete( T ll ) { while(ll) { T tmp = ll ; ll = ll->next; delete tmp; } }
-			
-			~BasicScriptingApiCollection() {
-				chainDelete(nameStringChain);
-				chainDelete(functions);
-				chainDelete(strings);
-				chainDelete(ints);
-				chainDelete(bools);
-				chainDelete(objects);
-			}
-			
-			void pushT(lua_State* L, int v) { lua_pushinteger(L,v); }
-			void pushT(lua_State* L, bool v) { lua_pushboolean(L,v); }
-			void pushT(lua_State* L, const std::string& v) { lua_pushstring(L,v.c_str()); }
-			
-			template<class T>
-			void scanPushList(lua_State* L,BasicObject* owner,T* chain) {
-				for(T* it = chain; it; it=it->next)
-				{
-					if(owner!=it->owner) continue;
-					if(it->arrpos!=((size_t)-1))
-					{
-						//put the array entry into stack pos 2...
-						lua_rawgeti(L,-1,it->arrpos);
-						if(!lua_istable(L,-1))
-						{
-							lua_pop(L,1);
-							lua_createtable(L,0,0);
-							lua_pushvalue(L,-1);
-							lua_rawseti(L,-3,it->arrpos);
-						}
-						pushT(L,it->val);
-						lua_setfield(L,-2,it->name->c_str());
-						lua_pop(L,1);
-						//...pop it
-					}
-					else
-					{
-						pushT(L,it->val);
-						lua_setfield(L,-2,it->name->c_str());
-					}
-				}
-			}
-			
-			// Fills these globals of L, recreated on every push:
-			//  vputils            - utilities
-			//  gamecore-statics   - gamecore utilities and arrays (only if includeGamecore)
-			//  LuaTypes           - gamecore types' function tables (only if includeGamecore)
-			// A gamecore type's function table is also the __index of its metatable (vpdllinternals[tag].__meta).
-			void push(lua_State* L, bool includeGamecore)
-			{
-				const int base = lua_gettop(L);
-				lua_createtable(L,0,0);
-				const int utils = lua_gettop(L);
-				lua_createtable(L,0,0);
-				const int statics = lua_gettop(L);
-				lua_createtable(L,0,0);
-				const int types = lua_gettop(L);
+			virtual Array& addGamecoreArray( const char* name, int rows_hint ) { return getobj(name,rows_hint); }
+			virtual Object& addGamecoreType( const char* name, uid_ttag_t type_tag ) {
+				Object& gctype = getobj(name);
 				
-				for( BasicObject* obj = objects ; obj ; obj=obj->next )
-				{
-					if((!includeGamecore)&&(obj->type_or_rows!=-1)) continue;
-					lua_createtable(L,obj->type_or_rows>0?obj->type_or_rows:0,0);
-					scanPushList(L,obj,strings);
-					scanPushList(L,obj,ints);
-					scanPushList(L,obj,bools);
-					for(functionEntry* it = functions; it; it=it->next)
-					{
-						if(obj!=it->owner) continue;
-						if(it->aux) lua_pushcclosure(L,it->aux,0);
-						lua_pushcclosure(L,it->func,it->aux?1:0);
-						lua_setfield(L,-2,it->name->c_str());
-					}
-					
-					switch(obj->type_or_rows)
-					{
-					case -1: lua_setfield(L,utils,obj->name->c_str()); break;
-					case -3:
-						lua_pushvalue(L,-1);
-						lua_setfield(L,types,obj->name->c_str());
-						luaVp_registerMetatable(L,obj->type_tag,obj->name->c_str());
-						break;
-					default: lua_setfield(L,statics,obj->name->c_str()); break; // -2 and arrays
-					}
-				}
-				
-				lua_pushvalue(L,utils);
-				lua_setglobal(L,"vputils");
-				if(includeGamecore)
-				{
-					lua_pushvalue(L,statics);
-					lua_setglobal(L,"gamecore-statics");
-					lua_pushvalue(L,types);
+				lua_getglobal(L,"LuaTypes");
+				if( lua_isnil(L,-1) ) {
+					lua_pop(L,1);
+					lua_createtable(L,0,0);
+					lua_pushvalue(L,-1);
 					lua_setglobal(L,"LuaTypes");
 				}
-				lua_settop(L,base);
+				lua_pushvalue(L,gctype.tableid);
+				lua_setfield(L,-2,name);
+				lua_pop(L,1);
+				
+				lua_pushvalue(L,gctype.tableid);
+				luaVp_registerMetatable(L,type_tag,name);
+				
+				return gctype;
 			}
+			
+			~LuaScriptingCollection() { lua_settop(L,prev_top); }
 			
 		};
 		
 		void DoRegisterScriptDataNew(lua_State* L) {
-			BasicScriptingApiCollection coll;
+			LuaScriptingCollection coll(L);
 			ScriptingSupport::registerApi(&coll);
-			coll.push(L,true);
 		}
 		
 		//-------------------------------------------------------------------------------------------------//
