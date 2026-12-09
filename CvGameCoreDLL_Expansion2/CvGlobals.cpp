@@ -3563,6 +3563,165 @@ static void RemoveStackOverflowHandler()
 		g_hStackOverflowDone = NULL;
 	}
 }
+
+// Linux (Wine): keep the fullscreen game window on its monitor.
+// When fullscreen is left and re-entered quickly (switching desktops while the game starts), Wine can
+// keep the window's tiled rectangle (below the desktop's bar) while the window is really fullscreen at
+// the monitor's corner. Clicks then land a bar's height above the cursor and the bottom of the screen
+// cannot be clicked, until a resolution change moves the window. This thread does that move: when the
+// game window has the fullscreen style but not its monitor's rectangle, it is put back on the monitor.
+// It sleeps until Wine reports that the game window moved or came to the front, checks once things have
+// settled, and gives up if the window manager keeps moving the window away (a window tiled on purpose).
+
+// user32 functions and values that CvGameCoreDLLUtil_Win32Headers.h leaves out (NOUSER)
+extern "C" {
+	__declspec(dllimport) HWND __stdcall FindWindowA(const char* lpClassName, const char* lpWindowName);
+	__declspec(dllimport) int __stdcall GetClassNameA(HWND hWnd, char* lpClassName, int nMaxCount);
+	__declspec(dllimport) HWND __stdcall GetForegroundWindow();
+	__declspec(dllimport) BOOL __stdcall IsWindowVisible(HWND hWnd);
+	__declspec(dllimport) BOOL __stdcall IsIconic(HWND hWnd);
+	__declspec(dllimport) LONG __stdcall GetWindowLongA(HWND hWnd, int nIndex);
+	__declspec(dllimport) BOOL __stdcall GetWindowRect(HWND hWnd, RECT* lpRect);
+	__declspec(dllimport) BOOL __stdcall SetWindowPos(HWND hWnd, HWND hWndInsertAfter, int X, int Y, int cx, int cy, UINT uFlags);
+	__declspec(dllimport) DWORD __stdcall MsgWaitForMultipleObjects(DWORD nCount, const HANDLE* pHandles, BOOL fWaitAll,
+		DWORD dwMilliseconds, DWORD dwWakeMask);
+	__declspec(dllimport) BOOL __stdcall PeekMessageA(void* lpMsg, HWND hWnd, UINT wMsgFilterMin, UINT wMsgFilterMax, UINT wRemoveMsg);
+}
+static const char* const kGameWindowClass = "WinClass_FXS";
+static const int kGwlStyle = -16;					// GWL_STYLE
+static const LONG kWsPopup = (LONG)0x80000000L;		// WS_POPUP
+static const LONG kWsCaption = 0x00C00000L;			// WS_CAPTION
+// SWP_NOZORDER | SWP_NOOWNERZORDER | SWP_NOACTIVATE | SWP_ASYNCWINDOWPOS
+static const UINT kSwpFlags = 0x0004 | 0x0200 | 0x0010 | 0x4000;
+static const DWORD kQsAllInput = 0x04FF;	// QS_ALLINPUT
+static const UINT kPmRemove = 0x0001;		// PM_REMOVE
+static const DWORD kSettleMs = 500;		// a move or a fullscreen change comes in several steps
+
+static HANDLE g_hWineWindowQuit = NULL;
+static HANDLE g_hWineWindowThread = NULL;
+static bool g_bWineWindowEvent = false;	// only the watch thread touches it
+
+static bool SameRect(const RECT& a, const RECT& b)
+{
+	return a.left == b.left && a.top == b.top && a.right == b.right && a.bottom == b.bottom;
+}
+
+static bool IsGameWindow(HWND hWnd)
+{
+	char szClass[32];
+	return hWnd && GetClassNameA(hWnd, szClass, sizeof(szClass)) > 0 && strcmp(szClass, kGameWindowClass) == 0;
+}
+
+// Runs on the watch thread, from PeekMessage: Wine queues the event there and the game's threads do not wait
+static void CALLBACK OnWineWindowEvent(HWINEVENTHOOK, DWORD, HWND hWnd, LONG idObject, LONG idChild, DWORD, DWORD)
+{
+	if (idObject == OBJID_WINDOW && idChild == CHILDID_SELF && IsGameWindow(hWnd))
+		g_bWineWindowEvent = true;
+}
+
+// iMoves: moves in a row that did not hold; dwLastMove: when the last one was made
+static void CheckWineWindow(int& iMoves, DWORD& dwLastMove)
+{
+	HWND hWnd = FindWindowA(kGameWindowClass, NULL);
+	if (!hWnd || !IsWindowVisible(hWnd) || IsIconic(hWnd) || GetForegroundWindow() != hWnd)
+		return;
+	LONG lStyle = GetWindowLongA(hWnd, kGwlStyle);
+	if (!(lStyle & kWsPopup) || (lStyle & kWsCaption) == kWsCaption)
+		return; // windowed mode
+	MONITORINFO mi;
+	mi.cbSize = sizeof(mi);
+	RECT rc;
+	if (!GetMonitorInfoA(MonitorFromWindow(hWnd, MONITOR_DEFAULTTONEAREST), &mi) || !GetWindowRect(hWnd, &rc))
+		return;
+	if (SameRect(rc, mi.rcMonitor))
+	{
+		if (GetTickCount() - dwLastMove > 10000)
+			iMoves = 0; // the last move held
+		return;
+	}
+	if (iMoves >= 2)
+		return; // the window manager keeps it there
+	++iMoves;
+	dwLastMove = GetTickCount();
+	char szMsg[160];
+	_snprintf_s(szMsg, _countof(szMsg), _TRUNCATE, "Wine: fullscreen window was at (%d,%d)-(%d,%d), moved back to its monitor\n",
+		(int)rc.left, (int)rc.top, (int)rc.right, (int)rc.bottom);
+	OutputDebugStringA(szMsg);
+	// Asynchronous: this thread never waits for the game's busy main thread
+	SetWindowPos(hWnd, NULL, mi.rcMonitor.left, mi.rcMonitor.top, mi.rcMonitor.right - mi.rcMonitor.left,
+		mi.rcMonitor.bottom - mi.rcMonitor.top, kSwpFlags);
+}
+
+static DWORD WINAPI WineWindowThread(LPVOID)
+{
+	// Whole desktop: in the 64-bit patch this DLL runs in another process than the game window
+	HWINEVENTHOOK hMoveHook = SetWinEventHook(EVENT_OBJECT_LOCATIONCHANGE, EVENT_OBJECT_LOCATIONCHANGE, NULL, OnWineWindowEvent, 0, 0, WINEVENT_OUTOFCONTEXT);
+	HWINEVENTHOOK hFrontHook = SetWinEventHook(EVENT_SYSTEM_FOREGROUND, EVENT_SYSTEM_FOREGROUND, NULL, OnWineWindowEvent, 0, 0, WINEVENT_OUTOFCONTEXT);
+	int iMoves = 0;
+	DWORD dwLastMove = 0;
+	bool bCheckDue = true; // once at the start: the window may be off its monitor already
+	DWORD dwCheckAt = GetTickCount() + kSettleMs;
+	for (;;)
+	{
+		DWORD dwWait = INFINITE;
+		if (bCheckDue)
+		{
+			LONG lLeft = (LONG)(dwCheckAt - GetTickCount());
+			dwWait = lLeft > 0 ? (DWORD)lLeft : 0;
+		}
+		DWORD dwResult = MsgWaitForMultipleObjects(1, &g_hWineWindowQuit, FALSE, dwWait, kQsAllInput);
+		if (dwResult == WAIT_OBJECT_0 || dwResult == WAIT_FAILED)
+			break;
+		ULONG_PTR aMsg[8]; // room for a MSG (28 bytes, 48 in 64-bit); the thread has no windows, so nothing is dispatched
+		while (PeekMessageA(aMsg, NULL, 0, 0, kPmRemove))
+			;
+		if (g_bWineWindowEvent)
+		{
+			g_bWineWindowEvent = false;
+			bCheckDue = true;
+			dwCheckAt = GetTickCount() + kSettleMs;
+		}
+		else if (bCheckDue && (LONG)(dwCheckAt - GetTickCount()) <= 0)
+		{
+			bCheckDue = false;
+			CheckWineWindow(iMoves, dwLastMove);
+		}
+	}
+	if (hMoveHook)
+		UnhookWinEvent(hMoveHook);
+	if (hFrontHook)
+		UnhookWinEvent(hFrontHook);
+	return 0;
+}
+
+static void StartWineWindowWatch()
+{
+	if (g_hWineWindowThread)
+		return;
+	HMODULE hNt = GetModuleHandleA("ntdll.dll");
+	if (!hNt || !GetProcAddress(hNt, "wine_get_version"))
+		return; // Windows
+	g_hWineWindowQuit = CreateEvent(NULL, TRUE, FALSE, NULL);
+	if (g_hWineWindowQuit)
+		g_hWineWindowThread = CreateThread(NULL, 64 * 1024, WineWindowThread, NULL, 0, NULL);
+}
+
+// Before the DLL unloads: the thread's code lives in this DLL
+static void StopWineWindowWatch()
+{
+	if (g_hWineWindowThread)
+	{
+		SetEvent(g_hWineWindowQuit);
+		WaitForSingleObject(g_hWineWindowThread, 5000);
+		CloseHandle(g_hWineWindowThread);
+		g_hWineWindowThread = NULL;
+	}
+	if (g_hWineWindowQuit)
+	{
+		CloseHandle(g_hWineWindowQuit);
+		g_hWineWindowQuit = NULL;
+	}
+}
 #endif // WIN32
 
 //
@@ -3573,6 +3732,7 @@ void CvGlobals::init()
 #ifdef WIN32
 	SetUnhandledExceptionFilter(CustomFilter);
 	InstallStackOverflowHandler();
+	StartWineWindowWatch();
 
 	// Read the runtime opt-outs (marker files, environment, config.ini) once;
 	// crash-time code only checks the cached flags. Nothing set = default
@@ -3780,6 +3940,7 @@ void CvGlobals::uninit()
 {
 #ifdef WIN32
 	RemoveStackOverflowHandler();
+	StopWineWindowWatch();
 #endif
 
 	CvPlayerAI::freeStatics();
