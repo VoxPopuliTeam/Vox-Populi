@@ -607,9 +607,10 @@ end
 --- Note that Lua plot index is 1-based (by convention) while C++ plot index is 0-based.
 --- @param x integer
 --- @param y integer
+--- @param iMapW integer? # Map width, to save reading it in loops
 --- @return PlotId
-function GetLuaPlotIndexFromCoordinates(x, y)
-	local iMapW = Map.GetGridSize();
+function GetLuaPlotIndexFromCoordinates(x, y, iMapW)
+	iMapW = iMapW or Map.GetGridSize();
 	return y * iMapW + x + 1;
 end
 
@@ -624,87 +625,156 @@ function GetCoordinatesFromLuaPlotIndex(iPlotIndex)
 	return x, y;
 end
 
-local tAdjustmentForEvenY = {{0, 1}, {1, 0}, {0, -1}, {-1, -1}, {-1, 0}, {-1, 1}};
-local tAdjustmentForOddY = {{1, 1}, {1, 0}, {1, -1}, {0, -1}, {-1, 0}, {0, 1}};
+local tAdjustmentForEvenY = {
+	{0, 1}, {1, 0}, {0, -1}, {-1, -1}, {-1, 0}, {-1, 1},
+};
+local tAdjustmentForOddY = {
+	{1, 1}, {1, 0}, {1, -1}, {0, -1}, {-1, 0}, {0, 1},
+};
 
---- @param pPlot Plot
---- @param iMinR integer
---- @param iMaxR integer?
---- @param bReturnPlots true
---- @return fun(): Plot, integer
---- @overload fun(pPlot: Plot, iMinR: integer, iMaxR: integer?, bReturnPlots: false): fun(): integer, integer, integer
-local function Plot_GetPlotsOrCoordinatesInCircle(pPlot, iMinR, iMaxR, bReturnPlots)
-	if not iMaxR then
-		iMinR, iMaxR = 1, iMinR;
+-- Offsets of each ring's plots from its center, as {dx1, dy1, dx2, dy2, ...}.
+-- They depend only on the radius and on whether the center row is even or
+-- odd, not on the map, so each ring is built once and kept:
+-- tRingOffsets[iParity][iRadius]
+local tRingOffsets = {[0] = {}, [1] = {}};
+
+--- Offsets from its center of the plots on ring `iRadius`, for a center on
+--- an even (`iParity` 0) or odd (1) row.<br>
+--- The ring starts at the plot due West of the center and moves its radius
+--- number of steps in each of the six directions.
+--- @param iParity integer
+--- @param iRadius integer
+--- @return integer[]
+local function GetRingOffsets(iParity, iRadius)
+	local tOffsets = tRingOffsets[iParity][iRadius];
+	if tOffsets then
+		return tOffsets;
 	end
 
-	local iMapW, iMapH = Map.GetGridSize();
-	local iX = pPlot:GetX();
-	local iY = pPlot:GetY();
-
-	return coroutine.wrap(function ()
-		for iRadius = iMinR, iMaxR do
-			-- Locate the plot within this ring that is due West of the center plot
-			local iCurrentX = iX - iRadius;
-			local iCurrentY = iY;
-
-			-- Now loop through the six directions, moving iRadius number of times per direction.
-			-- This effectively goes through all plots on the ring.
-			for iDirection = 1, 6 do
-				for _ = 1, iRadius do
-					-- Must account for hex factor.
-					local adjustment;
-				 	if iCurrentY % 2 ~= 0 then
-						adjustment = tAdjustmentForOddY[iDirection];
-					else
-						adjustment = tAdjustmentForEvenY[iDirection];
-					end
-
-					iCurrentX, iCurrentY = ApplyHexAdjustment(iCurrentX, iCurrentY, adjustment);
-
-					-- Make sure the plot exists
-					if iCurrentX >= 0 and iCurrentX < iMapW and iCurrentY >= 0 and iCurrentY < iMapH then
-						if bReturnPlots then
-							coroutine.yield(Map.GetPlot(iCurrentX, iCurrentY), iRadius);
-						else
-							coroutine.yield(iCurrentX, iCurrentY, iRadius);
-						end
-					end
-				end
+	tOffsets = {};
+	local iDX, iDY = -iRadius, 0;
+	for iDirection = 1, 6 do
+		for _ = 1, iRadius do
+			-- Must account for hex factor
+			local tAdjustment = tAdjustmentForEvenY[iDirection];
+			if (iParity + iDY) % 2 ~= 0 then
+				tAdjustment = tAdjustmentForOddY[iDirection];
 			end
+			iDX = iDX + tAdjustment[1];
+			iDY = iDY + tAdjustment[2];
+			tOffsets[#tOffsets + 1] = iDX;
+			tOffsets[#tOffsets + 1] = iDY;
 		end
-	end);
+	end
+
+	tRingOffsets[iParity][iRadius] = tOffsets;
+	return tOffsets;
 end
 
---- Generate an iterator that loops through all plots that are `iMinR` to `iMaxR` tiles (inclusive) from `pPlot`.<br>
---- If `iMaxR` is not passed, the range is 1 to `iMinR` inclusive instead.
+--- Generate an iterator over the plots on the rings `iMinR` to `iMaxR`
+--- (inclusive) around `pPlot`, ring by ring, with the ring of each.<br>
+--- If `iMaxR` is not passed, the range is 1 to `iMinR` inclusive instead.<br>
+--- Ring 0 is empty: `pPlot` itself is never returned.<br>
+--- Plots off the map are skipped. On a wrapping map, a ring as wide as the
+--- map comes back around and returns some plots more than once.
 --- @param pPlot Plot
 --- @param iMinR integer
 --- @param iMaxR integer?
 --- @return fun(): Plot, integer
 function Plot_GetPlotsInCircle(pPlot, iMinR, iMaxR)
-	return Plot_GetPlotsOrCoordinatesInCircle(pPlot, iMinR, iMaxR, true);
+	if not iMaxR then
+		iMinR, iMaxR = 1, iMinR;
+	end
+
+	local iX, iY = pPlot:GetX(), pPlot:GetY();
+	local iParity = iY % 2;
+	local iRadius, iNext = iMinR, 1;
+	local tOffsets = GetRingOffsets(iParity, iRadius);
+
+	return function ()
+		while iRadius <= iMaxR do
+			if iNext > #tOffsets then
+				iRadius, iNext = iRadius + 1, 1;
+				tOffsets = GetRingOffsets(iParity, iRadius);
+			else
+				-- Map.GetPlot wraps the coordinates and returns nil off the map
+				local pLoopPlot = Map.GetPlot(iX + tOffsets[iNext], iY + tOffsets[iNext + 1]);
+				iNext = iNext + 2;
+				if pLoopPlot then
+					return pLoopPlot, iRadius;
+				end
+			end
+		end
+	end;
 end
 
---- Generate an iterator that loops through the coordinates of all plots that are `iMinR` to `iMaxR` tiles (inclusive) from `pPlot`.<br>
---- If `iMaxR` is not passed, the range is 1 to `iMinR` inclusive instead.
+--- Same as Plot_GetPlotsInCircle, with the coordinates of each plot instead
+--- of the plot.
 --- @param pPlot Plot
 --- @param iMinR integer
 --- @param iMaxR integer?
 --- @return fun(): integer, integer, integer
 function Plot_GetPlotCoordinatesInCircle(pPlot, iMinR, iMaxR)
-	return Plot_GetPlotsOrCoordinatesInCircle(pPlot, iMinR, iMaxR, false);
+	if not iMaxR then
+		iMinR, iMaxR = 1, iMinR;
+	end
+
+	local iMapW, iMapH = Map.GetGridSize();
+	local bWrapX, bWrapY = Map.IsWrapX(), Map.IsWrapY();
+	local iX, iY = pPlot:GetX(), pPlot:GetY();
+	local iParity = iY % 2;
+	local iRadius, iNext = iMinR, 1;
+	local tOffsets = GetRingOffsets(iParity, iRadius);
+
+	return function ()
+		while iRadius <= iMaxR do
+			if iNext > #tOffsets then
+				iRadius, iNext = iRadius + 1, 1;
+				tOffsets = GetRingOffsets(iParity, iRadius);
+			else
+				local iLoopX = iX + tOffsets[iNext];
+				local iLoopY = iY + tOffsets[iNext + 1];
+				iNext = iNext + 2;
+				if bWrapX then
+					iLoopX = iLoopX % iMapW;
+				end
+				if bWrapY then
+					iLoopY = iLoopY % iMapH;
+				end
+
+				-- Skip plots off the map
+				if iLoopX >= 0 and iLoopX < iMapW and iLoopY >= 0 and iLoopY < iMapH then
+					return iLoopX, iLoopY, iRadius;
+				end
+			end
+		end
+	end;
 end
 
 --- Get the total fertility within range of the specific plot. Mainly used for City-State and Natural Wonder site evaluation.
 --- @param plot Plot
 --- @param range integer
 --- @param yieldID YieldType? # If not specified, all 6 primary yields is considered
+--- @param tPlotFertility table<integer, number>? # Optional cache of Plot_GetFertility by plot index, filled in as plots are scored.<br>
+--- Share one table only between calls with the same yieldID while no plot changes.
 --- @return number
-function Plot_GetFertilityInRange(plot, range, yieldID)
+function Plot_GetFertilityInRange(plot, range, yieldID, tPlotFertility)
 	local value = 0;
 	for nearPlot, distance in Plot_GetPlotsInCircle(plot, range) do
-		value = value + Plot_GetFertility(nearPlot, yieldID) / math.max(1, distance);
+		local fertility;
+
+		if tPlotFertility then
+			local iPlotIndex = nearPlot:GetIndex();
+			fertility = tPlotFertility[iPlotIndex];
+			if not fertility then
+				fertility = Plot_GetFertility(nearPlot, yieldID);
+				tPlotFertility[iPlotIndex] = fertility;
+			end
+		else
+			fertility = Plot_GetFertility(nearPlot, yieldID);
+		end
+
+		value = value + fertility / math.max(1, distance);
 	end
 	return value;
 end
