@@ -487,7 +487,7 @@
 			<Text>The Mamluks were a military knightly caste composed of slave-soldiers captured as young boys and sold into the Arabic world to serve as retainers. Because of their slave status ('Mamluk' directly translates to possession), these young men were dependent on their lord for social status and career advancement, making them reliable and dependable institutions in the Fatimid and Ayyubid dynasties of Cairo. The Mamluks were renowned warriors for their defense of Islam from waves of Crusader and Mongol invasions. In some cases, the Mamluks rose up and secured their own dynasties, initiating sultanates in Egypt, India, and Iraq.</Text>
 		</Row>
 		<Row Tag="TXT_KEY_UNIT_MAMLUK_STRATEGY">
-			<Text></Text>
+			<Text>The Mamluk's attacks don't cost :c5moves: Movement and it has a Combat Strength bonus when attacking Units above 50% HP. This provides them a lot of flexibility when attacking into Rough Terrain and allows more concentration of force since they always have movement left after attacking.</Text>
 		</Row>
 
 		<Row Tag="TXT_KEY_IMPROVEMENT_OBELISK">
