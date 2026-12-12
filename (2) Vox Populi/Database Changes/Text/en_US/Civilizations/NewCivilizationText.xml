@@ -447,7 +447,7 @@
 			<Text></Text>
 		</Row>
 		<Row Tag="TXT_KEY_BUILDING_RUNESTONE_STRATEGY">
-			<Text>Unique Danish replacement for the {TXT_KEY_BUILDING_LIGHTHOUSE}. In addition to the {TXT_KEY_BUILDING_LIGHTHOUSE}'s bonuses, {TXT_KEY_BUILDING_RUNESTONE} produces [ICON_CULTURE] Culture when units from this City pillage tiles (Roads and Railroads do not count), generates more [ICON_FOOD] Food from ocean tiles, and increases [ICON_PRODUCTION] Production of melee land and naval units. Unlike the {TXT_KEY_BUILDING_LIGHTHOUSE}, the {TXT_KEY_BUILDING_RUNESTONE} can be built in a non-coastal city.</Text>
+			<Text>In addition to the Lighthouse's bonuses, Runestone produces [ICON_CULTURE] Culture when Units from this City pillage tiles (Roads and Railroads do not count), generates more [ICON_FOOD] Food from Ocean tiles, and increases [ICON_PRODUCTION] Production of Melee Land and Naval Units. Unlike the Lighthouse, it can be built in non-coastal Cities. This synergizes well with your Unique Ability to promote an aggressive, pillaging centric style of play.</Text>
 		</Row>
 
 		<Row Tag="TXT_KEY_BUILDING_ANDELSBEVAEGELSE">
@@ -460,7 +460,7 @@
 			<Text>The Andelsbevægelse was a Danish Cooperative Movement, corporations where individual members each owned a share in the risks and profits of the collective. Co-ops, as they are commonly referred to, continue to be popular in the farming industry as a way of mitigating bad harvests on the part of a few members.[NEWLINE][NEWLINE]After the disastrous Second War of Schleswig where Denmark lost considerable territory, Denmark began to reclaim moors in central and western Jutland for farming. Shortly after, the rapidly industrializing United States began pouring exports of grain into Denmark's biggest customer, Great Britain, tanking the prices for Denmark's produce. With the livelihoods of many Danish farmers at risk, they formed a new strategy to switch from grain products to dairy and meat.[NEWLINE][NEWLINE]This shift in Danish agriculture was full of uncertainty, requiring that farmers form the Andelsbevægelse to share in the risks. By the time prices for grain had finally stabilized, Danish agriculture had completely changed. Dairies and slaughterhouses dotted the landscape; now they were IMPORTING grain from Russia to feed their livestock!</Text>
 		</Row>
 		<Row Tag="TXT_KEY_BUILDING_ANDELSBEVAEGELSE_STRATEGY">
-			<Text></Text>
+			<Text>The Andelsbevægelse doesn't require [ICON_RES_HORSE] Horses so can easily be built in all Cities and provides a significant [ICON_FOOD] Food bonus to Grassland, Plains, Farms, and Pastures. Try to prioritize working these Improvements and consider prioritizing any on [ICON_CITIZEN] Citizen is born bonuses since you'll have lots of extra [ICON_FOOD] Food to drive Population growth.</Text>
 		</Row>
 
 		<Row Tag="TXT_KEY_UNIT_LONGSHIP">
@@ -473,7 +473,7 @@
 			<Text>Longships were a type of boat invented and used by the Norsemen for trade, exploration, and warfare during the Viking Age. The longship's design evolved over many centuries, beginning in the Stone Age with the invention of the umiak and continuing up until the 6th century with clinker-built ships like Nydam and Kvalsund, appearing in its complete form between the 9th and 13th centuries. They were all made out of wood, with woven wool sails, and had numerous details and carvings on the hull.[NEWLINE][NEWLINE]Longships were notable for their quick speed and light construction. The ships were sturdy and reliable at sea, yet light enough to be carried onto shore or even tipped over as a makeshift shelter. The ability to move quickly in and out of shore was invaluable during the Vikings' infamous raids.[NEWLINE][NEWLINE]The character and appearance of these ships are still reflected in Scandinavian boat-building traditions. Skills and methods for making longships are still used worldwide, often with modern adaptations.</Text>
 		</Row>
 		<Row Tag="TXT_KEY_UNIT_LONGSHIP_STRATEGY">
-			<Text></Text>
+			<Text>The Longship has very high Combat Strength and [COLOR_POSITIVE_TEXT]Can Move After Attacking[ENDCOLOR]. This allows them to attack Enemy Units and Cities then retreat back to allow for greater force concentration. It also generates Gold for destroying Enemy Units and attacking Cities which synergizes with your Unique Ability to make warfare even more economically beneficial. Use Longships to destroy Enemy navies to clear the way for your hoard of amphibious invaders!</Text>
 		</Row>
 
 		<!-- Egypt -->
