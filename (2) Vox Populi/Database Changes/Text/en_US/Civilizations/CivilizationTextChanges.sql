@@ -207,11 +207,11 @@ SET Text = '+20% [ICON_PRODUCTION] Production towards [ICON_WONDER] Wonders, dou
 WHERE Tag = 'TXT_KEY_TRAIT_WONDER_BUILDER';
 
 UPDATE Language_en_US
-SET Text = 'Placeholder'
+SET Text = 'The Nilometer focuses on providing [ICON_GOLDEN_AGE] Golden Age bonuses which synergize with your Unique Ability by adding [ICON_GOLD] Gold and [ICON_GOLDEN_AGE] Golden Age Points to Desert tiles and generating bonus [ICON_FOOD] Food during [ICON_GOLDEN_AGE] Golden Ages. It also rewards high population Cities by having a larger per Population [ICON_PRODUCTION] Production bonus than the Watermill that it replaces. Look to prioritize settling Cities in Desert terrain and focus on growth to get high populations.' 
 WHERE Tag = 'TXT_KEY_BUILDING_NILOMETER_STRATEGY';
 
 UPDATE Language_en_US
-SET Text = 'The {TXT_KEY_UNIT_EGYPT_WARCHARIOT} is the Egyptian unique unit, replacing the {TXT_KEY_UNIT_CHARIOT_ARCHER}. It can gain [ICON_PRODUCTION] Production from destroying units. Does not require [ICON_RES_HORSE] {TXT_KEY_RESOURCE_HORSES} to be trained.'
+SET Text = 'The War Chariot can gain [ICON_PRODUCTION] Production from destroying Units and does not require [ICON_RES_HORSE] Horses to be trained. This makes it easier to mass them early game and they can be used to generate [ICON_PRODUCTION] Production from clearing barbarians or destroying Enemy Units in early wars.'
 WHERE Tag = 'TXT_KEY_UNIT_EGYPTIAN_WARCHARIOT_STRATEGY';
 
 --------------------
