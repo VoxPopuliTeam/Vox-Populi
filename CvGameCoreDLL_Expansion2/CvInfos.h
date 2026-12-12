@@ -2025,6 +2025,7 @@ public:
 
 	bool IsNaturalWonder(bool orPseudoNatural = false) const;
 	bool IsPseudoNaturalWonder() const;
+	bool IsYieldPerXCountsUnworked() const;
 
 	const char* getArtDefineTag() const;
 	void setArtDefineTag(const char* szTag);
@@ -2090,6 +2091,7 @@ protected:
 	bool m_bRough;
 	bool m_bNaturalWonder;
 	bool m_bPseudoNaturalWonder;
+	bool m_bYieldPerXCountsUnworked;
 
 	// Set each time the game is started
 	bool m_bClearable;
@@ -2198,6 +2200,7 @@ public:
 	bool isImpassable() const;
 	int GetPrereqPassable() const;
 	bool isFound() const;
+	bool IsYieldPerXCountsUnworked() const;
 	bool isFoundCoast() const;
 	bool isFoundFreshWater() const;
 
@@ -2237,6 +2240,7 @@ protected:
 	bool m_bImpassable;
 	int m_iPrereqTechPassable;
 	bool m_bFound;
+	bool m_bYieldPerXCountsUnworked;
 	bool m_bFoundCoast;
 	bool m_bFoundFreshWater;
 
