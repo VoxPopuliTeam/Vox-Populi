@@ -42,6 +42,7 @@
 #include "CvDllPlot.h"
 #include "CvDllRandom.h"
 #include "CvDllUnit.h"
+#include "CvWindowWatch.h"
 
 #ifdef WIN32
 // CURRENT_GAMECORE_VERSION is needed by CustomFilter's crashes.log report even
@@ -3573,6 +3574,8 @@ void CvGlobals::init()
 #ifdef WIN32
 	SetUnhandledExceptionFilter(CustomFilter);
 	InstallStackOverflowHandler();
+	wchar_t wszConfigIni[MAX_PATH * 2];
+	StartWindowWatch(GetUserConfigIniPath(wszConfigIni, _countof(wszConfigIni)) ? wszConfigIni : NULL);
 
 	// Read the runtime opt-outs (marker files, environment, config.ini) once;
 	// crash-time code only checks the cached flags. Nothing set = default
@@ -3780,6 +3783,7 @@ void CvGlobals::uninit()
 {
 #ifdef WIN32
 	RemoveStackOverflowHandler();
+	StopWindowWatch();
 #endif
 
 	CvPlayerAI::freeStatics();
