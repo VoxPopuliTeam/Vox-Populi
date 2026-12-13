@@ -115,6 +115,16 @@ static int lTryGetUICommandStreamUsage(lua_State* L)
 	return 2;
 }
 
+static int lCanFitDepthBufferToScreen(lua_State* L)
+{
+	return PushResultFromUIThread(L, Exe::CanFitDepthBufferToScreen);
+}
+
+static int lTryFitDepthBufferToScreen(lua_State* L)
+{
+	return PushResultFromUIThread(L, Exe::TryFitDepthBufferToScreen);
+}
+
 //------------------------------------------------------------------------------
 static void RegisterExe(ScriptingApiCollection* coll)
 {
@@ -130,6 +140,8 @@ static void RegisterExe(ScriptingApiCollection* coll)
 	exe.registerFunction("TryGrowUICommandStream", lTryGrowUICommandStream);
 	exe.registerFunction("CanGetUICommandStreamUsage", lCanGetUICommandStreamUsage);
 	exe.registerFunction("TryGetUICommandStreamUsage", lTryGetUICommandStreamUsage);
+	exe.registerFunction("CanFitDepthBufferToScreen", lCanFitDepthBufferToScreen);
+	exe.registerFunction("TryFitDepthBufferToScreen", lTryFitDepthBufferToScreen);
 }
 
 REGISTER_SCRIPTING_LIBRARY(Exe, RegisterExe);
