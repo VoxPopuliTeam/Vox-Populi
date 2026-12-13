@@ -88,3 +88,16 @@ function Exe.CanGetUICommandStreamUsage() end
 --- @return ExeRefusal reason
 --- @overload fun(): true, { used: number, capacity: number }
 function Exe.TryGetUICommandStreamUsage() end
+
+--- Whether TryDrawFullMovementPath would work now.
+--- @return boolean ok
+--- @return ExeRefusal? reason
+function Exe.CanDrawFullMovementPath() end
+
+--- Draws the selected unit's path line up to the target when the engine's
+--- own line breaks off (from about 38 plots on). Call from an
+--- Events.DisplayMovementIndicator listener.
+--- @param tPath { x: integer, y: integer, turn: integer }[] the nodes of Events.UIPathFinderUpdate, with those past the engine's 64
+--- @return boolean ok
+--- @return ExeRefusal? reason
+function Exe.TryDrawFullMovementPath(tPath) end

@@ -128,6 +128,15 @@ namespace ExeApi
 	DWORD CvZLibStream_Inflating();
 	DWORD CvZLibStream_Readable();
 	DWORD FMemoryStream_vftable();
+
+	// ---- MovementPathVis: the selected unit's path line; see
+	// CvExeAddresses.h. Main thread only.
+	BYTE* g_MovementPathVis();
+	void MovementPathVis_Update(void* pThis, bool bShow);
+	DWORD MovementPathVis_Models();
+	DWORD MovementPathVis_NumNodes();
+	DWORD MovementPathVis_Nodes();
+	DWORD MovementPathVis_NumModels();
 }
 
 #endif // CV_EXE_API_H

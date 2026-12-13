@@ -801,6 +801,58 @@ EXE_SYMBOL(
 	NULL
 )
 
+// ---- MovementPathVis: the line of circles and dots for the selected unit's
+// path, main thread only. The engine copies at most 64 path nodes (3 shorts
+// each: x, y, turn number) into Nodes. Its DisplayMovementIndicator handler
+// calls Update, which turns them into models (a WORD id, then a 4x4 float
+// matrix at +4): the start marker, then per node one or two markers (ids
+// below 12) and up to 6 dots (ids from 12). There is room for 256 models;
+// the rest, with the target's marker, is dropped.
+EXE_SYMBOL(
+	MovementPathVis_OnDisplayMovementIndicator,
+	EXE_FUNCTION, 0x0064f140, 0x0067eda0, 0x0064f4b0,
+	"8B 44 24 04 8A 10 88 54 24 04 8B 44 24 04 83 C1 04 50 51"
+	" B9 ?? ?? ?? ?? E8 ?? ?? ?? ?? C2 04 00"
+)
+
+EXE_SYMBOL(
+	g_MovementPathVis,
+	EXE_DATA, 0x00c30a10, 0x00c20890, 0x00c33a10,
+	NULL
+)
+
+// thiscall, (const void* unused, bool show). The engine passes its handler
+// object + 4 first; the function doesn't read it when there is a path.
+EXE_SYMBOL(
+	MovementPathVis_Update,
+	EXE_FUNCTION, 0x005c1d60, 0x005f15b0, 0x005c1ee0,
+	"55 8B EC 83 E4 F0 0F 57 C0 F3 0F 10 0D ?? ?? ?? ?? 81 EC E4 01 00 00"
+)
+
+EXE_SYMBOL(
+	MovementPathVis_Models,
+	EXE_OFFSET, 0x00001900, 0x00001900, 0x00001900,
+	NULL
+)
+
+EXE_SYMBOL(
+	MovementPathVis_NumNodes,
+	EXE_OFFSET, 0x00005d00, 0x00005d00, 0x00005d00,
+	NULL
+)
+
+EXE_SYMBOL(
+	MovementPathVis_Nodes,
+	EXE_OFFSET, 0x00005d02, 0x00005d02, 0x00005d02,
+	NULL
+)
+
+EXE_SYMBOL(
+	MovementPathVis_NumModels,
+	EXE_OFFSET, 0x00005e84, 0x00005e84, 0x00005e84,
+	NULL
+)
+
 #endif
 
 #ifdef EXE_CHECK
@@ -1501,4 +1553,45 @@ EXE_CHECK(
 	FMemoryStream_vftable
 )
 
+EXE_CHECK(
+	EXE_ABS32,
+	MovementPathVis_OnDisplayMovementIndicator,
+	0x14,
+	g_MovementPathVis
+)
+
+EXE_CHECK(
+	EXE_REL32,
+	MovementPathVis_OnDisplayMovementIndicator,
+	0x18,
+	MovementPathVis_Update
+)
+
+EXE_CHECK(
+	EXE_VAL32,
+	MovementPathVis_Update,
+	0x539,
+	MovementPathVis_Models
+)
+
+EXE_CHECK(
+	EXE_VAL32,
+	MovementPathVis_Update,
+	0xA8,
+	MovementPathVis_NumNodes
+)
+
+EXE_CHECK(
+	EXE_VAL32,
+	MovementPathVis_Update,
+	0x382,
+	MovementPathVis_Nodes
+)
+
+EXE_CHECK(
+	EXE_VAL32,
+	MovementPathVis_Update,
+	0x20,
+	MovementPathVis_NumModels
+)
 #endif
