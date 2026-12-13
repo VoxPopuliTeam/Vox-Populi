@@ -610,7 +610,7 @@
 			<Text>A salon is a gathering of people under the roof of an inspiring host, held partly to amuse one another and partly to refine the taste and increase the knowledge of the participants through conversation. These gatherings often consciously followed Horace's definition of the aims of poetry, "either to please or to educate" ("aut delectare aut prodesse est"). Salons, commonly associated with French literary and philosophical movements of the 17th and 18th centuries, were carried on until quite recently in urban settings.</Text>
 		</Row>
 		<Row Tag="TXT_KEY_BUILDING_SALON_STRATEGY">
-			<Text></Text>
+			<Text>The Salon provides an earlier [ICON_GW_ART] Great Work of Art Theme and increases the [ICON_GREAT_PEOPLE] Great Person Rate per Theme in City. In most cases, this means its best to try to stack as many Themed sets in the City that generates the most Great Person Points, often your Capital.</Text>
 		</Row>
 		<Row Tag="TXT_KEY_THEMING_BONUS_SALON_1">
 			<Text>Galerie des Batailles</Text>
@@ -638,7 +638,7 @@
 			<Text>World War I saw rapid technological and tactical changes in how wars were fought, including the adoption of aircraft for scouting and bombing. These machines opened an entirely new theatre of war. Despite their promise, the first aircrafts were slow, clumsy, and unreliable due to their underpowered combustion engines. This all changed in 1915 when Marc Birgikt invented a new V8 engine boasting 150 horsepower and weighing only 330 pounds. The French high command saw the new motor's value as an aircraft engine and commissioned a new fighter aircraft: The Société Pour L'Aviation et ses Dérivés, or "SPAD" S. VII.[NEWLINE][NEWLINE]By late 1916, SPAD VIIs were beginning to see action, and were widely adopted by allied pilots for the rest of the war. Though lacking the maneuverability of older Nieuport fighters, the SPAD VII was unmatched in sheer speed, travelling in excess of 127mph and capable of diving at more than 249mph. Pilots created entirely new tactics to leverage this speed, which gave the SPAD the ability to safely avoid pitched battles. The added stability in diving was especially appreciated over the old Nieuports, which had a bad habit of shedding their wings during maneuvers.[NEWLINE][NEWLINE]Air superiority became a constant arms race against newer and better German designs and engines. By the end of the war, the SPAD VII's single .303 Vickers machine gun was outmatched by German fighters, which carried at least two machine guns. The heavier and faster SPAD XIII eventually replaced the SPAD VII by late 1917, and saw France through the remainder of the War. Despite its shortcomings, the SPAD series is remembered as one of the fastest and most powerful of WWI fighters.</Text>
 		</Row>
 		<Row Tag="TXT_KEY_UNIT_SPAD_STRATEGY">
-			<Text></Text>
+			<Text>The SPAD is a very versatile plane that has an extra attack and an extra interception. This allows its power to be utilized on attack or defense depending on the situation and whether you already have air superiority.</Text>
 		</Row>
 
 		<!-- Germany -->

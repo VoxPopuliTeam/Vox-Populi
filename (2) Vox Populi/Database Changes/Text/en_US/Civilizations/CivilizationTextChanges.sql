@@ -256,7 +256,7 @@ SET Text = 'Melee and Gunpowder Units may enlist defeated enemies, which do not 
 WHERE Tag = 'TXT_KEY_TRAIT_ENHANCED_CULTURE';
 
 UPDATE Language_en_US
-SET Text = 'The {TXT_KEY_UNIT_FRENCH_MUSKETEER} is the French unique unit, replacing the {TXT_KEY_UNIT_SPANISH_TERCIO}. It is faster, significantly more powerful, and ignores Zone of Control.'
+SET Text = 'The Musketeer is faster, significantly more powerful, and ignores Zone of Control, thanks to [COLOR_POSITIVE_TEXT]Lightning Warfare[ENDCOLOR]. This allows them to often take advantage of Flanking so look to prioritize any Promotions that increase Flanking damage and consider pairing them with Skirmisher line units to further amplify their damage. They keep [COLOR_POSITIVE_TEXT]Lightning Warfare[ENDCOLOR] when upgraded so look to build as many of them as possible to take advantage of it for the remainder of the game.'
 WHERE Tag = 'TXT_KEY_UNIT_FRENCH_MUSKETEER_STRATEGY';
 
 UPDATE Language_en_US
