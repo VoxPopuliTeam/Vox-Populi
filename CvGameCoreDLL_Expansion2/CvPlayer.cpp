@@ -241,7 +241,6 @@ CvPlayer::CvPlayer() :
 	, m_bIsLeagueAid()
 	, m_bIsLeagueScholar()
 	, m_bIsLeagueArt()
-	, m_iScienceRateFromLeague()
 	, m_iAttackBonusTurns()
 	, m_iCultureBonusTurns()
 	, m_iTourismBonusTurns()
@@ -1290,7 +1289,6 @@ void CvPlayer::uninit()
 	m_iTotalScienceyAid = 0;
 	m_bIsLeagueScholar = false;
 	m_bIsLeagueArt = false;
-	m_iScienceRateFromLeague = 0;
 	m_iWoundedUnitDamageMod = 0;
 	m_iUnitUpgradeCostMod = 0;
 	m_iBarbarianCombatBonus = 0;
@@ -17752,23 +17750,8 @@ int CvPlayer::calculateResearchModifier(TechTypes eTech)
 	int iLeaguesMod = GC.getGame().GetGameLeagues()->GetResearchMod(GetID(), eTech);
 	if (iLeaguesMod != 0)
 	{
-		if (isMajorCiv() && MOD_BALANCE_VP)
-		{
-			//Research bonus for city-state alliances
-			int iMinorAllies = GetNumCSAllies();
-
-			if (iMinorAllies > 0)
-			{
-				// -2% tech costs per ally.
-				int iLeaguesAidScience = min(50, (iMinorAllies * /*2*/ GD_INT_GET(SCHOLAR_MINOR_ALLY_MULTIPLIER)));
-				SetScienceRateFromMinorAllies(iLeaguesAidScience);
-				iLeaguesMod += GetScienceRateFromMinorAllies();
-			}
-			else
-			{
-				SetScienceRateFromMinorAllies(0);
-			}
-		}
+		//Research bonus for city-state alliances
+		iLeaguesMod += GetScienceRateFromMinorAllies();
 
 		iModifier *= (100 + iLeaguesMod);
 		iModifier /= 100;
@@ -24577,20 +24560,11 @@ int CvPlayer::ScoreDifference()
 /// Extra science from CS
 int CvPlayer::GetScienceRateFromMinorAllies() const
 {
-	return m_iScienceRateFromLeague;
-}
+	if (!isMajorCiv() || !MOD_BALANCE_VP)
+		return 0;
 
-/// Extra science from CS
-void CvPlayer::ChangeScienceRateFromMinorAllies(int iChange)
-{
-	SetScienceRateFromMinorAllies(GetScienceRateFromMinorAllies() + iChange);
-}
-
-/// Extra science from CS
-void CvPlayer::SetScienceRateFromMinorAllies(int iValue)
-{
-	if(GetScienceRateFromMinorAllies() != iValue)
-		m_iScienceRateFromLeague = iValue;
+	// -2% tech costs per ally.
+	return min(50, GetNumCSAllies() * /*2*/ GD_INT_GET(SCHOLAR_MINOR_ALLY_MULTIPLIER));
 }
 
 /// How much weaker do Units get when wounded?
@@ -45888,7 +45862,6 @@ void CvPlayer::Serialize(Player& player, Visitor& visitor)
 	visitor(player.m_iTotalArtsyAid);
 	visitor(player.m_bIsLeagueScholar);
 	visitor(player.m_bIsLeagueArt);
-	visitor(player.m_iScienceRateFromLeague);
 	visitor(player.m_iAttackBonusTurns);
 	visitor(player.m_iCultureBonusTurns);
 	visitor(player.m_iTourismBonusTurns);
