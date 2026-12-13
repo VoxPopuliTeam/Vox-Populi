@@ -202,9 +202,9 @@ CvCity::CvCity() :
 	, m_iCitySupplyModifier()
 	, m_iCitySupplyFlat()
 	, m_iDamageReductionFlat()
-	, m_bAllowsProductionTradeRoutes()
-	, m_bAllowsFoodTradeRoutes()
-	, m_bAllowPuppetPurchase()
+	, m_iAllowsProductionTradeRoutes()
+	, m_iAllowsFoodTradeRoutes()
+	, m_iAllowPuppetPurchase()
 	, m_iCityAutomatonWorkersChange()
 	, m_iMaintenance()
 	, m_iHealRate()
@@ -1208,9 +1208,9 @@ void CvCity::reset(int iID, PlayerTypes eOwner, int iX, int iY, bool bConstructo
 	m_iCitySupplyModifier = 0;
 	m_iCitySupplyFlat = 0;
 	m_iDamageReductionFlat = 0;
-	m_bAllowsProductionTradeRoutes = false;
-	m_bAllowsFoodTradeRoutes = false;
-	m_bAllowPuppetPurchase = false;
+	m_iAllowsProductionTradeRoutes = 0;
+	m_iAllowsFoodTradeRoutes = 0;
+	m_iAllowPuppetPurchase = 0;
 	m_iCityAutomatonWorkersChange = 0;
 	m_iMaintenance = 0;
 	m_iHealRate = 0;
@@ -13744,15 +13744,15 @@ void CvCity::processBuilding(BuildingTypes eBuilding, int iChange, bool bFirst, 
 
 		if (pBuildingInfo->AllowsProductionTradeRoutes())
 		{
-			SetProductionRoutes(pBuildingInfo->AllowsProductionTradeRoutes() * iChange > 0);
+			ChangeProductionRoutes(iChange);
 		}
 		if (pBuildingInfo->AllowsFoodTradeRoutes())
 		{
-			SetFoodRoutes(pBuildingInfo->AllowsFoodTradeRoutes() * iChange > 0);
+			ChangeFoodRoutes(iChange);
 		}
 		if (pBuildingInfo->IsAllowsPuppetPurchase())
 		{
-			SetAllowPuppetPurchase(pBuildingInfo->IsAllowsPuppetPurchase() * iChange > 0);
+			ChangeAllowPuppetPurchase(iChange);
 		}
 		if (pBuildingInfo->IsNoStarvationNonSpecialist())
 		{
@@ -19197,31 +19197,31 @@ void CvCity::changeDamageReductionFlat(int iChange)
 	m_iDamageReductionFlat += iChange;
 }
 
-void CvCity::SetProductionRoutes(bool bValue)
+void CvCity::ChangeProductionRoutes(int iChange)
 {
-	m_bAllowsProductionTradeRoutes = bValue;
+	m_iAllowsProductionTradeRoutes += iChange;
 }
 bool CvCity::IsProductionRoutes() const
 {
-	return m_bAllowsProductionTradeRoutes;
+	return m_iAllowsProductionTradeRoutes > 0;
 }
 
-void CvCity::SetFoodRoutes(bool bValue)
+void CvCity::ChangeFoodRoutes(int iChange)
 {
-	m_bAllowsFoodTradeRoutes = bValue;
+	m_iAllowsFoodTradeRoutes += iChange;
 }
 bool CvCity::IsFoodRoutes() const
 {
-	return m_bAllowsFoodTradeRoutes;
+	return m_iAllowsFoodTradeRoutes > 0;
 }
 
-void CvCity::SetAllowPuppetPurchase(bool bValue)
+void CvCity::ChangeAllowPuppetPurchase(int iChange)
 {
-	m_bAllowPuppetPurchase = bValue;
+	m_iAllowPuppetPurchase += iChange;
 }
 bool CvCity::IsAllowPuppetPurchase() const
 {
-	return m_bAllowPuppetPurchase;
+	return m_iAllowPuppetPurchase > 0;
 }
 
 //	--------------------------------------------------------------------------------
@@ -32326,9 +32326,9 @@ void CvCity::Serialize(City& city, Visitor& visitor)
 	visitor(city.m_iCitySupplyModifier);
 	visitor(city.m_iCitySupplyFlat);
 	visitor(city.m_iDamageReductionFlat);
-	visitor(city.m_bAllowsProductionTradeRoutes);
-	visitor(city.m_bAllowsFoodTradeRoutes);
-	visitor(city.m_bAllowPuppetPurchase);
+	visitor(city.m_iAllowsProductionTradeRoutes);
+	visitor(city.m_iAllowsFoodTradeRoutes);
+	visitor(city.m_iAllowPuppetPurchase);
 	visitor(city.m_iCityAutomatonWorkersChange);
 	visitor(city.m_iMaintenance);
 	visitor(city.m_iHealRate);

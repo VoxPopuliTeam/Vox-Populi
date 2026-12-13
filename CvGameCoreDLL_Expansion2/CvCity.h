@@ -757,13 +757,13 @@ public:
 	int getCitySupplyFlat() const;
 	void changeCitySupplyFlat(int iChange);
 
-	void SetProductionRoutes(bool bValue);
+	void ChangeProductionRoutes(int iChange);
 	bool IsProductionRoutes() const;
 
-	void SetFoodRoutes(bool bValue);
+	void ChangeFoodRoutes(int iChange);
 	bool IsFoodRoutes() const;
 
-	void SetAllowPuppetPurchase(bool bValue);
+	void ChangeAllowPuppetPurchase(int iChange);
 	bool IsAllowPuppetPurchase() const;
 
 	int getNukeModifier() const;
@@ -1904,9 +1904,9 @@ protected:
 	int m_iCitySupplyModifier;
 	int m_iCitySupplyFlat;
 	int m_iDamageReductionFlat;
-	bool m_bAllowsProductionTradeRoutes;
-	bool m_bAllowsFoodTradeRoutes;
-	bool m_bAllowPuppetPurchase;
+	int m_iAllowsProductionTradeRoutes;
+	int m_iAllowsFoodTradeRoutes;
+	int m_iAllowPuppetPurchase;
 	int m_iCityAutomatonWorkersChange;
 	int m_iMaintenance;
 	int m_iHealRate;
@@ -2328,9 +2328,9 @@ SYNC_ARCHIVE_VAR(int, m_iCityWorkingChange)
 SYNC_ARCHIVE_VAR(int, m_iCitySupplyModifier)
 SYNC_ARCHIVE_VAR(int, m_iCitySupplyFlat)
 SYNC_ARCHIVE_VAR(int, m_iDamageReductionFlat)
-SYNC_ARCHIVE_VAR(bool, m_bAllowsProductionTradeRoutes)
-SYNC_ARCHIVE_VAR(bool, m_bAllowsFoodTradeRoutes)
-SYNC_ARCHIVE_VAR(bool, m_bAllowPuppetPurchase)
+SYNC_ARCHIVE_VAR(int, m_iAllowsProductionTradeRoutes)
+SYNC_ARCHIVE_VAR(int, m_iAllowsFoodTradeRoutes)
+SYNC_ARCHIVE_VAR(int, m_iAllowPuppetPurchase)
 SYNC_ARCHIVE_VAR(int, m_iCityAutomatonWorkersChange)
 SYNC_ARCHIVE_VAR(int, m_iMaintenance)
 SYNC_ARCHIVE_VAR(int, m_iHealRate)
