@@ -856,8 +856,8 @@ void CvPlayerAI::AI_considerAnnex()
 		if (!pCity->isInDangerOfFalling() && pCity->isUnderSiege())
 			iWeight += 3;
 
-		int iScore = iWeight * pCity->getRawProductionPerTurnTimes100();
-		options.push_back( OptionWithScore<CvCity*>(pCity,iScore) );
+		int iScoreTimes100 = iWeight * pCity->getRawProductionPerTurnTimes100();
+		options.push_back( OptionWithScore<CvCity*>(pCity,iScoreTimes100) );
 	}
 
 	if (!options.empty())

@@ -515,9 +515,9 @@ void CvBuilderTaskingAI::GetPathValues(const SPath& path, RouteTypes eRoute, int
 			for (int j = 0; j < GC.getNUM_YIELD_TYPES(); j++)
 			{
 				YieldTypes eYield = static_cast<YieldTypes>(j);
-				int iYieldModifier = GetYieldBaseModifierTimes100(eYield, m_pPlayer->GetID());
-				iPlotBonusesIfCityConnected += pOwningCity->GetCityConnectionPlotYield(eYield) * iYieldModifier;
-				iPlotBonusesIfCityConnected += kPlayer.GetCityConnectionPlotYield(eYield) * iYieldModifier;
+				int iYieldModifierTimes100 = GetYieldBaseModifierTimes100(eYield, m_pPlayer->GetID());
+				iPlotBonusesIfCityConnected += pOwningCity->GetCityConnectionPlotYield(eYield) * iYieldModifierTimes100;
+				iPlotBonusesIfCityConnected += kPlayer.GetCityConnectionPlotYield(eYield) * iYieldModifierTimes100;
 			}
 		}
 
@@ -727,7 +727,7 @@ static int GetPotentialHappinessFromConnection(CvPlayer* pPlayer, CvCity* pCity)
 static int GetLandConnectedCityValue(CvPlayer* pPlayer, int iPlotDistance)
 {
 	const map<int, vector<int>>& mviYieldChanges = pPlayer->GetPlayerTraits()->GetYieldChangesPerLandConnectedCityTimes100();
-	int iGoldYieldBaseModifier = GetYieldBaseModifierTimes100(YIELD_GOLD, pPlayer->GetID());
+	int iGoldYieldBaseModifierTimes100 = GetYieldBaseModifierTimes100(YIELD_GOLD, pPlayer->GetID());
 	int iEra = max(1, static_cast<int>(pPlayer->GetCurrentEra()));
 
 	// Each radius counts the cities within it
@@ -738,7 +738,7 @@ static int GetLandConnectedCityValue(CvPlayer* pPlayer, int iPlotDistance)
 			continue;
 
 		for (size_t i = 0; i < it->second.size(); i++)
-			iValue += it->second[i] * iEra * GetYieldBaseModifierTimes100(static_cast<YieldTypes>(i), pPlayer->GetID()) / iGoldYieldBaseModifier;
+			iValue += it->second[i] * iEra * GetYieldBaseModifierTimes100(static_cast<YieldTypes>(i), pPlayer->GetID()) / iGoldYieldBaseModifierTimes100;
 	}
 
 	return iValue;
@@ -787,9 +787,9 @@ static int GetCapitalConnectionValue(CvPlayer* pPlayer, CvCity* pCity, RouteType
 		if (eYield > YIELD_CULTURE_LOCAL)
 			break;
 
-		int iYieldModifier = GetYieldBaseModifierTimes100(eYield, pPlayer->GetID());
-		iConnectionValue += (100 * pPlayer->GetYieldChangeTradeRoute(eYield) * iYieldModifier) / iGoldYieldBaseModifierTimes100;
-		iConnectionValue += (100 * pPlayer->GetPlayerTraits()->GetYieldChangeTradeRoute(eYield) * iEra * iYieldModifier) / iGoldYieldBaseModifierTimes100;
+		int iYieldModifierTimes100 = GetYieldBaseModifierTimes100(eYield, pPlayer->GetID());
+		iConnectionValue += (100 * pPlayer->GetYieldChangeTradeRoute(eYield) * iYieldModifierTimes100) / iGoldYieldBaseModifierTimes100;
+		iConnectionValue += (100 * pPlayer->GetPlayerTraits()->GetYieldChangeTradeRoute(eYield) * iEra * iYieldModifierTimes100) / iGoldYieldBaseModifierTimes100;
 	}
 
 	if (GC.getGame().GetIndustrialRoute() == eRoute)
@@ -3968,14 +3968,14 @@ PlotBuildScore CvBuilderTaskingAI::ScorePlotBuildBase(CvPlot* pPlot, Improvement
 					if (eYield > YIELD_CULTURE_LOCAL)
 						break;
 
-					int iYieldModifier = GetYieldBaseModifierTimes100(eYield, m_pPlayer->GetID());
-					iYieldModifier *= pAdjacentOwningCity ? GetYieldCityModifierTimes100(pAdjacentOwningCity, eYield) : 100;
+					int iYieldModifierTimes100 = GetYieldBaseModifierTimes100(eYield, m_pPlayer->GetID());
+					iYieldModifierTimes100 *= pAdjacentOwningCity ? GetYieldCityModifierTimes100(pAdjacentOwningCity, eYield) : 100;
 
 					if (pkImprovementInfo->GetYieldPerXAdjacentImprovement(eYield, eOtherImprovement) != 0)
-						iImprovementScore += ((pkImprovementInfo->GetYieldPerXAdjacentImprovement(eYield, eOtherImprovement) * iYieldModifier) / 100).Truncate();
+						iImprovementScore += ((pkImprovementInfo->GetYieldPerXAdjacentImprovement(eYield, eOtherImprovement) * iYieldModifierTimes100) / 100).Truncate();
 
 					if (pkOtherImprovementInfo->GetYieldPerXAdjacentImprovement(eYield, eImprovement) != 0)
-						iImprovementScore += ((pkOtherImprovementInfo->GetYieldPerXAdjacentImprovement(eYield, eImprovement) * iYieldModifier) / 100).Truncate();
+						iImprovementScore += ((pkOtherImprovementInfo->GetYieldPerXAdjacentImprovement(eYield, eImprovement) * iYieldModifierTimes100) / 100).Truncate();
 				}
 
 				if (iImprovementScore > iBestImprovementScore)
@@ -3998,7 +3998,7 @@ PlotBuildScore CvBuilderTaskingAI::ScorePlotBuildBase(CvPlot* pPlot, Improvement
 		const CvYieldInfo& kYield = *GC.getYieldInfo(eYield);
 		int iGoldenAgeYieldThresholdTimes100 = kYield.getGoldenAgeYieldThreshold() * 100;
 
-		int iYieldModifier = GetYieldBaseModifierTimes100(eYield, m_pPlayer->GetID());
+		int iYieldModifierTimes100 = GetYieldBaseModifierTimes100(eYield, m_pPlayer->GetID());
 		int iNewYieldTimes100 = 0;
 		int iFutureYieldTimes100 = 0;
 		int iProjectedNewYieldsTimes100 = bIsBuild ? 100 * m_aiProjectedPlotYields[ui] : 100 * m_aiCurrentPlotYields[ui];
@@ -4282,9 +4282,9 @@ PlotBuildScore CvBuilderTaskingAI::ScorePlotBuildBase(CvPlot* pPlot, Improvement
 
 				if (iNewAdjacentWorkedYield != 0 || iNewAdjacentUnworkedYield != 0)
 				{
-					int iAdjacentCityYieldModifier = GetYieldCityModifierTimes100(pAdjacentOwningCity, eYield);
-					AddScorePart(iSecondaryScore, pScoreParts, SCORE_PART_NEIGHBORS, (iNewAdjacentWorkedYield * iYieldModifier * iAdjacentCityYieldModifier) / 100);
-					AddScorePart(iPotentialScore, pPotentialParts, SCORE_PART_NEIGHBORS_UNWORKED, (iNewAdjacentUnworkedYield * iYieldModifier * iAdjacentCityYieldModifier) / 100);
+					int iAdjacentCityYieldModifierTimes100 = GetYieldCityModifierTimes100(pAdjacentOwningCity, eYield);
+					AddScorePart(iSecondaryScore, pScoreParts, SCORE_PART_NEIGHBORS, (iNewAdjacentWorkedYield * iYieldModifierTimes100 * iAdjacentCityYieldModifierTimes100) / 100);
+					AddScorePart(iPotentialScore, pPotentialParts, SCORE_PART_NEIGHBORS_UNWORKED, (iNewAdjacentUnworkedYield * iYieldModifierTimes100 * iAdjacentCityYieldModifierTimes100) / 100);
 				}
 			}
 		}
@@ -4295,15 +4295,15 @@ PlotBuildScore CvBuilderTaskingAI::ScorePlotBuildBase(CvPlot* pPlot, Improvement
 		// Current yields are set by UpdateProjectedPlotYields
 		if (bIsBuild && bIsWithinWorkRange)
 		{
-			int iCityYieldModifier = pOwningCity ? GetYieldCityModifierTimes100(pOwningCity, eYield) : 100;
-			iYieldGainValue += ((m_aiProjectedPlotYields[ui] - m_aiCurrentPlotYields[ui]) * iYieldModifier * iCityYieldModifier) / 100;
+			int iCityYieldModifierTimes100 = pOwningCity ? GetYieldCityModifierTimes100(pOwningCity, eYield) : 100;
+			iYieldGainValue += ((m_aiProjectedPlotYields[ui] - m_aiCurrentPlotYields[ui]) * iYieldModifierTimes100 * iCityYieldModifierTimes100) / 100;
 		}
 
 		if (iNewYieldTimes100 != 0 || iFutureYieldTimes100 != 0)
 		{
-			int iCityYieldModifier = pOwningCity ? GetYieldCityModifierTimes100(pOwningCity, eYield) : 100;
-			AddScorePart(iYieldScore, pScoreParts, SCORE_PART_YIELDS, (iNewYieldTimes100 * iYieldModifier * iCityYieldModifier) / 10000);
-			AddScorePart(iPotentialScore, pPotentialParts, SCORE_PART_FUTURE, (iFutureYieldTimes100 * iYieldModifier * iCityYieldModifier) / 10000);
+			int iCityYieldModifierTimes100 = pOwningCity ? GetYieldCityModifierTimes100(pOwningCity, eYield) : 100;
+			AddScorePart(iYieldScore, pScoreParts, SCORE_PART_YIELDS, (iNewYieldTimes100 * iYieldModifierTimes100 * iCityYieldModifierTimes100) / 10000);
+			AddScorePart(iPotentialScore, pPotentialParts, SCORE_PART_FUTURE, (iFutureYieldTimes100 * iYieldModifierTimes100 * iCityYieldModifierTimes100) / 10000);
 		}
 
 		// Extra adjacency bonuses from potential adjacent same improvements
@@ -4381,9 +4381,9 @@ PlotBuildScore CvBuilderTaskingAI::ScorePlotBuildBase(CvPlot* pPlot, Improvement
 
 			if (iPotentialNewYieldTimes100 != 0)
 			{
-				int iCityYieldModifier = pOwningCity ? GetYieldCityModifierTimes100(pOwningCity, eYield) : 100;
+				int iCityYieldModifierTimes100 = pOwningCity ? GetYieldCityModifierTimes100(pOwningCity, eYield) : 100;
 				// Assume 2/3 of potential will happen (divide by 15000 instead of 10000)
-				int iAdjacencyScore = (iPotentialNewYieldTimes100 * iYieldModifier * iCityYieldModifier) / 15000;
+				int iAdjacencyScore = (iPotentialNewYieldTimes100 * iYieldModifierTimes100 * iCityYieldModifierTimes100) / 15000;
 				AddScorePart(iPotentialScore, pPotentialParts, SCORE_PART_ADJACENCY, iAdjacencyScore);
 				iAdjacencyPotentialScore += iAdjacencyScore;
 			}
@@ -4814,9 +4814,9 @@ PlotBuildScore CvBuilderTaskingAI::ScorePlotBuildBase(CvPlot* pPlot, Improvement
 
 				if (iYieldChange != 0)
 				{
-					int iYieldModifier = GetYieldBaseModifierTimes100(eYield, m_pPlayer->GetID());
-					int iCityYieldModifier = pOwningCity ? GetYieldCityModifierTimes100(pOwningCity, eYield) : 100;
-					AddScorePart(iYieldScore, pScoreParts, SCORE_PART_SPAWN_YIELDS, (iYieldChange * iTileWorkableChance * iYieldModifier * iCityYieldModifier) / 10000);
+					int iYieldModifierTimes100 = GetYieldBaseModifierTimes100(eYield, m_pPlayer->GetID());
+					int iCityYieldModifierTimes100 = pOwningCity ? GetYieldCityModifierTimes100(pOwningCity, eYield) : 100;
+					AddScorePart(iYieldScore, pScoreParts, SCORE_PART_SPAWN_YIELDS, (iYieldChange * iTileWorkableChance * iYieldModifierTimes100 * iCityYieldModifierTimes100) / 10000);
 				}
 			}
 		}
@@ -5124,9 +5124,9 @@ static int GetOwnAdjacencyScore(PlayerTypes ePlayer, const CvPlot* pPlot, const 
 		int iDelta = fAll.Truncate() - fFixed.Truncate();
 		if (iDelta != 0)
 		{
-			int iCityYieldModifier = pOwningCity ? GetYieldCityModifierTimes100(pOwningCity, eYield) : 100;
+			int iCityYieldModifierTimes100 = pOwningCity ? GetYieldCityModifierTimes100(pOwningCity, eYield) : 100;
 			// Same scale as the adjacency potential in ScorePlotBuildBase
-			iScore += (100 * iDelta * GetYieldBaseModifierTimes100(eYield, ePlayer) * iCityYieldModifier) / 15000;
+			iScore += (100 * iDelta * GetYieldBaseModifierTimes100(eYield, ePlayer) * iCityYieldModifierTimes100) / 15000;
 		}
 	}
 
@@ -5173,8 +5173,8 @@ static int GetGivenAdjacencyScore(PlayerTypes ePlayer, const CvPlot* pPlot, Impr
 			int iDelta = (fWithout + fFromThis).Truncate() - fWithout.Truncate();
 			if (iDelta != 0)
 			{
-				int iCityYieldModifier = pAdjacentCity ? GetYieldCityModifierTimes100(pAdjacentCity, eYield) : 100;
-				iScore += (100 * iDelta * GetYieldBaseModifierTimes100(eYield, ePlayer) * iCityYieldModifier) / 15000;
+				int iCityYieldModifierTimes100 = pAdjacentCity ? GetYieldCityModifierTimes100(pAdjacentCity, eYield) : 100;
+				iScore += (100 * iDelta * GetYieldBaseModifierTimes100(eYield, ePlayer) * iCityYieldModifierTimes100) / 15000;
 			}
 		}
 	}

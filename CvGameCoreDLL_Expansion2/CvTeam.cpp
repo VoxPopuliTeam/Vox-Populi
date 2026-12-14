@@ -790,14 +790,14 @@ void CvTeam::doTurn()
 				// Get players in vassal team
 				for (std::vector<PlayerTypes>::const_iterator vassal = getPlayers().begin(); vassal != getPlayers().end(); ++vassal)
 				{
-					int iGrossGold = GET_PLAYER(*vassal).GetTreasury()->CalculateGrossGoldTimes100();
-					int iTaxedGold = GET_PLAYER(*vassal).GetTreasury()->GetExpensePerTurnFromVassalTaxesTimes100();
+					int iGrossGoldTimes100 = GET_PLAYER(*vassal).GetTreasury()->CalculateGrossGoldTimes100();
+					int iTaxedGoldTimes100 = GET_PLAYER(*vassal).GetTreasury()->GetExpensePerTurnFromVassalTaxesTimes100();
 				
 					// Need master players too
 					for (std::vector<PlayerTypes>::const_iterator master = GET_TEAM(eTeam).getPlayers().begin(); master != GET_TEAM(eTeam).getPlayers().end(); ++master)
 					{
-						GET_PLAYER(*vassal).GetDiplomacyAI()->ChangeVassalGoldPerTurnTaxedSinceVassalStarted(*master, iTaxedGold);
-						GET_PLAYER(*vassal).GetDiplomacyAI()->ChangeVassalGoldPerTurnCollectedSinceVassalStarted(*master, iGrossGold);
+						GET_PLAYER(*vassal).GetDiplomacyAI()->ChangeVassalGoldPerTurnTaxedSinceVassalStarted(*master, iTaxedGoldTimes100);
+						GET_PLAYER(*vassal).GetDiplomacyAI()->ChangeVassalGoldPerTurnCollectedSinceVassalStarted(*master, iGrossGoldTimes100);
 					}
 				}
 			}
@@ -1019,10 +1019,10 @@ void CvTeam::UpdateXPFromExploration()
 
 			int iCurrentXPTimes100 = iXPFromExploration * 100 * m_iMaxNumRevealedPlots / iTotalPlots;
 			int iNewXPTimes100 = iXPFromExploration * 100 * m_iNumRevealedPlots / iTotalPlots;
-			int iXPChange = iNewXPTimes100 - iCurrentXPTimes100;
-			if (iXPChange != 0)
+			int iXPChangeTimes100 = iNewXPTimes100 - iCurrentXPTimes100;
+			if (iXPChangeTimes100 != 0)
 			{
-				pLoopUnit->changeExperienceTimes100(iXPChange);
+				pLoopUnit->changeExperienceTimes100(iXPChangeTimes100);
 			}
 		}
 	}
@@ -6989,12 +6989,12 @@ void CvTeam::setHasTech(TechTypes eIndex, bool bNewValue, PlayerTypes ePlayer, b
 								{
 									for (int iJ = 0; iJ < NUM_YIELD_TYPES; iJ++)
 									{
-										int iValue = pLoopCity->GetBaseYieldRatePermanentWLTKDTimes100((YieldTypes)iJ);
-										if (iValue != 0)
+										int iValueTimes100 = pLoopCity->GetBaseYieldRatePermanentWLTKDTimes100((YieldTypes)iJ);
+										if (iValueTimes100 != 0)
 										{
-											iValue *= 50; // todo: Database column?
-											iValue /= 100;
-											pLoopCity->ChangeBaseYieldRatePermanentWLTKDTimes100((YieldTypes)iJ, -iValue);
+											iValueTimes100 *= 50; // todo: Database column?
+											iValueTimes100 /= 100;
+											pLoopCity->ChangeBaseYieldRatePermanentWLTKDTimes100((YieldTypes)iJ, -iValueTimes100);
 
 											if (pLoopCity->plot()->GetActiveFogOfWarMode() == FOGOFWARMODE_OFF)
 											{
@@ -7004,7 +7004,7 @@ void CvTeam::setHasTech(TechTypes eIndex, bool bNewValue, PlayerTypes ePlayer, b
 													char text[256] = { 0 };
 													CvString yieldString = "";
 													yieldString.Format("%s+%%d[ENDCOLOR] %s", pYieldInfo->getColorString(), pYieldInfo->getIconString());
-													sprintf_s(text, yieldString, -iValue / 100);
+													sprintf_s(text, yieldString, -iValueTimes100 / 100);
 													SHOW_PLOT_POPUP(pLoopCity->plot(), NO_PLAYER, text);
 												}
 											}
@@ -7140,12 +7140,12 @@ void CvTeam::setHasTech(TechTypes eIndex, bool bNewValue, PlayerTypes ePlayer, b
 											{
 												for (int iJ = 0; iJ < NUM_YIELD_TYPES; iJ++)
 												{
-													int iValue = pLoopCity->GetBaseYieldRatePermanentWLTKDTimes100((YieldTypes)iJ);
-													if (iValue != 0)
+													int iValueTimes100 = pLoopCity->GetBaseYieldRatePermanentWLTKDTimes100((YieldTypes)iJ);
+													if (iValueTimes100 != 0)
 													{
-														iValue *= 50;
-														iValue /= 100;
-														pLoopCity->ChangeBaseYieldRatePermanentWLTKDTimes100((YieldTypes)iJ, -iValue);
+														iValueTimes100 *= 50;
+														iValueTimes100 /= 100;
+														pLoopCity->ChangeBaseYieldRatePermanentWLTKDTimes100((YieldTypes)iJ, -iValueTimes100);
 
 														if (pLoopCity->plot()->GetActiveFogOfWarMode() == FOGOFWARMODE_OFF)
 														{
@@ -7155,7 +7155,7 @@ void CvTeam::setHasTech(TechTypes eIndex, bool bNewValue, PlayerTypes ePlayer, b
 																char text[256] = { 0 };
 																CvString yieldString = "";
 																yieldString.Format("%s+%%d[ENDCOLOR] %s", pYieldInfo->getColorString(), pYieldInfo->getIconString());
-																sprintf_s(text, yieldString, -iValue / 100);
+																sprintf_s(text, yieldString, -iValueTimes100 / 100);
 																SHOW_PLOT_POPUP(pLoopCity->plot(), NO_PLAYER, text);
 															}
 														}

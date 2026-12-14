@@ -3730,9 +3730,9 @@ int CvPlayerEspionage::GetTheoreticalChanceOfCoup(CvCity* pCity, int iMySpyRank,
 		iAllySpyRank = GET_PLAYER(eAllyPlayer).GetEspionage()->m_aSpyList[iAllySpyIndex].GetSpyRank(eAllyPlayer);
 	}
 
-	int iAllyInfluence = pMinorCivAI->GetEffectiveFriendshipWithMajorTimes100(eAllyPlayer);
-	int iMyInfluence = pMinorCivAI->GetEffectiveFriendshipWithMajorTimes100(m_pPlayer->GetID());
-	int iDeltaInfluence = iAllyInfluence - iMyInfluence;
+	int iAllyInfluenceTimes100 = pMinorCivAI->GetEffectiveFriendshipWithMajorTimes100(eAllyPlayer);
+	int iMyInfluenceTimes100 = pMinorCivAI->GetEffectiveFriendshipWithMajorTimes100(m_pPlayer->GetID());
+	int iDeltaInfluenceTimes100 = iAllyInfluenceTimes100 - iMyInfluenceTimes100;
 
 	float fNobodyBonus = 0.5;
 	float fMultiplyConstant = 3.0f;
@@ -3791,7 +3791,7 @@ int CvPlayerEspionage::GetTheoreticalChanceOfCoup(CvCity* pCity, int iMySpyRank,
 		fSpyMultiplier *= fNobodyBonus;
 	}
 
-	int iResultPercentage = 100 - (int)((iDeltaInfluence * fSpyMultiplier) / 100);
+	int iResultPercentage = 100 - (int)((iDeltaInfluenceTimes100 * fSpyMultiplier) / 100);
 
 	if (iResultPercentage > 85)
 	{
@@ -3857,9 +3857,9 @@ bool CvPlayerEspionage::AttemptCoup(uint uiSpyIndex)
 	if (iRandRoll <= GetCoupChanceOfSuccess(uiSpyIndex))
 	{
 		// swap influence from ally to 2nd place ally
-		int iInfluenceTemp = aiNewInfluenceValueTimes100[ePreviousAlly];
+		int iInfluenceTempTimes100 = aiNewInfluenceValueTimes100[ePreviousAlly];
 		aiNewInfluenceValueTimes100[ePreviousAlly] = aiNewInfluenceValueTimes100[m_pPlayer->GetID()];
-		aiNewInfluenceValueTimes100[m_pPlayer->GetID()] = iInfluenceTemp;
+		aiNewInfluenceValueTimes100[m_pPlayer->GetID()] = iInfluenceTempTimes100;
 
 		// reduce the influence of all the other players
 		for(uint ui = 0; ui < MAX_MAJOR_CIVS; ui++)
@@ -3874,9 +3874,9 @@ bool CvPlayerEspionage::AttemptCoup(uint uiSpyIndex)
 			// only drop the influence if they have positive influence
 			if (aiNewInfluenceValueTimes100[ui] > 0)
 			{
-				int iNewInfluence = aiNewInfluenceValueTimes100[ui] - /*2000*/ (GD_INT_GET(ESPIONAGE_COUP_OTHER_PLAYERS_INFLUENCE_DROP) * 100);
-				iNewInfluence = max(iNewInfluence, 0);
-				aiNewInfluenceValueTimes100[ui] = iNewInfluence;
+				int iNewInfluenceTimes100 = aiNewInfluenceValueTimes100[ui] - /*2000*/ (GD_INT_GET(ESPIONAGE_COUP_OTHER_PLAYERS_INFLUENCE_DROP) * 100);
+				iNewInfluenceTimes100 = max(iNewInfluenceTimes100, 0);
+				aiNewInfluenceValueTimes100[ui] = iNewInfluenceTimes100;
 
 				// Update diplomacy
 				if (eLoopPlayer == ePreviousAlly)

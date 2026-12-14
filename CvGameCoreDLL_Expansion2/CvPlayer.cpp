@@ -18330,48 +18330,48 @@ int CvPlayer::GetTotalJONSCulturePerTurnTimes100(CvString* toolTipSink) const
 	int iCulturePerTurn = 0;
 
 	// Culture per turn from Cities
-	int iTmp = GetYieldRateFromCitiesTimes100(YIELD_CULTURE);
-	iCulturePerTurn += iTmp;
-	GC.getGame().BuildYieldTimes100HelpText(toolTipSink, "TXT_KEY_TP_CULTURE_FROM_CITIES", iTmp, "");
+	int iTmpTimes100 = GetYieldRateFromCitiesTimes100(YIELD_CULTURE);
+	iCulturePerTurn += iTmpTimes100;
+	GC.getGame().BuildYieldTimes100HelpText(toolTipSink, "TXT_KEY_TP_CULTURE_FROM_CITIES", iTmpTimes100, "");
 
 	// Special bonus which adds excess Happiness to Culture?
-	iTmp = GetJONSCulturePerTurnFromExcessHappinessTimes100();
-	iCulturePerTurn += iTmp;
-	GC.getGame().BuildYieldTimes100HelpText(toolTipSink, "TXT_KEY_TP_CULTURE_FROM_HAPPINESS", iTmp, "");
+	iTmpTimes100 = GetJONSCulturePerTurnFromExcessHappinessTimes100();
+	iCulturePerTurn += iTmpTimes100;
+	GC.getGame().BuildYieldTimes100HelpText(toolTipSink, "TXT_KEY_TP_CULTURE_FROM_HAPPINESS", iTmpTimes100, "");
 
 	// Trait bonus which adds Culture for trade partners?
-	iTmp = GetJONSCulturePerTurnFromTraits() * 100;
-	iCulturePerTurn += iTmp;
-	GC.getGame().BuildYieldTimes100HelpText(toolTipSink, "TXT_KEY_TP_CULTURE_FROM_TRAITS", iTmp, "");
+	iTmpTimes100 = GetJONSCulturePerTurnFromTraits() * 100;
+	iCulturePerTurn += iTmpTimes100;
+	GC.getGame().BuildYieldTimes100HelpText(toolTipSink, "TXT_KEY_TP_CULTURE_FROM_TRAITS", iTmpTimes100, "");
 
 	// Free culture that's part of the player
-	iTmp = GetJONSCulturePerTurnForFree() * 100;
-	iCulturePerTurn += iTmp;
-	GC.getGame().BuildYieldTimes100HelpText(toolTipSink, "TXT_KEY_TP_CULTURE_FOR_FREE", iTmp, "");
+	iTmpTimes100 = GetJONSCulturePerTurnForFree() * 100;
+	iCulturePerTurn += iTmpTimes100;
+	GC.getGame().BuildYieldTimes100HelpText(toolTipSink, "TXT_KEY_TP_CULTURE_FOR_FREE", iTmpTimes100, "");
 
 	// Culture from Minor Civs
-	iTmp = GetYieldPerTurnFromMinorCivsTimes100(YIELD_CULTURE);
-	iTmp += MOD_BALANCE_CORE_JFD ? (GetYieldPerTurnFromMinors(YIELD_CULTURE) * 100) : 0;
-	iCulturePerTurn += iTmp;
-	GC.getGame().BuildYieldTimes100HelpText(toolTipSink, "TXT_KEY_TP_CULTURE_FROM_MINORS", iTmp, "");
+	iTmpTimes100 = GetYieldPerTurnFromMinorCivsTimes100(YIELD_CULTURE);
+	iTmpTimes100 += MOD_BALANCE_CORE_JFD ? (GetYieldPerTurnFromMinors(YIELD_CULTURE) * 100) : 0;
+	iCulturePerTurn += iTmpTimes100;
+	GC.getGame().BuildYieldTimes100HelpText(toolTipSink, "TXT_KEY_TP_CULTURE_FROM_MINORS", iTmpTimes100, "");
 
-	iTmp = GetYieldPerTurnFromAnnexedMinorsTimes100(YIELD_CULTURE);
-	iCulturePerTurn += iTmp;
-	GC.getGame().BuildYieldTimes100HelpText(toolTipSink, "TXT_KEY_TP_CULTURE_FROM_ANNEXED_MINORS", iTmp, "");
+	iTmpTimes100 = GetYieldPerTurnFromAnnexedMinorsTimes100(YIELD_CULTURE);
+	iCulturePerTurn += iTmpTimes100;
+	GC.getGame().BuildYieldTimes100HelpText(toolTipSink, "TXT_KEY_TP_CULTURE_FROM_ANNEXED_MINORS", iTmpTimes100, "");
 
 	// Culture from Espionage Events
-	iTmp = GetYieldPerTurnFromEspionageEvents(YIELD_CULTURE, true) * 100;
-	iCulturePerTurn += iTmp;
-	GC.getGame().BuildYieldTimes100HelpText(toolTipSink, "TXT_KEY_TP_CULTURE_FROM_ESPIONAGE_POSITIVE", iTmp, "");
+	iTmpTimes100 = GetYieldPerTurnFromEspionageEvents(YIELD_CULTURE, true) * 100;
+	iCulturePerTurn += iTmpTimes100;
+	GC.getGame().BuildYieldTimes100HelpText(toolTipSink, "TXT_KEY_TP_CULTURE_FROM_ESPIONAGE_POSITIVE", iTmpTimes100, "");
 
-	iTmp = GetYieldPerTurnFromEspionageEvents(YIELD_CULTURE, false) * 100; // negative!
-	iCulturePerTurn -= iTmp;
-	GC.getGame().BuildYieldTimes100HelpText(toolTipSink, "TXT_KEY_TP_CULTURE_FROM_ESPIONAGE_NEGATIVE", iTmp, "");
+	iTmpTimes100 = GetYieldPerTurnFromEspionageEvents(YIELD_CULTURE, false) * 100; // negative!
+	iCulturePerTurn -= iTmpTimes100;
+	GC.getGame().BuildYieldTimes100HelpText(toolTipSink, "TXT_KEY_TP_CULTURE_FROM_ESPIONAGE_NEGATIVE", iTmpTimes100, "");
 
 	// We have vassals, we get x% of their culture
-	iTmp = (GetYieldPerTurnFromVassalsTimes100(YIELD_CULTURE));
-	iCulturePerTurn += iTmp;
-	GC.getGame().BuildYieldTimes100HelpText(toolTipSink, "TXT_KEY_TP_CULTURE_VASSALS", iTmp, "");
+	iTmpTimes100 = (GetYieldPerTurnFromVassalsTimes100(YIELD_CULTURE));
+	iCulturePerTurn += iTmpTimes100;
+	GC.getGame().BuildYieldTimes100HelpText(toolTipSink, "TXT_KEY_TP_CULTURE_VASSALS", iTmpTimes100, "");
 
 	// Culture from Religion. Religion can give both base culture and a modifier to culture generation, so tooltip generation is a bit more complicated and is deferred to the MODIFIERS part
 	int iCulturePerTurnFromReligion = GetYieldPerTurnFromReligion(YIELD_CULTURE) * 100;
@@ -18403,9 +18403,9 @@ int CvPlayer::GetTotalJONSCulturePerTurnTimes100(CvString* toolTipSink) const
 	// Golden Age bonus
 	if (isGoldenAge() && !IsGoldenAgeCultureBonusDisabled())
 	{
-		iTmp += ((iCulturePerTurnBeforeModifiers * /*20*/ GD_INT_GET(GOLDEN_AGE_CULTURE_MODIFIER)) / 100);
-		iCulturePerTurn += iTmp;
-		GC.getGame().BuildYieldTimes100HelpText(toolTipSink, "TXT_KEY_TP_CULTURE_FROM_GOLDEN_AGE", iTmp, "");
+		iTmpTimes100 += ((iCulturePerTurnBeforeModifiers * /*20*/ GD_INT_GET(GOLDEN_AGE_CULTURE_MODIFIER)) / 100);
+		iCulturePerTurn += iTmpTimes100;
+		GC.getGame().BuildYieldTimes100HelpText(toolTipSink, "TXT_KEY_TP_CULTURE_FROM_GOLDEN_AGE", iTmpTimes100, "");
 	}
 
 	return max(0, iCulturePerTurn);
@@ -20512,30 +20512,30 @@ int CvPlayer::GetTotalFaithPerTurnTimes100() const
 		return 0;
 
 	// Faith per turn from Cities
-	int iFaithPerTurn = GetYieldRateFromCitiesTimes100(YIELD_FAITH);
+	int iFaithPerTurnTimes100 = GetYieldRateFromCitiesTimes100(YIELD_FAITH);
 
 	// Trait bonus which adds Faith for trade partners?
-	iFaithPerTurn += GetYieldPerTurnFromTraits(YIELD_FAITH) * 100;
+	iFaithPerTurnTimes100 += GetYieldPerTurnFromTraits(YIELD_FAITH) * 100;
 
 	// Faith per turn from Minor Civs
-	iFaithPerTurn += GetYieldPerTurnFromMinorCivsTimes100(YIELD_FAITH);
+	iFaithPerTurnTimes100 += GetYieldPerTurnFromMinorCivsTimes100(YIELD_FAITH);
 
 	// Faith per turn from Annexed City-States
-	iFaithPerTurn += GetYieldPerTurnFromAnnexedMinorsTimes100(YIELD_FAITH);
+	iFaithPerTurnTimes100 += GetYieldPerTurnFromAnnexedMinorsTimes100(YIELD_FAITH);
 
 	// Faith from Espionage Events
-	iFaithPerTurn += GetYieldPerTurnFromEspionageEvents(YIELD_FAITH, true) * 100;
-	iFaithPerTurn -= GetYieldPerTurnFromEspionageEvents(YIELD_FAITH, false) * 100;
+	iFaithPerTurnTimes100 += GetYieldPerTurnFromEspionageEvents(YIELD_FAITH, true) * 100;
+	iFaithPerTurnTimes100 -= GetYieldPerTurnFromEspionageEvents(YIELD_FAITH, false) * 100;
 
 	// Faith per turn from Religion (Founder beliefs)
-	iFaithPerTurn += GetFaithPerTurnFromReligion() * 100;
+	iFaithPerTurnTimes100 += GetFaithPerTurnFromReligion() * 100;
 
-	iFaithPerTurn += GetYieldPerTurnFromVassalsTimes100(YIELD_FAITH);
+	iFaithPerTurnTimes100 += GetYieldPerTurnFromVassalsTimes100(YIELD_FAITH);
 
 	if (MOD_BALANCE_CORE_JFD)
-		iFaithPerTurn += GetYieldPerTurnFromMinors(YIELD_FAITH) * 100;
+		iFaithPerTurnTimes100 += GetYieldPerTurnFromMinors(YIELD_FAITH) * 100;
 
-	return max(0, iFaithPerTurn);
+	return max(0, iFaithPerTurnTimes100);
 }
 
 /// one functions to rule them all
@@ -36880,40 +36880,40 @@ int CvPlayer::GetScienceTimes100(bool bExcludeResearchAgreements) const
 /// Where is our Science coming from?
 int CvPlayer::GetScienceFromCitiesTimes100(bool bIgnoreTrade) const
 {
-	int iScience = 0;
+	int iScienceTimes100 = 0;
 
 	const CvCity* pLoopCity = NULL;
 
 	int iLoop = 0;
 	for(pLoopCity = firstCity(&iLoop); pLoopCity != NULL; pLoopCity = nextCity(&iLoop))
 	{
-		iScience += pLoopCity->getYieldRateTimes100(YIELD_SCIENCE, bIgnoreTrade);
+		iScienceTimes100 += pLoopCity->getYieldRateTimes100(YIELD_SCIENCE, bIgnoreTrade);
 	}
 
-	return iScience;
+	return iScienceTimes100;
 }
 
 /// Where is our Science coming from?
 int CvPlayer::GetScienceFromOtherPlayersTimes100() const
 {
-	int iScience = 0;
+	int iScienceTimes100 = 0;
 
 	PlayerTypes ePlayer;
-	int iScienceFromPlayer = 0;
+	int iScienceFromPlayerTimes100 = 0;
 	for(int iPlayerLoop = MAX_MAJOR_CIVS; iPlayerLoop < MAX_CIV_PLAYERS; iPlayerLoop++)
 	{
 		ePlayer = (PlayerTypes) iPlayerLoop;
 
-		iScienceFromPlayer = 0;
+		iScienceFromPlayerTimes100 = 0;
 
 		if(IsGetsScienceFromPlayer(ePlayer))
 		{
-			iScienceFromPlayer = GET_PLAYER(ePlayer).GetMinorCivAI()->GetScienceFriendshipBonusTimes100();
+			iScienceFromPlayerTimes100 = GET_PLAYER(ePlayer).GetMinorCivAI()->GetScienceFriendshipBonusTimes100();
 
-			iScience += iScienceFromPlayer;
+			iScienceTimes100 += iScienceFromPlayerTimes100;
 		}
 	}
-	return iScience;
+	return iScienceTimes100;
 }
 
 /// Where is our Science coming from?
@@ -36922,20 +36922,20 @@ int CvPlayer::GetScienceFromHappinessTimes100() const
 	if (GC.getGame().isOption(GAMEOPTION_NO_HAPPINESS))
 		return 0;
 
-	int iScience = 0;
+	int iScienceTimes100 = 0;
 
 	if(getHappinessToScience() != 0)
 	{
 		if(GetExcessHappiness() >= 0)
 		{
-			int iFreeScience = GetScienceFromCitiesTimes100(false) * getHappinessToScience();
-			iFreeScience /= 100;
+			int iFreeScienceTimes100 = GetScienceFromCitiesTimes100(false) * getHappinessToScience();
+			iFreeScienceTimes100 /= 100;
 
-			iScience += iFreeScience;
+			iScienceTimes100 += iFreeScienceTimes100;
 		}
 	}
 
-	return iScience;
+	return iScienceTimes100;
 }
 
 /// Where is our Science coming from?
@@ -36944,11 +36944,11 @@ int CvPlayer::GetScienceFromResearchAgreementsTimes100() const
 	int iResult = 0;
 
 	int iResearchAgreementBonus = /*0*/ GD_INT_GET(RESEARCH_AGREEMENT_MOD) * GET_TEAM(getTeam()).GetTotalNumResearchAgreements(); // RAs currently do not have this effect
-	int iScience = GetScienceFromCitiesTimes100(false);
-	iScience *= iResearchAgreementBonus;	// Apply to the % to the current value
-	iScience /= 100;
+	int iScienceTimes100 = GetScienceFromCitiesTimes100(false);
+	iScienceTimes100 *= iResearchAgreementBonus;	// Apply to the % to the current value
+	iScienceTimes100 /= 100;
 
-	iResult += iScience;
+	iResult += iScienceTimes100;
 
 	PlayerTypes ePlayerLoop;
 	TeamTypes eTeamLoop;
@@ -36964,11 +36964,11 @@ int CvPlayer::GetScienceFromResearchAgreementsTimes100() const
 		if (GET_TEAM(getTeam()).IsHasResearchAgreement(eTeamLoop))
 		{
 			// Beaker boost = (RESEARCH_AGREEMENT_PLAYER_AVERAGE_YIELD_PERCENT * (average of both players' beakers over term of RA) + (1 - RESEARCH_AGREEMENT_PLAYER_AVERAGE_YIELD_PERCENT) * (minimum of both players' beakers over term of RA)) / 3) * (median tech percentage rate (50%))
-			int iToPlayerBeakers = GetLastTurnYieldsTimes100(YIELD_SCIENCE);
-			int iFromPlayerBeakers = GET_PLAYER(ePlayerLoop).GetLastTurnYieldsTimes100(YIELD_SCIENCE);
+			int iToPlayerBeakersTimes100 = GetLastTurnYieldsTimes100(YIELD_SCIENCE);
+			int iFromPlayerBeakersTimes100 = GET_PLAYER(ePlayerLoop).GetLastTurnYieldsTimes100(YIELD_SCIENCE);
 			int iBeakersBonus = 0;
 
-			iBeakersBonus = ((100 - GD_INT_GET(RESEARCH_AGREEMENT_PLAYER_AVERAGE_YIELD_PERCENT)) * min(iToPlayerBeakers, iFromPlayerBeakers) + GD_INT_GET(RESEARCH_AGREEMENT_PLAYER_AVERAGE_YIELD_PERCENT) * (iToPlayerBeakers + iFromPlayerBeakers) / 2) / (100 * /*3*/ GD_INT_GET(RESEARCH_AGREEMENT_BOOST_DIVISOR));
+			iBeakersBonus = ((100 - GD_INT_GET(RESEARCH_AGREEMENT_PLAYER_AVERAGE_YIELD_PERCENT)) * min(iToPlayerBeakersTimes100, iFromPlayerBeakersTimes100) + GD_INT_GET(RESEARCH_AGREEMENT_PLAYER_AVERAGE_YIELD_PERCENT) * (iToPlayerBeakersTimes100 + iFromPlayerBeakersTimes100) / 2) / (100 * /*3*/ GD_INT_GET(RESEARCH_AGREEMENT_BOOST_DIVISOR));
 
 			iBeakersBonus *= GetMedianTechPercentage();
 			iBeakersBonus /= 100;
@@ -36987,14 +36987,14 @@ int CvPlayer::GetScienceFromResearchAgreementsTimes100() const
 /// Where is our Science coming from?
 int CvPlayer::GetScienceFromBudgetDeficitTimes100() const
 {
-	int iScience = 0;
-	int iGoldPerTurn = calculateGoldRateTimes100();
-	if(GetTreasury()->GetGoldTimes100() + iGoldPerTurn < 0)
+	int iScienceTimes100 = 0;
+	int iGoldPerTurnTimes100 = calculateGoldRateTimes100();
+	if(GetTreasury()->GetGoldTimes100() + iGoldPerTurnTimes100 < 0)
 	{
-		iScience += (GetTreasury()->GetGoldTimes100() + iGoldPerTurn);
+		iScienceTimes100 += (GetTreasury()->GetGoldTimes100() + iGoldPerTurnTimes100);
 	}
 
-	return iScience;
+	return iScienceTimes100;
 }
 
 bool CvPlayer::IsGetsScienceFromPlayer(PlayerTypes ePlayer) const
@@ -44002,7 +44002,7 @@ void CvPlayer::LogBuildingInstantYields(InstantYieldType iType, CvCity* pLoopCit
 
 	// Empire-wide yield rates used by GP_BORN per-turn-yield scaling are independent of the building,
 	// so compute them at most once per call (lazily, only if a building actually needs them).
-	int aEmpireRateT100[NUM_YIELD_TYPES];
+	int aEmpireRateTimes100[NUM_YIELD_TYPES];
 	bool bEmpireRatesReady = false;
 
 	for (size_t iCityIdx = 0; iCityIdx < nSourceCities; iCityIdx++)
@@ -44029,7 +44029,7 @@ void CvPlayer::LogBuildingInstantYields(InstantYieldType iType, CvCity* pLoopCit
 				continue;
 
 			// Building's attributed contribution, multiplied by 100 to preserve fractional sources.
-			long long iBaseT100 = 0;
+			long long iBaseTimes100 = 0;
 
 			switch (iType)
 			{
@@ -44039,11 +44039,11 @@ void CvPlayer::LogBuildingInstantYields(InstantYieldType iType, CvCity* pLoopCit
 					long long iNum = (long long)pInfo->GetYieldFromBirthEraScaling(eYield) * iCount * max(1, iPassYield);
 					if (bGreatPersonAttr)
 						iNum *= iEra;
-					iBaseT100 = iNum * 100;
+					iBaseTimes100 = iNum * 100;
 				}
 				else
 				{
-					iBaseT100 = (long long)pInfo->GetYieldFromBirth(eYield) * iCount * 100;
+					iBaseTimes100 = (long long)pInfo->GetYieldFromBirth(eYield) * iCount * 100;
 				}
 				break;
 
@@ -44052,7 +44052,7 @@ void CvPlayer::LogBuildingInstantYields(InstantYieldType iType, CvCity* pLoopCit
 				long long iNum = (long long)pInfo->GetYieldFromPolicyUnlock(eYield) * iCount;
 				if (bGreatPersonAttr)
 					iNum *= iEra;
-				iBaseT100 = iNum * 100;
+				iBaseTimes100 = iNum * 100;
 				break;
 			}
 
@@ -44069,21 +44069,21 @@ void CvPlayer::LogBuildingInstantYields(InstantYieldType iType, CvCity* pLoopCit
 			case INSTANT_YIELD_TYPE_GP_GOLDEN_AGE:
 				if (ePassBuilding == NO_BUILDING || eBuilding != ePassBuilding)
 					continue;
-				iBaseT100 = (long long)pInfo->GetInstantYield(eYield) * 100;
+				iBaseTimes100 = (long long)pInfo->GetInstantYield(eYield) * 100;
 				break;
 
 			case INSTANT_YIELD_TYPE_TECH:
 				if (!bEraScale)
 					continue;
-				iBaseT100 = (long long)pInfo->GetYieldFromTech(eYield) * iCount * 100;
+				iBaseTimes100 = (long long)pInfo->GetYieldFromTech(eYield) * iCount * 100;
 				break;
 
 			case INSTANT_YIELD_TYPE_CONSTRUCTION:
-				iBaseT100 = (long long)pInfo->GetYieldFromConstruction(eYield) * iCount * 100;
+				iBaseTimes100 = (long long)pInfo->GetYieldFromConstruction(eYield) * iCount * 100;
 				break;
 
 			case INSTANT_YIELD_TYPE_BORDERS:
-				iBaseT100 = (long long)pInfo->GetYieldFromBorderGrowth(eYield) * iCount * iEra * 100;
+				iBaseTimes100 = (long long)pInfo->GetYieldFromBorderGrowth(eYield) * iCount * iEra * 100;
 				break;
 
 			case INSTANT_YIELD_TYPE_GP_USE:
@@ -44091,7 +44091,7 @@ void CvPlayer::LogBuildingInstantYields(InstantYieldType iType, CvCity* pLoopCit
 				long long iNum = (long long)pInfo->GetYieldFromGPExpend(eYield) * iCount;
 				if (bEraScale)
 					iNum *= iEra;
-				iBaseT100 = iNum * 100;
+				iBaseTimes100 = iNum * 100;
 				break;
 			}
 
@@ -44099,17 +44099,17 @@ void CvPlayer::LogBuildingInstantYields(InstantYieldType iType, CvCity* pLoopCit
 			{
 				if (bEraScale || pUnit == NULL)
 					continue;
-				long long iT100 = 0;
+				long long iTimes100 = 0;
 				if (pUnit->GetCultureBlastStrength() > 0)
-					iT100 += (long long)pUnit->GetCultureBlastStrength() * pInfo->GetYieldFromGPBirthScaledWithWriterBulb(eYield) * iCount;
+					iTimes100 += (long long)pUnit->GetCultureBlastStrength() * pInfo->GetYieldFromGPBirthScaledWithWriterBulb(eYield) * iCount;
 				if (pUnit->GetGAPBlastStrength() > 0)
-					iT100 += (long long)pUnit->GetGAPBlastStrength() * pInfo->GetYieldFromGPBirthScaledWithArtistBulb(eYield) * iCount;
+					iTimes100 += (long long)pUnit->GetGAPBlastStrength() * pInfo->GetYieldFromGPBirthScaledWithArtistBulb(eYield) * iCount;
 				if (!pInfo->GetYieldFromGPBirthScaledWithPerTurnYieldMap().empty())
 				{
 					if (!bEmpireRatesReady)
 					{
 						for (int iY = 0; iY < NUM_YIELD_TYPES; iY++)
-							aEmpireRateT100[iY] = GetEmpireYieldRateTimes100((YieldTypes)iY, false);
+							aEmpireRateTimes100[iY] = GetEmpireYieldRateTimes100((YieldTypes)iY, false);
 						bEmpireRatesReady = true;
 					}
 					long long iPerTurn = 0;
@@ -44117,16 +44117,16 @@ void CvPlayer::LogBuildingInstantYields(InstantYieldType iType, CvCity* pLoopCit
 					{
 						int iPer = pInfo->GetYieldFromGPBirthScaledWithPerTurnYield(eGreatPerson, (YieldTypes)iY, eYield);
 						if (iPer > 0)
-							iPerTurn += (long long)iPer * aEmpireRateT100[iY] * iCount;
+							iPerTurn += (long long)iPer * aEmpireRateTimes100[iY] * iCount;
 					}
-					iT100 += iPerTurn / 100;
+					iTimes100 += iPerTurn / 100;
 				}
-				iBaseT100 = iT100;
+				iBaseTimes100 = iTimes100;
 				break;
 			}
 
 			case INSTANT_YIELD_TYPE_VICTORY:
-				iBaseT100 = ((long long)pInfo->GetYieldFromVictory(eYield) + (long long)pInfo->GetYieldFromVictoryEraScaling(eYield) * iEra) * iCount * 100;
+				iBaseTimes100 = ((long long)pInfo->GetYieldFromVictory(eYield) + (long long)pInfo->GetYieldFromVictoryEraScaling(eYield) * iEra) * iCount * 100;
 				break;
 
 			case INSTANT_YIELD_TYPE_VICTORY_GLOBAL:
@@ -44134,23 +44134,23 @@ void CvPlayer::LogBuildingInstantYields(InstantYieldType iType, CvCity* pLoopCit
 				long long iNum = (long long)pInfo->GetYieldFromVictoryGlobal(eYield) + (long long)pInfo->GetYieldFromVictoryGlobalEraScaling(eYield) * iEra;
 				if (bGoldenAge)
 					iNum += (long long)pInfo->GetYieldFromVictoryGlobalInGoldenAge(eYield) + (long long)pInfo->GetYieldFromVictoryGlobalInGoldenAgeEraScaling(eYield) * iEra;
-				iBaseT100 = iNum * iCount * 100;
+				iBaseTimes100 = iNum * iCount * 100;
 				break;
 			}
 
 			case INSTANT_YIELD_TYPE_PILLAGE:
-				iBaseT100 = (long long)pInfo->GetYieldFromPillage(eYield) * iCount * 100;
+				iBaseTimes100 = (long long)pInfo->GetYieldFromPillage(eYield) * iCount * 100;
 				break;
 
 			case INSTANT_YIELD_TYPE_PILLAGE_GLOBAL:
 				if (!bEraScale)
 					continue;
-				iBaseT100 = (long long)pInfo->GetYieldFromPillageGlobal(eYield) * iCount * 100;
+				iBaseTimes100 = (long long)pInfo->GetYieldFromPillageGlobal(eYield) * iCount * 100;
 				break;
 
 			case INSTANT_YIELD_TYPE_U_PROD:
 				// engine: iPassYield * cityAggregate / 100, so *100 cancels the /100
-				iBaseT100 = (long long)iPassYield * pInfo->GetYieldFromUnitProduction(eYield) * iCount;
+				iBaseTimes100 = (long long)iPassYield * pInfo->GetYieldFromUnitProduction(eYield) * iCount;
 				break;
 
 			case INSTANT_YIELD_TYPE_PURCHASE:
@@ -44159,29 +44159,29 @@ void CvPlayer::LogBuildingInstantYields(InstantYieldType iType, CvCity* pLoopCit
 				if (pUnit && eYield == ePassYield)
 					continue; // unit-sourced, not a building
 				if (pCity)
-					iBaseT100 = (long long)iPassYield * pInfo->GetYieldFromPurchase(eYield) * iCount;
+					iBaseTimes100 = (long long)iPassYield * pInfo->GetYieldFromPurchase(eYield) * iCount;
 				else
-					iBaseT100 = (long long)iPassYield * pInfo->GetYieldFromPurchaseGlobal(eYield) * iCount;
+					iBaseTimes100 = (long long)iPassYield * pInfo->GetYieldFromPurchaseGlobal(eYield) * iCount;
 				break;
 
 			case INSTANT_YIELD_TYPE_TR_END:
 				if (bInternational)
-					iBaseT100 = (long long)pInfo->GetYieldFromInternationalTREnd(eYield) * iCount * 100;
+					iBaseTimes100 = (long long)pInfo->GetYieldFromInternationalTREnd(eYield) * iCount * 100;
 				else
-					iBaseT100 = (long long)pInfo->GetYieldFromInternalTREnd(eYield) * iCount * 100;
+					iBaseTimes100 = (long long)pInfo->GetYieldFromInternalTREnd(eYield) * iCount * 100;
 				break;
 
 			case INSTANT_YIELD_TYPE_LEVEL_UP:
 				if (pCity == NULL)
 				{
-					iBaseT100 = (long long)pInfo->GetYieldFromUnitLevelUpGlobal(eYield) * iCount * iPassYield * 100;
+					iBaseTimes100 = (long long)pInfo->GetYieldFromUnitLevelUpGlobal(eYield) * iCount * iPassYield * 100;
 				}
 				else
 				{
 					long long iNum = (long long)pInfo->GetYieldFromUnitLevelUp(eYield) * iCount;
 					if (iPassYield != 0 && iNum > 0)
 						iNum *= ((long long)iPassYield * iPassYield - 2 * iPassYield + 1);
-					iBaseT100 = iNum * 100;
+					iBaseTimes100 = iNum * 100;
 				}
 				break;
 
@@ -44189,80 +44189,80 @@ void CvPlayer::LogBuildingInstantYields(InstantYieldType iType, CvCity* pLoopCit
 				// value precomputed for ePassBuilding; only the matching yield carries it
 				if (ePassBuilding == NO_BUILDING || eBuilding != ePassBuilding || eYield != ePassYield)
 					continue;
-				iBaseT100 = (long long)iPassYield * 100;
+				iBaseTimes100 = (long long)iPassYield * 100;
 				break;
 
 			case INSTANT_YIELD_TYPE_SPY_ATTACK:
 				if (iPassYield != 0)
 					continue;
-				iBaseT100 = (long long)pInfo->GetYieldFromSpyAttack(eYield) * iCount * 100;
+				iBaseTimes100 = (long long)pInfo->GetYieldFromSpyAttack(eYield) * iCount * 100;
 				break;
 			case INSTANT_YIELD_TYPE_SPY_DEFENSE:
 				if (iPassYield != 0)
 					continue;
-				iBaseT100 = (long long)pInfo->GetYieldFromSpyDefense(eYield) * iCount * 100;
+				iBaseTimes100 = (long long)pInfo->GetYieldFromSpyDefense(eYield) * iCount * 100;
 				break;
 			case INSTANT_YIELD_TYPE_SPY_IDENTIFY:
 				if (iPassYield != 0)
 					continue;
-				iBaseT100 = (long long)pInfo->GetYieldFromSpyIdentify(eYield) * iCount * 100;
+				iBaseTimes100 = (long long)pInfo->GetYieldFromSpyIdentify(eYield) * iCount * 100;
 				break;
 			case INSTANT_YIELD_TYPE_SPY_DEFENSE_OR_ID:
 				if (iPassYield != 0)
 					continue;
-				iBaseT100 = (long long)pInfo->GetYieldFromSpyDefenseOrID(eYield) * iCount * 100;
+				iBaseTimes100 = (long long)pInfo->GetYieldFromSpyDefenseOrID(eYield) * iCount * 100;
 				break;
 			case INSTANT_YIELD_TYPE_SPY_RIG_ELECTION:
 				if (iPassYield != 0)
 					continue;
-				iBaseT100 = (long long)pInfo->GetYieldFromSpyRigElection(eYield) * iCount * 100;
+				iBaseTimes100 = (long long)pInfo->GetYieldFromSpyRigElection(eYield) * iCount * 100;
 				break;
 
 			case INSTANT_YIELD_TYPE_FAITH_PURCHASE:
 				if (pUnit && eYield == ePassYield)
 					continue;
 				// engine: cityAggregate * iPassYield / 100, so *100 cancels the /100
-				iBaseT100 = (long long)pInfo->GetYieldFromFaithPurchase(eYield) * iCount * iPassYield;
+				iBaseTimes100 = (long long)pInfo->GetYieldFromFaithPurchase(eYield) * iCount * iPassYield;
 				break;
 
 			case INSTANT_YIELD_TYPE_COMBAT_EXPERIENCE:
 				if (iPassYield <= 0)
 					continue;
 				// engine: iPassYield * cityAggregateTimes100 / 10000, so *100 leaves /100
-				iBaseT100 = (long long)iPassYield * pInfo->GetYieldFromCombatExperienceTimes100(eYield) * iCount / 100;
+				iBaseTimes100 = (long long)iPassYield * pInfo->GetYieldFromCombatExperienceTimes100(eYield) * iCount / 100;
 				break;
 
 			case INSTANT_YIELD_TYPE_GOLDEN_AGE_START:
-				iBaseT100 = (long long)pInfo->GetYieldFromGoldenAgeStart(eYield) * iCount * 100;
+				iBaseTimes100 = (long long)pInfo->GetYieldFromGoldenAgeStart(eYield) * iCount * 100;
 				break;
 			case INSTANT_YIELD_TYPE_UNIT_GIFT:
-				iBaseT100 = (long long)pInfo->GetYieldFromUnitGiftGlobal(eYield) * iCount * 100;
+				iBaseTimes100 = (long long)pInfo->GetYieldFromUnitGiftGlobal(eYield) * iCount * 100;
 				break;
 			case INSTANT_YIELD_TYPE_BAKTUN_END:
-				iBaseT100 = (long long)pInfo->GetYieldFromLongCount(eYield) * iCount * 100;
+				iBaseTimes100 = (long long)pInfo->GetYieldFromLongCount(eYield) * iCount * 100;
 				break;
 			case INSTANT_YIELD_TYPE_WLTKD_START:
-				iBaseT100 = (long long)pInfo->GetInstantYieldFromWLTKDStart(eYield) * iCount * 100;
+				iBaseTimes100 = (long long)pInfo->GetInstantYieldFromWLTKDStart(eYield) * iCount * 100;
 				break;
 
 			default:
 				continue;
 			}
 
-			if (iBaseT100 == 0)
+			if (iBaseTimes100 == 0)
 				continue;
 
 			if (bApplyGameSpeed)
 			{
-				iBaseT100 *= iGameSpeedPercent;
-				iBaseT100 /= 100;
+				iBaseTimes100 *= iGameSpeedPercent;
+				iBaseTimes100 /= 100;
 			}
 			if (bApplyEra)
 			{
-				iBaseT100 *= iEra;
+				iBaseTimes100 *= iEra;
 			}
 
-			if (iBaseT100 == 0)
+			if (iBaseTimes100 == 0)
 				continue;
 
 			if (!bCityNameReady)
@@ -44278,7 +44278,7 @@ void CvPlayer::LogBuildingInstantYields(InstantYieldType iType, CvCity* pLoopCit
 				.bind(pInfo->GetDescription())
 				.bind(szEvent)
 				.bind(GC.getYieldInfo(eYield)->GetDescription())
-				.bind((int)iBaseT100)
+				.bind((int)iBaseTimes100)
 				.execute();
 		}
 	}
@@ -44366,9 +44366,9 @@ void CvPlayer::doResearch()
 			}
 		}
 
-		int iScienceForResearchAgreements = GetScienceTimes100(true);
-		UpdateResearchAgreements(iScienceForResearchAgreements);
-		SetLastTurnYieldsTimes100(YIELD_SCIENCE, iScienceForResearchAgreements);
+		int iScienceForResearchAgreementsTimes100 = GetScienceTimes100(true);
+		UpdateResearchAgreements(iScienceForResearchAgreementsTimes100);
+		SetLastTurnYieldsTimes100(YIELD_SCIENCE, iScienceForResearchAgreementsTimes100);
 
 		// Force player to pick Research if he doesn't have anything assigned
 		if (GetPlayerTechs()->GetCurrentResearch() == NO_TECH)
@@ -49019,23 +49019,23 @@ void CvPlayer::DoUpdateCoreCitiesForSpaceshipProduction()
 			continue;
 
 		// How much production per turn would the city generate if it were building a spaceship part?
-		int iWeight = pLoopCity->getProductionPerTurnForUnitTimes100(eSpaceshipUnit);
+		int iWeightTimes100 = pLoopCity->getProductionPerTurnForUnitTimes100(eSpaceshipUnit);
 		if (pLoopCity->isCapital())
 		{
-			iWeight *= 2;
+			iWeightTimes100 *= 2;
 		}
 		else if (!pLoopCity->CanAirlift())
 		{
 			// If we can't airlift, reduce weight based on distance to capital
 			if (pCapital)
 			{
-				iWeight -= 4 * plotDistance(pLoopCity->getX(), pLoopCity->getY(), pCapital->getX(), pCapital->getY());
+				iWeightTimes100 -= 4 * plotDistance(pLoopCity->getX(), pLoopCity->getY(), pCapital->getX(), pCapital->getY());
 			}
 		}
 
-		if (iWeight > 0)
+		if (iWeightTimes100 > 0)
 		{
-			vCityWeights.push_back(pLoopCity, iWeight);
+			vCityWeights.push_back(pLoopCity, iWeightTimes100);
 		}
 	}
 	if (vCityWeights.empty())

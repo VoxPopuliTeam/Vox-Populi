@@ -6168,15 +6168,15 @@ void CvReligionAI::DoTurn()
 		{
 			if (pLoopCity && !pLoopCity->IsResistance() && !pLoopCity->isUnderSiege())
 			{
-				int iFaith = pLoopCity->getYieldRateTimes100(YIELD_FAITH);
+				int iFaithTimes100 = pLoopCity->getYieldRateTimes100(YIELD_FAITH);
 
 				if (pLoopCity->IsPuppet())
-					iFaith /= 2;
+					iFaithTimes100 /= 2;
 
 				if (pLoopCity->GetCityReligions()->IsHolyCityAnyReligion())
-					iFaith *= 2;
+					iFaithTimes100 *= 2;
 
-				m_aFaithPriorities.push_back(pLoopCity, iFaith);
+				m_aFaithPriorities.push_back(pLoopCity, iFaithTimes100);
 			}
 		}
 
@@ -8217,7 +8217,7 @@ int CvReligionAI::ScoreBelief(CvBeliefEntry* pEntry, CvWeightedVector<int> viPlo
 	if (m_pPlayer->GetCurrentEra() <= 1 && m_pPlayer->getCapitalCity())
 	{
 		//in the early game, modify wonder priority based on how much production our city has
-		int iOurProductionInCapital = m_pPlayer->getCapitalCity()->getYieldRateTimes100(YIELD_PRODUCTION, true);
+		int iOurProductionInCapitalTimes100 = m_pPlayer->getCapitalCity()->getYieldRateTimes100(YIELD_PRODUCTION, true);
 		int iHighestProductionOtherPlayers = 100;
 		for (int iPlayerLoop = 0; iPlayerLoop < MAX_MAJOR_CIVS; iPlayerLoop++)
 		{
@@ -8227,7 +8227,7 @@ int CvReligionAI::ScoreBelief(CvBeliefEntry* pEntry, CvWeightedVector<int> viPlo
 				iHighestProductionOtherPlayers = max(iHighestProductionOtherPlayers, kLoopPlayer.getCapitalCity()->getYieldRateTimes100(YIELD_PRODUCTION, true));
 			}
 		}
-		iWonderPriority *= max(50, min(150, 100 * iOurProductionInCapital / iHighestProductionOtherPlayers));
+		iWonderPriority *= max(50, min(150, 100 * iOurProductionInCapitalTimes100 / iHighestProductionOtherPlayers));
 		iWonderPriority /= 100;
 	}
 	else if (GC.getGame().GetMedianTechsResearched() > 0)
@@ -10504,8 +10504,8 @@ int CvReligionAI::GetTechAvailabilityModifier(TechTypes eTech, bool bPotentialCi
 	for (set<TechTypes>::const_iterator it = requiredTechs.begin(); it != requiredTechs.end(); ++it)
 		iBeakersLeft += pTeamTechs->GetResearchLeftTimes100(*it);
 
-	int iScienceRate = max(1, m_pPlayer->GetScienceTimes100());
-	int iTurnsNeeded = iBeakersLeft / iScienceRate;
+	int iScienceRateTimes100 = max(1, m_pPlayer->GetScienceTimes100());
+	int iTurnsNeeded = iBeakersLeft / iScienceRateTimes100;
 
 	int iAvailabilityModifier = 7 - iTurnsNeeded / 10;  // lose remaining value the longer research will take
 
@@ -10523,7 +10523,7 @@ int CvReligionAI::GetExpectedTurnsToGrow(CvCity* pCity, ReligionTypes eReligion,
 	int iExpectedTurnsToGrow = 20;
 	if (pCity)
 	{
-		int iExcessFoodPerTurn = pCity->getYieldRateTimes100(YIELD_FOOD, false, true);
+		int iExcessFoodPerTurnTimes100 = pCity->getYieldRateTimes100(YIELD_FOOD, false, true);
 		// do our other beliefs provide extra food?
 		for (BeliefList::const_iterator it = vOtherPlannedBeliefs.begin(); it != vOtherPlannedBeliefs.end(); ++it)
 		{
@@ -10533,11 +10533,11 @@ int CvReligionAI::GetExpectedTurnsToGrow(CvCity* pCity, ReligionTypes eReligion,
 				// use simplified calculations here
 				if (pkBeliefInfo->GetYieldPerXFollowers(YIELD_FOOD) > 0)
 				{
-					iExcessFoodPerTurn += 100 * pCity->getPopulation() / pkBeliefInfo->GetYieldPerXFollowers(YIELD_FOOD);
+					iExcessFoodPerTurnTimes100 += 100 * pCity->getPopulation() / pkBeliefInfo->GetYieldPerXFollowers(YIELD_FOOD);
 				}
 				if (pkBeliefInfo->GetYieldChangeAnySpecialist(YIELD_FOOD) > 0)
 				{
-					iExcessFoodPerTurn += 100 * pkBeliefInfo->GetYieldChangeAnySpecialist(YIELD_FOOD) * (pCity->GetCityCitizens()->GetTotalSpecialistCount() > 0 ? 10 : 7) / 10;
+					iExcessFoodPerTurnTimes100 += 100 * pkBeliefInfo->GetYieldChangeAnySpecialist(YIELD_FOOD) * (pCity->GetCityCitizens()->GetTotalSpecialistCount() > 0 ? 10 : 7) / 10;
 				}
 				for (int iJ = 0; iJ < NUM_DOMAIN_TYPES; iJ++)
 				{
@@ -10559,7 +10559,7 @@ int CvReligionAI::GetExpectedTurnsToGrow(CvCity* pCity, ReligionTypes eReligion,
 							}
 						}
 
-						iExcessFoodPerTurn += 100 * max(1, (int)GET_PLAYER(pCity->getOwner()).GetCurrentEra()) * pkBeliefInfo->GetTradeRouteYieldChange(iJ, YIELD_FOOD) * iNumIncomingFoodTradeRoutes;
+						iExcessFoodPerTurnTimes100 += 100 * max(1, (int)GET_PLAYER(pCity->getOwner()).GetCurrentEra()) * pkBeliefInfo->GetTradeRouteYieldChange(iJ, YIELD_FOOD) * iNumIncomingFoodTradeRoutes;
 					}
 				}
 				for (int iK = 0; iK < GC.getNumBuildingClassInfos(); iK++)
@@ -10578,18 +10578,18 @@ int CvReligionAI::GetExpectedTurnsToGrow(CvCity* pCity, ReligionTypes eReligion,
 
 					if (pBuildingEntry->GetYieldChange(YIELD_FOOD) > 0)
 					{
-						iExcessFoodPerTurn += 50 * pBuildingEntry->GetYieldChange(YIELD_FOOD);
+						iExcessFoodPerTurnTimes100 += 50 * pBuildingEntry->GetYieldChange(YIELD_FOOD);
 					}
 					if (pBuildingEntry->GetYieldModifier(YIELD_FOOD) > 0)
 					{
-						iExcessFoodPerTurn += 75 * pCity->getYieldRateTimes100(YIELD_FOOD) * pBuildingEntry->GetYieldModifier(YIELD_FOOD) / 10000;
+						iExcessFoodPerTurnTimes100 += 75 * pCity->getYieldRateTimes100(YIELD_FOOD) * pBuildingEntry->GetYieldModifier(YIELD_FOOD) / 10000;
 					}
 				}
 			}
 		}
-		if (iExcessFoodPerTurn > 0)
+		if (iExcessFoodPerTurnTimes100 > 0)
 		{
-			iExpectedTurnsToGrow = 100 * pCity->growthThreshold() / iExcessFoodPerTurn;
+			iExpectedTurnsToGrow = 100 * pCity->growthThreshold() / iExcessFoodPerTurnTimes100;
 
 			// growth is expected to become less frequent in the future
 			iExpectedTurnsToGrow *= 5;
@@ -10688,15 +10688,15 @@ int CvReligionAI::GetExpectedTurnsPerBorderGrowthTimes100(CvCity* pCity, const C
 	int iTurnsPerBorderGrowthTimes100 = 0;
 	if (pCity)
 	{
-		int iBorderGrowthRate = pCity->getYieldRateTimes100(YIELD_CULTURE_LOCAL) + iFutureBGRate * 100 * 3 / 4;
+		int iBorderGrowthRateTimes100 = pCity->getYieldRateTimes100(YIELD_CULTURE_LOCAL) + iFutureBGRate * 100 * 3 / 4;
 		// assume yields from kills go to the capital
 		if (pCity->isCapital() && iCultureFromKills > 0)
 		{
-			iBorderGrowthRate += iCultureFromKills * m_pPlayer->getNumMilitaryUnits() / 15;
+			iBorderGrowthRateTimes100 += iCultureFromKills * m_pPlayer->getNumMilitaryUnits() / 15;
 		}
 		// average culture threshold for the next three levels
 		int iCultureNeededForNextTile = (pCity->GetJONSCultureThreshold() + pCity->GetJONSCultureThreshold(1) + pCity->GetJONSCultureThreshold(2)) * 100 / 3;
-		iTurnsPerBorderGrowthTimes100 = 100 * iCultureNeededForNextTile / max(1, iBorderGrowthRate);
+		iTurnsPerBorderGrowthTimes100 = 100 * iCultureNeededForNextTile / max(1, iBorderGrowthRateTimes100);
 	}
 	else
 	{
@@ -10734,7 +10734,7 @@ int CvReligionAI::ScoreBeliefAtCity(CvBeliefEntry* pEntry, CvCity* pCity, Religi
 
 	int iRtnValue = 0;
 
-	int iHappinessValue = m_pPlayer->GetHappinessValueTimes100();
+	int iHappinessValueTimes100 = m_pPlayer->GetHappinessValueTimes100();
 	
 	// if the yields given by a belief scale with era, we add 0.25 of the yield for every future era yet to come. That way era scaling is taken into account but isn't overvalued
 	int iEraScaleFactorTimes100 = 100 * max(1, (int)m_pPlayer->GetCurrentEra()) + 25 * (GC.getNumEraInfos() - m_pPlayer->GetCurrentEra() - 1);
@@ -10844,13 +10844,13 @@ int CvReligionAI::ScoreBeliefAtCity(CvBeliefEntry* pEntry, CvCity* pCity, Religi
 				// not all cities we'll found will be at a river
 				iAvailabilityModifier = 3;
 			}
-			iRtnValue += iAvailabilityModifier * pEntry->GetRiverHappiness() * iHappinessValue / 100;
+			iRtnValue += iAvailabilityModifier * pEntry->GetRiverHappiness() * iHappinessValueTimes100 / 100;
 		}
 
 		// Happiness per city
 		if (pEntry->GetHappinessPerCity() > 0)
 		{
-			iRtnValue += 10 * pEntry->GetHappinessPerCity() * iHappinessValue * iMinPopulationModifier / 10000;
+			iRtnValue += 10 * pEntry->GetHappinessPerCity() * iHappinessValueTimes100 * iMinPopulationModifier / 10000;
 		}
 
 		// Building class happiness
@@ -10919,7 +10919,7 @@ int CvReligionAI::ScoreBeliefAtCity(CvBeliefEntry* pEntry, CvCity* pCity, Religi
 						iAvailabilityModifier = max(1, min(10, iAvailabilityModifier));
 					}
 				}
-				iRtnValue += iAvailabilityModifier * pEntry->GetBuildingClassHappiness(jJ) * iHappinessValue / 100;
+				iRtnValue += iAvailabilityModifier * pEntry->GetBuildingClassHappiness(jJ) * iHappinessValueTimes100 / 100;
 			}
 		}
 		if (pEntry->GetHappinessPerFollowingCity() > 0)
@@ -10933,14 +10933,14 @@ int CvReligionAI::ScoreBeliefAtCity(CvBeliefEntry* pEntry, CvCity* pCity, Religi
 			{
 				iAvailabilityModifier = 3;
 			}
-			iRtnValue += (int)(pEntry->GetHappinessPerFollowingCity() * iAvailabilityModifier * iHappinessValue / 100);
+			iRtnValue += (int)(pEntry->GetHappinessPerFollowingCity() * iAvailabilityModifier * iHappinessValueTimes100 / 100);
 		}
 		if (pEntry->GetFullyConvertedHappiness() > 0)
 		{
 			// this is difficult to achieve, don't assume we'll get fully converted cities other than the ones we already have
 			if (eReligion != NO_RELIGION && pCity && pCity->GetCityReligions()->GetFollowersOtherReligions(eReligion) <= 0)
 			{
-				iRtnValue += 8 * pEntry->GetFullyConvertedHappiness() * iHappinessValue / 100;
+				iRtnValue += 8 * pEntry->GetFullyConvertedHappiness() * iHappinessValueTimes100 / 100;
 			}
 		}
 	}
@@ -11683,27 +11683,27 @@ int CvReligionAI::ScoreBeliefAtCity(CvBeliefEntry* pEntry, CvCity* pCity, Religi
 		{
 			if (pBuildingEntry->GetPovertyFlatReduction() > 0)
 			{
-				iRtnValue += iCityAvailability * min(pBuildingEntry->GetPovertyFlatReduction(), pCity->GetPoverty(false)) * iHappinessValue / 100;
+				iRtnValue += iCityAvailability * min(pBuildingEntry->GetPovertyFlatReduction(), pCity->GetPoverty(false)) * iHappinessValueTimes100 / 100;
 			}
 			if (pBuildingEntry->GetIlliteracyFlatReduction() > 0)
 			{
-				iRtnValue += iCityAvailability * min(pBuildingEntry->GetIlliteracyFlatReduction(), pCity->GetIlliteracy(false)) * iHappinessValue / 100;
+				iRtnValue += iCityAvailability * min(pBuildingEntry->GetIlliteracyFlatReduction(), pCity->GetIlliteracy(false)) * iHappinessValueTimes100 / 100;
 			}
 			if (pBuildingEntry->GetBoredomFlatReduction() > 0)
 			{
-				iRtnValue += iCityAvailability * min(pBuildingEntry->GetBoredomFlatReduction(), pCity->GetBoredom(false)) * iHappinessValue / 100;
+				iRtnValue += iCityAvailability * min(pBuildingEntry->GetBoredomFlatReduction(), pCity->GetBoredom(false)) * iHappinessValueTimes100 / 100;
 			}
 			if (pBuildingEntry->GetDistressFlatReduction() > 0)
 			{
-				iRtnValue += iCityAvailability * min(pBuildingEntry->GetDistressFlatReduction(), pCity->GetDistress(false)) * iHappinessValue / 100;
+				iRtnValue += iCityAvailability * min(pBuildingEntry->GetDistressFlatReduction(), pCity->GetDistress(false)) * iHappinessValueTimes100 / 100;
 			}
 			if (pBuildingEntry->GetReligiousUnrestFlatReduction() > 0)
 			{
-				iRtnValue += iCityAvailability * min(pBuildingEntry->GetReligiousUnrestFlatReduction(), pCity->GetUnhappinessFromReligiousUnrest()) * iHappinessValue / 100;
+				iRtnValue += iCityAvailability * min(pBuildingEntry->GetReligiousUnrestFlatReduction(), pCity->GetUnhappinessFromReligiousUnrest()) * iHappinessValueTimes100 / 100;
 			}
 			if (pBuildingEntry->GetNoUnhappfromXSpecialists() > 0)
 			{
-				iRtnValue += iCityAvailability * min(pBuildingEntry->GetNoUnhappfromXSpecialists(), pCity->getUnhappinessFromSpecialists(pCity->GetCityCitizens()->GetTotalSpecialistCount())) * iHappinessValue / 100;
+				iRtnValue += iCityAvailability * min(pBuildingEntry->GetNoUnhappfromXSpecialists(), pCity->getUnhappinessFromSpecialists(pCity->GetCityCitizens()->GetTotalSpecialistCount())) * iHappinessValueTimes100 / 100;
 			}
 		}
 
@@ -11945,7 +11945,7 @@ int CvReligionAI::ScoreBeliefAtCity(CvBeliefEntry* pEntry, CvCity* pCity, Religi
 		// other effects
 		if (pBuildingEntry->GetHappiness() > 0)
 		{
-			iRtnValue += iCityAvailability * pBuildingEntry->GetHappiness() * iHappinessValue / 100;
+			iRtnValue += iCityAvailability * pBuildingEntry->GetHappiness() * iHappinessValueTimes100 / 100;
 		}
 		if (pBuildingEntry->GetCitySupplyFlat() > 0)
 		{
@@ -12497,12 +12497,12 @@ BuildingClassTypes CvReligionAI::FaithBuildingAvailable(ReligionTypes eReligion,
 
 bool CvReligionAI::IsProphetGainRateAcceptable()
 {
-	int iFaithPerTurn = m_pPlayer->GetTotalFaithPerTurnTimes100();
+	int iFaithPerTurnTimes100 = m_pPlayer->GetTotalFaithPerTurnTimes100();
 
 	int iFaithToNextProphet = m_pPlayer->GetReligions()->GetCostNextProphet(true, true, true) * 100;
 	
 	//Let's see how long it is going to take at this rate...
-	int iTurns = (iFaithToNextProphet / max(1, iFaithPerTurn));
+	int iTurns = (iFaithToNextProphet / max(1, iFaithPerTurnTimes100));
 
 	CvGameReligions* pReligions = GC.getGame().GetGameReligions();
 	ReligionTypes eReligion = GET_PLAYER(m_pPlayer->GetID()).GetReligions()->GetOwnedReligion();

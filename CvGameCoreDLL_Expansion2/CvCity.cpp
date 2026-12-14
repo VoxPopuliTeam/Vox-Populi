@@ -2589,8 +2589,8 @@ void CvCity::doTurn()
 		UpdateCityYieldFromYield();
 
 		bool bWeGrew = false;
-		int iDifference = getYieldRateTimes100(YIELD_FOOD);
-		if (isFoodProduction() || getFood() <= 5 || iDifference <= 0)
+		int iDifferenceTimes100 = getYieldRateTimes100(YIELD_FOOD);
+		if (isFoodProduction() || getFood() <= 5 || iDifferenceTimes100 <= 0)
 		{
 			doGrowth();
 			bWeGrew = true;
@@ -2618,10 +2618,10 @@ void CvCity::doTurn()
 		// Following function also looks at WLTKD stuff
 		DoTestResourceDemanded();
 
-		int iBorderGrowth = getYieldRateTimes100(YIELD_CULTURE_LOCAL);
+		int iBorderGrowthTimes100 = getYieldRateTimes100(YIELD_CULTURE_LOCAL);
 		// Culture accumulation
-		if (iBorderGrowth > 0)
-			ChangeJONSCultureStoredTimes100(iBorderGrowth);
+		if (iBorderGrowthTimes100 > 0)
+			ChangeJONSCultureStoredTimes100(iBorderGrowthTimes100);
 
 		// Enough Culture to acquire a new Plot?
 		if (GetJONSCultureStoredTimes100() >= GetJONSCultureThreshold() * 100)
@@ -8366,13 +8366,13 @@ int CvCity::findBaseYieldRateRank(YieldTypes eYield)
 	VALIDATE_OBJECT();
 	if (!m_abBaseYieldRankValid[eYield])
 	{
-		int iRate = getBaseYieldRateTimes100(eYield);
+		int iRateTimes100 = getBaseYieldRateTimes100(eYield);
 		int iRank = 1;
 		int iLoop = 0;
 		for (CvCity* pLoopCity = GET_PLAYER(getOwner()).firstCity(&iLoop); pLoopCity != NULL; pLoopCity = GET_PLAYER(getOwner()).nextCity(&iLoop))
 		{
-			if ((pLoopCity->getBaseYieldRateTimes100(eYield) > iRate) ||
-				((pLoopCity->getBaseYieldRateTimes100(eYield) == iRate) && (pLoopCity->GetID() < GetID())))
+			if ((pLoopCity->getBaseYieldRateTimes100(eYield) > iRateTimes100) ||
+				((pLoopCity->getBaseYieldRateTimes100(eYield) == iRateTimes100) && (pLoopCity->GetID() < GetID())))
 			{
 				iRank++;
 			}
@@ -8391,13 +8391,13 @@ int CvCity::findYieldRateRank(YieldTypes eYield)
 {
 	if (!m_abYieldRankValid[eYield])
 	{
-		int iRate = getYieldRateTimes100(eYield);
+		int iRateTimes100 = getYieldRateTimes100(eYield);
 		int iRank = 1;
 		int iLoop = 0;
 		for (CvCity* pLoopCity = GET_PLAYER(getOwner()).firstCity(&iLoop); pLoopCity != NULL; pLoopCity = GET_PLAYER(getOwner()).nextCity(&iLoop))
 		{
-			if ((pLoopCity->getYieldRateTimes100(eYield) > iRate) ||
-				((pLoopCity->getYieldRateTimes100(eYield) == iRate) && (pLoopCity->GetID() < GetID())))
+			if ((pLoopCity->getYieldRateTimes100(eYield) > iRateTimes100) ||
+				((pLoopCity->getYieldRateTimes100(eYield) == iRateTimes100) && (pLoopCity->GetID() < GetID())))
 			{
 				iRank++;
 			}
@@ -10651,18 +10651,18 @@ void CvCity::ChangeResourceDemandedCountdown(int iChange)
 int CvCity::getFoodTurnsLeft() const
 {
 	VALIDATE_OBJECT();
-	int iDeltaPerTurn = getYieldRateTimes100(YIELD_FOOD);
-	int iFoodStored = getFoodTimes100();
-	int iFoodNeededToGrow = (growthThreshold() * 100 - iFoodStored);
+	int iDeltaPerTurnTimes100 = getYieldRateTimes100(YIELD_FOOD);
+	int iFoodStoredTimes100 = getFoodTimes100();
+	int iFoodNeededToGrowTimes100 = (growthThreshold() * 100 - iFoodStoredTimes100);
 
 	//growing
-	if (iDeltaPerTurn > 0)
+	if (iDeltaPerTurnTimes100 > 0)
 	{
-		if (iFoodNeededToGrow > 0)
+		if (iFoodNeededToGrowTimes100 > 0)
 		{
-			int iTurnsLeft = iFoodNeededToGrow / iDeltaPerTurn;
+			int iTurnsLeft = iFoodNeededToGrowTimes100 / iDeltaPerTurnTimes100;
 			//correct for truncation
-			if (iTurnsLeft * iDeltaPerTurn < iFoodNeededToGrow)
+			if (iTurnsLeft * iDeltaPerTurnTimes100 < iFoodNeededToGrowTimes100)
 				iTurnsLeft++;
 
 			return iTurnsLeft;
@@ -10671,18 +10671,18 @@ int CvCity::getFoodTurnsLeft() const
 			return 0;
 	}
 	//starving
-	else if (iDeltaPerTurn < 0)
+	else if (iDeltaPerTurnTimes100 < 0)
 	{
-		int iTurnsLeft = iFoodStored / iDeltaPerTurn;
+		int iTurnsLeft = iFoodStoredTimes100 / iDeltaPerTurnTimes100;
 		//correct for truncation
-		if (iTurnsLeft * iDeltaPerTurn < iFoodStored)
+		if (iTurnsLeft * iDeltaPerTurnTimes100 < iFoodStoredTimes100)
 			iTurnsLeft++;
 
 		return -iTurnsLeft;
 	}
 
 	//stagnation, let's assume this is a large number
-	return iFoodNeededToGrow;
+	return iFoodNeededToGrowTimes100;
 }
 
 //	--------------------------------------------------------------------------------
@@ -11868,16 +11868,16 @@ void CvCity::SetBuildingConstructed(BuildingClassTypes eBuildingClass, bool bNew
 int CvCity::getProductionTurnsLeft(int iProductionNeeded, int iProduction, int iProductionDifference, bool bIncludeOverflow) const
 {
 	VALIDATE_OBJECT();
-	int iProductionLeft = std::max(0, (iProductionNeeded - iProduction - iProductionDifference - (bIncludeOverflow ? getTotalOverflowProductionTimes100() : 0)));
+	int iProductionLeftTimes100 = std::max(0, (iProductionNeeded - iProduction - iProductionDifference - (bIncludeOverflow ? getTotalOverflowProductionTimes100() : 0)));
 
 	if (iProductionDifference == 0)
 	{
-		return iProductionLeft + 1;
+		return iProductionLeftTimes100 + 1;
 	}
 
-	int iTurnsLeft = (iProductionLeft / iProductionDifference);
+	int iTurnsLeft = (iProductionLeftTimes100 / iProductionDifference);
 
-	if ((iTurnsLeft * iProductionDifference) < iProductionLeft)
+	if ((iTurnsLeft * iProductionDifference) < iProductionLeftTimes100)
 	{
 		iTurnsLeft++;
 	}
@@ -12563,7 +12563,7 @@ void CvCity::changeProductionTimes100(int iChange)
 
 							if (iSiphonAmount > 0)
 							{
-								int iOverflow = 0;
+								int iOverflowTimes100 = 0;
 								int iProductionNeeded = 0;
 
 								if (isProductionUnit())
@@ -12624,10 +12624,10 @@ void CvCity::changeProductionTimes100(int iChange)
 
 										// check if the origin have completed production
 										iProductionNeeded = pOriginCity->getProductionNeeded(eUnit) * 100;
-										iOverflow = pOriginCity->getUnitProductionTimes100(eUnit) - iProductionNeeded;
+										iOverflowTimes100 = pOriginCity->getUnitProductionTimes100(eUnit) - iProductionNeeded;
 
 										// if origin has completed production
-										if (iOverflow >= 0)
+										if (iOverflowTimes100 >= 0)
 										{
 											pOriginCity->produce(eUnit, NO_UNITAI, false);
 
@@ -12701,10 +12701,10 @@ void CvCity::changeProductionTimes100(int iChange)
 
 										// check if the origin have completed production
 										iProductionNeeded = pOriginCity->getProductionNeeded(eBuilding) * 100;
-										iOverflow = pOriginCity->m_pCityBuildings->GetBuildingProductionTimes100(eBuilding) - iProductionNeeded;
+										iOverflowTimes100 = pOriginCity->m_pCityBuildings->GetBuildingProductionTimes100(eBuilding) - iProductionNeeded;
 
 										// if origin has completed production
-										if (iOverflow >= 0)
+										if (iOverflowTimes100 >= 0)
 										{
 											// due to above check, if building class already exists, it means we are replacing the default building with a unique building
 											if (eDefaultBuilding != NO_BUILDING && pOriginCity->HasBuildingClass(eBuildingClass))
@@ -12732,10 +12732,10 @@ void CvCity::changeProductionTimes100(int iChange)
 
 									// check if the origin have completed production
 									iProductionNeeded = pOriginCity->getProductionNeeded(eProject) * 100;
-									iOverflow = pOriginCity->getProjectProductionTimes100(eProject) - iProductionNeeded;
+									iOverflowTimes100 = pOriginCity->getProjectProductionTimes100(eProject) - iProductionNeeded;
 
 									// if origin has completed production (code below is a brief version of popOrder())
-									if (iOverflow >= 0)
+									if (iOverflowTimes100 >= 0)
 									{
 										pOriginCity->produce(eProject, false);
 
@@ -16002,23 +16002,23 @@ int CvCity::getFoodConsumptionTimes100(bool bIgnoreProcess, bool bAssumeNoReduct
 {
 	VALIDATE_OBJECT();
 
-	int iFoodPerTurnBeforeConsumption = getFoodPerTurnBeforeConsumptionTimes100(bIgnoreProcess);
+	int iFoodPerTurnBeforeConsumptionTimes100 = getFoodPerTurnBeforeConsumptionTimes100(bIgnoreProcess);
 	int iSpecialists = GetCityCitizens()->GetTotalSpecialistCount();
 	int iNonSpecialists = max(0, (getPopulation() - iSpecialists));
 
-	int iConsumptionNonSpecialists = getFoodConsumptionNonSpecialistTimes100() * iNonSpecialists;
+	int iConsumptionNonSpecialistsTimes100 = getFoodConsumptionNonSpecialistTimes100() * iNonSpecialists;
 	if (IsNoStarvationNonSpecialist() && !bAssumeNoReductionForNonSpecialists)
 	{
-		iConsumptionNonSpecialists = min(iFoodPerTurnBeforeConsumption, iConsumptionNonSpecialists);
+		iConsumptionNonSpecialistsTimes100 = min(iFoodPerTurnBeforeConsumptionTimes100, iConsumptionNonSpecialistsTimes100);
 	}
 
-	int iTotalConsumption =  max(100, iConsumptionNonSpecialists + getFoodConsumptionSpecialistTimes100() * iSpecialists);
+	int iTotalConsumptionTimes100 =  max(100, iConsumptionNonSpecialistsTimes100 + getFoodConsumptionSpecialistTimes100() * iSpecialists);
 	//cannot starve if at size 1 and nothing stored
 	if (getPopulation() == 1 && getFoodTimes100() == 0)
 	{
-		iTotalConsumption = min(iTotalConsumption, iFoodPerTurnBeforeConsumption);
+		iTotalConsumptionTimes100 = min(iTotalConsumptionTimes100, iFoodPerTurnBeforeConsumptionTimes100);
 	}
-	return iTotalConsumption;
+	return iTotalConsumptionTimes100;
 }
 
 int CvCity::getGrowthMods(CvString* toolTipSink, int iAssumedLocalHappinessChange) const
@@ -17260,13 +17260,13 @@ void CvCity::ChangeJONSCultureLevel(int iChange)
 void CvCity::DoJONSCultureLevelIncrease()
 {
 	VALIDATE_OBJECT();
-	int iOverflow = GetJONSCultureStoredTimes100() - GetJONSCultureThreshold() * 100;
+	int iOverflowTimes100 = GetJONSCultureStoredTimes100() - GetJONSCultureThreshold() * 100;
 	bool bIsHumanControlled = GET_PLAYER(getOwner()).isHuman(ISHUMAN_AI_CITY_MANAGEMENT) && !IsPuppet();
 	bool bSendEvent = true;
 	if (!MOD_UI_CITY_EXPANSION || !bIsHumanControlled)
 	{
 		// We need to defer this for humans picking their own tiles
-		SetJONSCultureStoredTimes100(iOverflow);
+		SetJONSCultureStoredTimes100(iOverflowTimes100);
 		ChangeJONSCultureLevel(1);
 	}
 
@@ -17314,7 +17314,7 @@ void CvCity::DoJONSCultureLevelIncrease()
 					LuaSupport::CallHook(pkScriptSystem, "CityBoughtPlot", args.get(), bResult);
 				}
 				// and also the deferred stuff
-				SetJONSCultureStoredTimes100(iOverflow);
+				SetJONSCultureStoredTimes100(iOverflowTimes100);
 				ChangeJONSCultureLevel(1);
 			}
 		}
@@ -17380,7 +17380,7 @@ void CvCity::DoJONSCultureLevelIncrease()
 		if (MOD_UI_CITY_EXPANSION && bIsHumanControlled)
 		{
 			// Do the stuff we deferred as we though we'd do it when the human bought a tile but can't as there are no tiles to buy!
-			SetJONSCultureStoredTimes100(iOverflow);
+			SetJONSCultureStoredTimes100(iOverflowTimes100);
 			ChangeJONSCultureLevel(1);
 		}
 
@@ -17837,7 +17837,7 @@ void CvCity::UpdateYieldPerXTerrainFromReligion(YieldTypes eYield, TerrainTypes 
 	int iYieldTimes100 = 0;
 
 	int iValidTilesTerrain = 0;
-	int iBaseYieldReligion = 0;
+	int iBaseYieldReligionTimes100 = 0;
 	ReligionTypes eReligionFounded = GetCityReligions()->GetReligiousMajority();
 	if (eReligionFounded != NO_RELIGION)
 	{
@@ -17847,8 +17847,8 @@ void CvCity::UpdateYieldPerXTerrainFromReligion(YieldTypes eYield, TerrainTypes 
 			//Passed in a Terrain? Use that.
 			if (eTerrain != NO_TERRAIN)
 			{
-				iBaseYieldReligion = pReligion->m_Beliefs.GetYieldPerXTerrainTimes100(eTerrain, eYield, getOwner(), this);
-				if (iBaseYieldReligion > 0)
+				iBaseYieldReligionTimes100 = pReligion->m_Beliefs.GetYieldPerXTerrainTimes100(eTerrain, eYield, getOwner(), this);
+				if (iBaseYieldReligionTimes100 > 0)
 				{
 					if (eTerrain == TERRAIN_MOUNTAIN)
 					{
@@ -17867,7 +17867,7 @@ void CvCity::UpdateYieldPerXTerrainFromReligion(YieldTypes eYield, TerrainTypes 
 						iValidTilesTerrain = GetNumTerrainWorked(eTerrain);
 					}
 
-					iYieldTimes100 += (iValidTilesTerrain * iBaseYieldReligion);
+					iYieldTimes100 += (iValidTilesTerrain * iBaseYieldReligionTimes100);
 
 					if (eTerrain == TERRAIN_MOUNTAIN && iYieldTimes100 > getPopulation() * 100)
 					{
@@ -17998,8 +17998,8 @@ void CvCity::UpdateYieldPerXFeature(YieldTypes eYield, FeatureTypes eFeature)
 	int iYieldReligion = 0;
 
 	int iValidTiles = 0;
-	int iBaseYield = 0;
-	int iBaseYieldReligion = 0;
+	int iBaseYieldTimes100 = 0;
+	int iBaseYieldReligionTimes100 = 0;
 
 	const CvReligion* pReligion = GetCityReligions()->GetMajorityReligion();
 
@@ -18008,13 +18008,13 @@ void CvCity::UpdateYieldPerXFeature(YieldTypes eYield, FeatureTypes eFeature)
 	{
 		if (pReligion)
 		{
-			iBaseYieldReligion = pReligion->m_Beliefs.GetYieldPerXFeatureTimes100(eFeature, eYield, getOwner(), this);
+			iBaseYieldReligionTimes100 = pReligion->m_Beliefs.GetYieldPerXFeatureTimes100(eFeature, eYield, getOwner(), this);
 		}
 
-		iBaseYield = GetYieldPerXFeatureFromBuildingsTimes100(eFeature, eYield);
+		iBaseYieldTimes100 = GetYieldPerXFeatureFromBuildingsTimes100(eFeature, eYield);
 
 		bool bTest = false;
-		if (iBaseYield <= 0)
+		if (iBaseYieldTimes100 <= 0)
 		{
 			SetYieldPerXFeatureTimes100(eFeature, eYield, 0);
 		}
@@ -18023,7 +18023,7 @@ void CvCity::UpdateYieldPerXFeature(YieldTypes eYield, FeatureTypes eFeature)
 			bTest = true;
 		}
 
-		if (iBaseYieldReligion <= 0)
+		if (iBaseYieldReligionTimes100 <= 0)
 		{
 			SetYieldPerXFeatureFromReligionTimes100(eFeature, eYield, iYieldReligion);
 		}
@@ -18037,8 +18037,8 @@ void CvCity::UpdateYieldPerXFeature(YieldTypes eYield, FeatureTypes eFeature)
 			iValidTiles = GetNumFeatureWorked(eFeature);
 
 			//Gain 1 yield per x valid tiles - so if 'x' is 3, and you have 3 tiles that match, you get 1 yield
-			iYieldBase = (iValidTiles * iBaseYield);
-			iYieldReligion = (iValidTiles * iBaseYieldReligion);
+			iYieldBase = (iValidTiles * iBaseYieldTimes100);
+			iYieldReligion = (iValidTiles * iBaseYieldReligionTimes100);
 
 			SetYieldPerXFeatureTimes100(eFeature, eYield, iYieldBase);
 			SetYieldPerXFeatureFromReligionTimes100(eFeature, eYield, iYieldReligion);
@@ -21235,22 +21235,22 @@ int CvCity::getUnhappyCitizenCount() const
 //	--------------------------------------------------------------------------------
 /// How much Unhappiness is this city generating from Distress?
 /// bForceRecalc computes the amount of Distress generated after this city's next growth
-int CvCity::GetDistress(bool bForceRecalc, int iAssumedExtraYieldRate) const
+int CvCity::GetDistress(bool bForceRecalc, int iAssumedExtraYieldRateTimes100) const
 {
 	if (IsPuppet() || IsResistance() || IsRazing())
 		return 0;
 
-	int iDistress = GetDistressRaw(bForceRecalc, iAssumedExtraYieldRate) - GetDistressFlatReduction() - GET_PLAYER(getOwner()).GetDistressFlatReductionGlobal();
+	int iDistress = GetDistressRaw(bForceRecalc, iAssumedExtraYieldRateTimes100) - GetDistressFlatReduction() - GET_PLAYER(getOwner()).GetDistressFlatReductionGlobal();
 	int iPopulation = bForceRecalc ? getPopulation() + 1 : getPopulation();
 	int iLimit = MOD_BALANCE_UNCAPPED_UNHAPPINESS ? INT_MAX : iPopulation;
 	return range(iDistress, 0, iLimit);
 }
 
-int CvCity::GetDistressRaw(bool bForceRecalc, int iAssumedExtraYieldRate) const
+int CvCity::GetDistressRaw(bool bForceRecalc, int iAssumedExtraYieldRateTimes100) const
 {
 	// First, calculate the total yield
 	// Include yields from trade routes in the yield, but not the median, to make unhappiness management easier
-	int iTotalYield = getFoodPerTurnBeforeConsumptionTimes100() + getYieldRateTimes100(YIELD_PRODUCTION, false, false, !bForceRecalc) + iAssumedExtraYieldRate;
+	int iTotalYieldTimes100 = getFoodPerTurnBeforeConsumptionTimes100() + getYieldRateTimes100(YIELD_PRODUCTION, false, false, !bForceRecalc) + iAssumedExtraYieldRateTimes100;
 
 	// Second, calculate the median (with need modifiers)
 	float fMedianYieldPerPop = GetBasicNeedsMedian(bForceRecalc, 0);
@@ -21261,7 +21261,7 @@ int CvCity::GetDistressRaw(bool bForceRecalc, int iAssumedExtraYieldRate) const
 
 	// Unhappiness = Population - (Total Yield / Modified Median)
 	int iPopulation = bForceRecalc ? getPopulation() + 1 : getPopulation();
-	float fDistress = ceil(iPopulation - (iTotalYield / fMedianYieldPerPop));
+	float fDistress = ceil(iPopulation - (iTotalYieldTimes100 / fMedianYieldPerPop));
 
 	int iLimit = MOD_BALANCE_UNCAPPED_UNHAPPINESS ? INT_MAX : iPopulation;
 	return range((int)fDistress, 0, iLimit);
@@ -21285,22 +21285,22 @@ float CvCity::GetBasicNeedsMedian(bool bForceRecalc, int iAdditionalModifier) co
 //	--------------------------------------------------------------------------------
 /// How much Unhappiness is this city generating from Poverty?
 /// bForceRecalc computes the amount of Poverty generated after this city's next growth
-int CvCity::GetPoverty(bool bForceRecalc, int iAssumedExtraYieldRate) const
+int CvCity::GetPoverty(bool bForceRecalc, int iAssumedExtraYieldRateTimes100) const
 {
 	if (IsPuppet() || IsResistance() || IsRazing())
 		return 0;
 
-	int iPoverty = GetPovertyRaw(bForceRecalc, iAssumedExtraYieldRate) - GetPovertyFlatReduction() - GET_PLAYER(getOwner()).GetPovertyFlatReductionGlobal();
+	int iPoverty = GetPovertyRaw(bForceRecalc, iAssumedExtraYieldRateTimes100) - GetPovertyFlatReduction() - GET_PLAYER(getOwner()).GetPovertyFlatReductionGlobal();
 	int iPopulation = bForceRecalc ? getPopulation() + 1 : getPopulation();
 	int iLimit = MOD_BALANCE_UNCAPPED_UNHAPPINESS ? INT_MAX : iPopulation;
 	return range(iPoverty, 0, iLimit);
 }
 
-int CvCity::GetPovertyRaw(bool bForceRecalc, int iAssumedExtraYieldRate) const
+int CvCity::GetPovertyRaw(bool bForceRecalc, int iAssumedExtraYieldRateTimes100) const
 {
 	// First, calculate the total yield
 	// Include yields from trade routes in the yield, but not the median, to make unhappiness management easier
-	int iTotalYield = getYieldRateTimes100(YIELD_GOLD, false, false, !bForceRecalc) + iAssumedExtraYieldRate;
+	int iTotalYieldTimes100 = getYieldRateTimes100(YIELD_GOLD, false, false, !bForceRecalc) + iAssumedExtraYieldRateTimes100;
 
 	// Second, calculate the median (with need modifiers)
 	float fMedianYieldPerPop = GetGoldMedian(bForceRecalc, 0);
@@ -21311,7 +21311,7 @@ int CvCity::GetPovertyRaw(bool bForceRecalc, int iAssumedExtraYieldRate) const
 
 	// Unhappiness = Population - (Total Yield / Modified Median)
 	int iPopulation = bForceRecalc ? getPopulation() + 1 : getPopulation();
-	float fPoverty = ceil(iPopulation - (iTotalYield / fMedianYieldPerPop));
+	float fPoverty = ceil(iPopulation - (iTotalYieldTimes100 / fMedianYieldPerPop));
 
 	int iLimit = MOD_BALANCE_UNCAPPED_UNHAPPINESS ? INT_MAX : iPopulation;
 	return range((int)fPoverty, 0, iLimit);
@@ -21335,22 +21335,22 @@ float CvCity::GetGoldMedian(bool bForceRecalc, int iAdditionalModifier) const
 //	--------------------------------------------------------------------------------
 /// How much Unhappiness is this city generating from Illiteracy?
 /// bForceRecalc computes the amount of Illiteracy generated after this city's next growth
-int CvCity::GetIlliteracy(bool bForceRecalc, int iAssumedExtraYieldRate) const
+int CvCity::GetIlliteracy(bool bForceRecalc, int iAssumedExtraYieldRateTimes100) const
 {
 	if (IsPuppet() || IsResistance() || IsRazing())
 		return 0;
 
-	int iIlliteracy = GetIlliteracyRaw(bForceRecalc, iAssumedExtraYieldRate) - GetIlliteracyFlatReduction() - GET_PLAYER(getOwner()).GetIlliteracyFlatReductionGlobal();
+	int iIlliteracy = GetIlliteracyRaw(bForceRecalc, iAssumedExtraYieldRateTimes100) - GetIlliteracyFlatReduction() - GET_PLAYER(getOwner()).GetIlliteracyFlatReductionGlobal();
 	int iPopulation = bForceRecalc ? getPopulation() + 1 : getPopulation();
 	int iLimit = MOD_BALANCE_UNCAPPED_UNHAPPINESS ? INT_MAX : iPopulation;
 	return range(iIlliteracy, 0, iLimit);
 }
 
-int CvCity::GetIlliteracyRaw(bool bForceRecalc, int iAssumedExtraYieldRate) const
+int CvCity::GetIlliteracyRaw(bool bForceRecalc, int iAssumedExtraYieldRateTimes100) const
 {
 	// First, calculate the total yield
 	// Include yields from trade routes in the yield, but not the median, to make unhappiness management easier
-	int iTotalYield = getYieldRateTimes100(YIELD_SCIENCE, false, false, !bForceRecalc) + iAssumedExtraYieldRate;
+	int iTotalYieldTimes100 = getYieldRateTimes100(YIELD_SCIENCE, false, false, !bForceRecalc) + iAssumedExtraYieldRateTimes100;
 
 	// Second, calculate the median (with need modifiers)
 	float fMedianYieldPerPop = GetScienceMedian(bForceRecalc, 0);
@@ -21361,7 +21361,7 @@ int CvCity::GetIlliteracyRaw(bool bForceRecalc, int iAssumedExtraYieldRate) cons
 
 	// Unhappiness = Population - (Total Yield / Modified Median)
 	int iPopulation = bForceRecalc ? getPopulation() + 1 : getPopulation();
-	float fIlliteracy = ceil(iPopulation - (iTotalYield / fMedianYieldPerPop));
+	float fIlliteracy = ceil(iPopulation - (iTotalYieldTimes100 / fMedianYieldPerPop));
 
 	int iLimit = MOD_BALANCE_UNCAPPED_UNHAPPINESS ? INT_MAX : iPopulation;
 	return range((int)fIlliteracy, 0, iLimit);
@@ -21385,22 +21385,22 @@ float CvCity::GetScienceMedian(bool bForceRecalc, int iAdditionalModifier) const
 //	--------------------------------------------------------------------------------
 /// How much Unhappiness is this city generating from Boredom?
 /// bForceRecalc computes the amount of Boredom generated after this city's next growth
-int CvCity::GetBoredom(bool bForceRecalc, int iAssumedExtraYieldRate) const
+int CvCity::GetBoredom(bool bForceRecalc, int iAssumedExtraYieldRateTimes100) const
 {
 	if (IsPuppet() || IsResistance() || IsRazing())
 		return 0;
 
-	int iBoredom = GetBoredomRaw(bForceRecalc, iAssumedExtraYieldRate) - GetBoredomFlatReduction() - GET_PLAYER(getOwner()).GetBoredomFlatReductionGlobal();
+	int iBoredom = GetBoredomRaw(bForceRecalc, iAssumedExtraYieldRateTimes100) - GetBoredomFlatReduction() - GET_PLAYER(getOwner()).GetBoredomFlatReductionGlobal();
 	int iPopulation = bForceRecalc ? getPopulation() + 1 : getPopulation();
 	int iLimit = MOD_BALANCE_UNCAPPED_UNHAPPINESS ? INT_MAX : iPopulation;
 	return range(iBoredom, 0, iLimit);
 }
 
-int CvCity::GetBoredomRaw(bool bForceRecalc, int iAssumedExtraYieldRate) const
+int CvCity::GetBoredomRaw(bool bForceRecalc, int iAssumedExtraYieldRateTimes100) const
 {
 	// First, calculate the total yield
 	// Include yields from trade routes in the yield, but not the median, to make unhappiness management easier
-	int iTotalYield = getYieldRateTimes100(YIELD_CULTURE, false, false, !bForceRecalc) + iAssumedExtraYieldRate;
+	int iTotalYieldTimes100 = getYieldRateTimes100(YIELD_CULTURE, false, false, !bForceRecalc) + iAssumedExtraYieldRateTimes100;
 
 	// Second, calculate the median (with need modifiers)
 	float fMedianYieldPerPop = GetCultureMedian(bForceRecalc, 0);
@@ -21411,7 +21411,7 @@ int CvCity::GetBoredomRaw(bool bForceRecalc, int iAssumedExtraYieldRate) const
 
 	// Unhappiness = Population - (Total Yield / Modified Median)
 	int iPopulation = bForceRecalc ? getPopulation() + 1 : getPopulation();
-	float fBoredom = ceil(iPopulation - (iTotalYield / fMedianYieldPerPop));
+	float fBoredom = ceil(iPopulation - (iTotalYieldTimes100 / fMedianYieldPerPop));
 
 	int iLimit = MOD_BALANCE_UNCAPPED_UNHAPPINESS ? INT_MAX : iPopulation;
 	return range((int)fBoredom, 0, iLimit);
@@ -23162,53 +23162,53 @@ int CvCity::getYieldRateTimes100(YieldTypes eYield, bool bIgnoreTrade, bool bIgn
 
 	// yield rate before modifiers, for example yields from buildings, terrain, etc
 	CvString tooltipBaseYieldRate;
-	int iBaseYield = getBaseYieldRateTimes100(eYield, bBuildTooltip ? &tooltipBaseYieldRate : NULL);
+	int iBaseYieldTimes100 = getBaseYieldRateTimes100(eYield, bBuildTooltip ? &tooltipBaseYieldRate : NULL);
 
 	// yield rate modifier. `getBaseYieldRateModifier` returns a percentage value that is applied to the base yield rate
 	CvString tooltipYieldModifiers;
-	int iModifiedYield = iBaseYield * getBaseYieldRateModifier(eYield, eYield == YIELD_PRODUCTION ? iAssumeExtraModifier : 0, bBuildTooltip ? &tooltipYieldModifiers : NULL);
-	iModifiedYield /= 100;
+	int iModifiedYieldTimes100 = iBaseYieldTimes100 * getBaseYieldRateModifier(eYield, eYield == YIELD_PRODUCTION ? iAssumeExtraModifier : 0, bBuildTooltip ? &tooltipYieldModifiers : NULL);
+	iModifiedYieldTimes100 /= 100;
 
 	// additional yields that are unaffected by modifiers: yield from processes, yields from other yields, food consumption, food->prod conversion
 	CvString tooltipPostModifierYields;
-	int iPostModifierYield = GetPostModifierYieldRateTimes100(eYield, bIgnoreProcess, bIgnoreFoodConsumption, bAssumeFoodProduction, bBuildTooltip ? &tooltipPostModifierYields : NULL);
+	int iPostModifierYieldTimes100 = GetPostModifierYieldRateTimes100(eYield, bIgnoreProcess, bIgnoreFoodConsumption, bAssumeFoodProduction, bBuildTooltip ? &tooltipPostModifierYields : NULL);
 
-	int iTotalYieldBeforeGrowth = iModifiedYield + iPostModifierYield;
-	int iTotalYield = iTotalYieldBeforeGrowth;
+	int iTotalYieldBeforeGrowthTimes100 = iModifiedYieldTimes100 + iPostModifierYieldTimes100;
+	int iTotalYieldTimes100 = iTotalYieldBeforeGrowthTimes100;
 
 	// for food there are two modifiers: the regular food modifier that has already been applied above, and a growth modifier that is applied now to the excess food after consumption
 	// only apply if the City is growing (and not starving, otherwise it would actually have the OPPOSITE of the intended effect!)
 	CvString tooltipGrowthMods;
 	if (eYield == YIELD_FOOD)
 	{
-		if (iTotalYield > 0)
+		if (iTotalYieldTimes100 > 0)
 		{
 			if (!bIgnoreGrowthMods)
 			{
-				iTotalYield *= 100 + getGrowthMods(bBuildTooltip ? &tooltipGrowthMods : NULL);
-				iTotalYield /= 100;
+				iTotalYieldTimes100 *= 100 + getGrowthMods(bBuildTooltip ? &tooltipGrowthMods : NULL);
+				iTotalYieldTimes100 /= 100;
 			}
 		}
 		else if (GetMinimumFood() > 0)
 		{
 			if (bBuildTooltip)
 				tooltipGrowthMods += GetLocalizedText("TXT_KEY_GROWTH_MINIMUM", (float)GetMinimumFood() / 100);
-			iTotalYield = GetMinimumFood();
+			iTotalYieldTimes100 = GetMinimumFood();
 		}
 	}
 	
 	// multiplicative yield modifier
 	int iMultiplicativeModifier = getYieldModifierMultiplicative(eYield);
-	int iTotalYieldBeforeMultiplicative = iTotalYield;
-	iTotalYield = iTotalYield * iMultiplicativeModifier / 100;
+	int iTotalYieldBeforeMultiplicativeTimes100 = iTotalYieldTimes100;
+	iTotalYieldTimes100 = iTotalYieldTimes100 * iMultiplicativeModifier / 100;
 
 	// now add trade routes
-	int iTradeYield = 0;
+	int iTradeYieldTimes100 = 0;
 	if (!bIgnoreTrade)
 	{
-		iTradeYield += GET_PLAYER(m_eOwner).GetTrade()->GetTradeValuesAtCityTimes100(this, eYield);
+		iTradeYieldTimes100 += GET_PLAYER(m_eOwner).GetTrade()->GetTradeValuesAtCityTimes100(this, eYield);
 	}
-	iTotalYield += iTradeYield;
+	iTotalYieldTimes100 += iTradeYieldTimes100;
 
 	if (bBuildTooltip)
 	{
@@ -23223,7 +23223,7 @@ int CvCity::getYieldRateTimes100(YieldTypes eYield, bool bIgnoreTrade, bool bIgn
 			{
 				(*tooltipSink) += strLineDivision;
 			}
-			(*tooltipSink) += GetLocalizedText("TXT_KEY_YIELD_BASE", (float)iBaseYield / 100, szIconString) + strNewLine;
+			(*tooltipSink) += GetLocalizedText("TXT_KEY_YIELD_BASE", (float)iBaseYieldTimes100 / 100, szIconString) + strNewLine;
 			(*tooltipSink) += strLineDivision;
 			(*tooltipSink) += tooltipYieldModifiers;
 			(*tooltipSink) += strNewLine;
@@ -23231,7 +23231,7 @@ int CvCity::getYieldRateTimes100(YieldTypes eYield, bool bIgnoreTrade, bool bIgn
 			if (!tooltipPostModifierYields.IsEmpty())
 			{
 				(*tooltipSink) += strLineDivision;
-				(*tooltipSink) += GetLocalizedText("TXT_KEY_YIELD_POST_MODIFIER", (float)iModifiedYield / 100, szIconString) + CvString("[NEWLINE]");
+				(*tooltipSink) += GetLocalizedText("TXT_KEY_YIELD_POST_MODIFIER", (float)iModifiedYieldTimes100 / 100, szIconString) + CvString("[NEWLINE]");
 				(*tooltipSink) += strLineDivision;
 			}
 		}
@@ -23243,7 +23243,7 @@ int CvCity::getYieldRateTimes100(YieldTypes eYield, bool bIgnoreTrade, bool bIgn
 		if (!tooltipGrowthMods.IsEmpty())
 		{
 			(*tooltipSink) += strLineDivision;
-			(*tooltipSink) += GetLocalizedText("TXT_KEY_EXCESS_FOOD", (float)iTotalYieldBeforeGrowth / 100, szIconString) + strNewLine;
+			(*tooltipSink) += GetLocalizedText("TXT_KEY_EXCESS_FOOD", (float)iTotalYieldBeforeGrowthTimes100 / 100, szIconString) + strNewLine;
 			(*tooltipSink) += strLineDivision;
 			(*tooltipSink) += tooltipGrowthMods;
 			(*tooltipSink) += strNewLine;
@@ -23251,21 +23251,21 @@ int CvCity::getYieldRateTimes100(YieldTypes eYield, bool bIgnoreTrade, bool bIgn
 		if (iMultiplicativeModifier != 100)
 		{
 			(*tooltipSink) += strLineDivision;
-			(*tooltipSink) += GetLocalizedText("TXT_KEY_YIELD_SUBTOTAL", (float)iTotalYieldBeforeMultiplicative / 100, szIconString) + strNewLine;
+			(*tooltipSink) += GetLocalizedText("TXT_KEY_YIELD_SUBTOTAL", (float)iTotalYieldBeforeMultiplicativeTimes100 / 100, szIconString) + strNewLine;
 			(*tooltipSink) += strLineDivision;
 			(*tooltipSink) += GetLocalizedText("TXT_KEY_YIELD_PUPPET_MODIFIER_MULTIPLICATIVE", iMultiplicativeModifier - 100, szIconString) + strNewLine;
 		}
-		if (iTradeYield != 0)
+		if (iTradeYieldTimes100 != 0)
 		{
 			// no line
-			(*tooltipSink) += GetLocalizedText("TXT_KEY_YIELD_FROM_TRADE_ROUTES", (float)iTradeYield / 100, szIconString) + strNewLine;
+			(*tooltipSink) += GetLocalizedText("TXT_KEY_YIELD_FROM_TRADE_ROUTES", (float)iTradeYieldTimes100 / 100, szIconString) + strNewLine;
 		}
 		(*tooltipSink) += strLineDivision;
-		(*tooltipSink) += GetLocalizedText("TXT_KEY_YIELD_TOTAL", (float)iTotalYield / 100, szIconString);
+		(*tooltipSink) += GetLocalizedText("TXT_KEY_YIELD_TOTAL", (float)iTotalYieldTimes100 / 100, szIconString);
 	}
 
 
-	return iTotalYield;
+	return iTotalYieldTimes100;
 }
 //	--------------------------------------------------------------------------------
 /// <summary>
@@ -23345,12 +23345,12 @@ void CvCity::UpdateCityYieldFromYield()
 	for (int iI = 0; iI < iNumYieldType; iI++)
 	{
 		YieldTypes eYieldIn = static_cast<YieldTypes>(iI);
-		int iYieldIn = getBaseYieldRateTimes100(eYieldIn);
+		int iYieldInTimes100 = getBaseYieldRateTimes100(eYieldIn);
 		for (int iJ = 0; iJ < iNumYieldType; iJ++)
 		{
 			YieldTypes eYieldOut = static_cast<YieldTypes>(iJ);
-			int iYieldOut = iYieldIn * GetBuildingYieldFromYield(eYieldIn, eYieldOut) / 100;
-			SetRealYieldFromYieldTimes100(eYieldIn, eYieldOut, iYieldOut);
+			int iYieldOutTimes100 = iYieldInTimes100 * GetBuildingYieldFromYield(eYieldIn, eYieldOut) / 100;
+			SetRealYieldFromYieldTimes100(eYieldIn, eYieldOut, iYieldOutTimes100);
 		}
 	}
 }
@@ -23435,11 +23435,11 @@ int CvCity::getBaseYieldRateTimes100(const YieldTypes eYield, CvString* tooltipS
 			}
 		}
 	}
-	int iYieldPerReligion = GetYieldPerReligionTimes100(eYield);
-	iYieldPerReligion += kOwner.GetYieldChangesPerReligionTimes100(eYield);
-	if (iYieldPerReligion != 0)
+	int iYieldPerReligionTimes100 = GetYieldPerReligionTimes100(eYield);
+	iYieldPerReligionTimes100 += kOwner.GetYieldChangesPerReligionTimes100(eYield);
+	if (iYieldPerReligionTimes100 != 0)
 	{
-		iTempYield += iYieldPerReligion * GetCityReligions()->GetNumReligionsWithFollowers();
+		iTempYield += iYieldPerReligionTimes100 * GetCityReligions()->GetNumReligionsWithFollowers();
 	}
 	int iYieldPerLocalTheme = GetYieldChangesPerLocalTheme(eYield);
 	if (iYieldPerLocalTheme > 0)
@@ -23574,10 +23574,10 @@ int CvCity::getBaseYieldRateTimes100(const YieldTypes eYield, CvString* tooltipS
 	if (tooltipSink)
 		GC.getGame().BuildYieldTimes100HelpText(tooltipSink, "TXT_KEY_YIELD_FROM_INDUSTRIAL_CITY_CONNECTION", iTempYield, szIconString);
 
-	int iNonSpecialistYieldRate = GET_PLAYER(m_eOwner).getYieldFromNonSpecialistCitizensTimes100(eYield);
-	if (iNonSpecialistYieldRate != 0)
+	int iNonSpecialistYieldRateTimes100 = GET_PLAYER(m_eOwner).getYieldFromNonSpecialistCitizensTimes100(eYield);
+	if (iNonSpecialistYieldRateTimes100 != 0)
 	{
-		iTempYield = (iNonSpecialistYieldRate * (getPopulation() - GetCityCitizens()->GetTotalSpecialistCount()));
+		iTempYield = (iNonSpecialistYieldRateTimes100 * (getPopulation() - GetCityCitizens()->GetTotalSpecialistCount()));
 		iYield += iTempYield;
 		if (tooltipSink)
 			GC.getGame().BuildYieldTimes100HelpText(tooltipSink, "TXT_KEY_YIELD_FROM_NON_SPECIALISTS", iTempYield, szIconString);
@@ -23635,10 +23635,10 @@ int CvCity::GetPostModifierYieldRateTimes100(const YieldTypes eYield, bool bIgno
 	// subtract food consumption
 	if (!bIgnoreFoodConsumption && eYield == YIELD_FOOD)
 	{
-		int iFoodConsumption = getFoodConsumptionTimes100();
-		iYield -= iFoodConsumption;
+		int iFoodConsumptionTimes100 = getFoodConsumptionTimes100();
+		iYield -= iFoodConsumptionTimes100;
 		if (tooltipSink)
-			GC.getGame().BuildYieldTimes100HelpText(tooltipSink, "TXT_KEY_EATEN_FOOD", iFoodConsumption, szIconString);
+			GC.getGame().BuildYieldTimes100HelpText(tooltipSink, "TXT_KEY_EATEN_FOOD", iFoodConsumptionTimes100, szIconString);
 	}
 
 	if (bAssumeFoodProduction)
@@ -23647,8 +23647,8 @@ int CvCity::GetPostModifierYieldRateTimes100(const YieldTypes eYield, bool bIgno
 		if (eYield == YIELD_PRODUCTION)
 		{
 			// we use bIgnoreProcess=true here because food production and processes cannot be active at the same time
-			int iExcessFood = getFoodPerTurnBeforeConsumptionTimes100(true) - getFoodConsumptionTimes100(true);
-			iTempYield = GetFoodProductionTimes100(iExcessFood);
+			int iExcessFoodTimes100 = getFoodPerTurnBeforeConsumptionTimes100(true) - getFoodConsumptionTimes100(true);
+			iTempYield = GetFoodProductionTimes100(iExcessFoodTimes100);
 			iYield += iTempYield;
 			if (tooltipSink)
 				GC.getGame().BuildYieldTimes100HelpText(tooltipSink, "TXT_KEY_YIELD_FROM_EXCESS_FOOD", iTempYield, szIconString);
@@ -23656,13 +23656,13 @@ int CvCity::GetPostModifierYieldRateTimes100(const YieldTypes eYield, bool bIgno
 		}
 		else if (eYield == YIELD_FOOD)
 		{
-			int iExcessFood = getFoodPerTurnBeforeConsumptionTimes100(true) - getFoodConsumptionTimes100(true);
-			if (iExcessFood > 0)
+			int iExcessFoodTimes100 = getFoodPerTurnBeforeConsumptionTimes100(true) - getFoodConsumptionTimes100(true);
+			if (iExcessFoodTimes100 > 0)
 			{
 				// excess food is set to 0
 				if (tooltipSink)
-					GC.getGame().BuildYieldTimes100HelpText(tooltipSink, "TXT_KEY_YIELD_CONVERTED_TO_PRODUCTION", iExcessFood, szIconString);
-				iYield -= iExcessFood;
+					GC.getGame().BuildYieldTimes100HelpText(tooltipSink, "TXT_KEY_YIELD_CONVERTED_TO_PRODUCTION", iExcessFoodTimes100, szIconString);
+				iYield -= iExcessFoodTimes100;
 			}
 		}
 	}
@@ -25505,10 +25505,10 @@ int CvCity::GetBaseYieldRateFromReligionTimes100(YieldTypes eIndex) const
 	PRECONDITION(eIndex >= 0, "eIndex expected to be >= 0");
 	PRECONDITION(eIndex < NUM_YIELD_TYPES, "eIndex expected to be < NUM_YIELD_TYPES");
 
-	int iBaseYield = m_aiBaseYieldRateFromReligion[eIndex] * 100;
+	int iBaseYieldTimes100 = m_aiBaseYieldRateFromReligion[eIndex] * 100;
 
-	iBaseYield += GetTotalYieldFromTerrainReligionTimes100(eIndex);
-	iBaseYield += GetTotalYieldFromFeatureReligionTimes100(eIndex);
+	iBaseYieldTimes100 += GetTotalYieldFromTerrainReligionTimes100(eIndex);
+	iBaseYieldTimes100 += GetTotalYieldFromFeatureReligionTimes100(eIndex);
 
 	if (GET_PLAYER(getOwner()).GetPlayerTraits()->GetYieldFromOwnPantheon(eIndex) > 0)
 	{
@@ -25522,14 +25522,14 @@ int CvCity::GetBaseYieldRateFromReligionTimes100(YieldTypes eIndex) const
 			ReligionTypes ePlayerPantheon = GC.getGame().GetGameReligions()->GetPantheonCreatedByPlayer(getOwner());
 			if (eMajorityReligion != NO_RELIGION && (eMajorityReligion == eReligionFounded || eMajorityReligion == ePlayerPantheon))
 			{
-				iBaseYield += GET_PLAYER(getOwner()).GetPlayerTraits()->GetYieldFromOwnPantheon(eIndex) * 100;
+				iBaseYieldTimes100 += GET_PLAYER(getOwner()).GetPlayerTraits()->GetYieldFromOwnPantheon(eIndex) * 100;
 			}
 		}
 	}
 
-	iBaseYield += GetSpecialReligionYieldsTimes100(eIndex);
+	iBaseYieldTimes100 += GetSpecialReligionYieldsTimes100(eIndex);
 
-	return iBaseYield;
+	return iBaseYieldTimes100;
 }
 //	--------------------------------------------------------------------------------
 /// Base yield rate from Religion
@@ -25577,10 +25577,10 @@ int CvCity::GetEffectiveYieldRateFromCSAllianceTimes100(YieldTypes eIndex) const
 	if (MOD_BALANCE_CITY_STATE_SCALE)
 		iModifier += max(0, GetPlayer()->getNumCities() - 1) * GD_INT_GET(CITY_STATE_SCALE_PER_CITY_MOD);
 
-	int iValue = GetBaseYieldRateFromCSAllianceTimes100(eIndex) * (100 + iModifier) / 100;
+	int iValueTimes100 = GetBaseYieldRateFromCSAllianceTimes100(eIndex) * (100 + iModifier) / 100;
 
-	int iBonus = GetYieldPerAllyTimes100(eIndex) * GET_PLAYER(getOwner()).GetNumCSAllies();
-	return iValue + iBonus;
+	int iBonusTimes100 = GetYieldPerAllyTimes100(eIndex) * GET_PLAYER(getOwner()).GetNumCSAllies();
+	return iValueTimes100 + iBonusTimes100;
 }
 //	--------------------------------------------------------------------------------
 /// Base yield rate from CS Alliances
@@ -25633,10 +25633,10 @@ int CvCity::GetEffectiveYieldRateFromCSFriendshipTimes100(YieldTypes eIndex) con
 	if (MOD_BALANCE_CITY_STATE_SCALE)
 		iModifier += max(0, GetPlayer()->getNumCities() - 1) * GD_INT_GET(CITY_STATE_SCALE_PER_CITY_MOD);
 
-	int iValue = GetBaseYieldRateFromCSFriendshipTimes100(eIndex) * (100 + iModifier) / 100;
+	int iValueTimes100 = GetBaseYieldRateFromCSFriendshipTimes100(eIndex) * (100 + iModifier) / 100;
 
-	int iBonus = GetYieldPerFriendTimes100(eIndex) * GET_PLAYER(getOwner()).GetNumCSFriends();
-	return iValue + iBonus;
+	int iBonusTimes100 = GetYieldPerFriendTimes100(eIndex) * GET_PLAYER(getOwner()).GetNumCSFriends();
+	return iValueTimes100 + iBonusTimes100;
 
 }
 void CvCity::ChangeBaseYieldRateFromCSFriendshipTimes100(YieldTypes eIndex, int iChange)
@@ -26871,12 +26871,12 @@ void CvCity::changeProductionToYieldModifier(YieldTypes eIndex, int iChange)
 //	--------------------------------------------------------------------------------
 int CvCity::GetTradeYieldModifier(YieldTypes eIndex, CvString* toolTipSink) const
 {
-	int iReturnValue = GET_PLAYER(m_eOwner).GetTrade()->GetTradeValuesAtCityTimes100(this, eIndex);
+	int iReturnValueTimes100 = GET_PLAYER(m_eOwner).GetTrade()->GetTradeValuesAtCityTimes100(this, eIndex);
 	const char* szIconString = GC.getYieldInfo(eIndex)->getIconString();
-	if (toolTipSink && iReturnValue != 0)
-		*toolTipSink += GetLocalizedText("TXT_KEY_YIELD_FROM_TRADE_ROUTES", iReturnValue / 100.0f, szIconString);
+	if (toolTipSink && iReturnValueTimes100 != 0)
+		*toolTipSink += GetLocalizedText("TXT_KEY_YIELD_FROM_TRADE_ROUTES", iReturnValueTimes100 / 100.0f, szIconString);
 
-	return iReturnValue;
+	return iReturnValueTimes100;
 }
 
 //	--------------------------------------------------------------------------------
@@ -28674,10 +28674,10 @@ void CvCity::BuyPlot(int iPlotX, int iPlotY, bool bAutomaticPurchaseFromBuilding
 		if (MOD_UI_CITY_EXPANSION && GET_PLAYER(getOwner()).isHuman(ISHUMAN_AI_CITY_MANAGEMENT))
 		{
 			// If we have a culture surplus, we got a discount on the tile, so remove the surplus
-			int iOverflow = GetJONSCultureStoredTimes100() - GetJONSCultureThreshold() * 100;
-			if (iOverflow >= 0)
+			int iOverflowTimes100 = GetJONSCultureStoredTimes100() - GetJONSCultureThreshold() * 100;
+			if (iOverflowTimes100 >= 0)
 			{
-				SetJONSCultureStoredTimes100(iOverflow);
+				SetJONSCultureStoredTimes100(iOverflowTimes100);
 				ChangeJONSCultureLevel(1);
 				bWithGold = false;
 			}
@@ -29310,11 +29310,11 @@ void CvCity::UpdateYieldsFromExistingFriendsAndAllies(bool bRemove)
 		for (int iI = 0; iI < NUM_YIELD_TYPES; iI++)
 		{
 			YieldTypes eYield = (YieldTypes)iI;
-			int iAnnexedYields = isCapital() ? kPlayer.GetYieldInCapitalPerTurnFromAnnexedMinorsTimes100(eYield) : kPlayer.GetYieldInOtherCitiesPerTurnFromAnnexedMinorsTimes100(eYield);
-			if (iAnnexedYields != 0)
+			int iAnnexedYieldsTimes100 = isCapital() ? kPlayer.GetYieldInCapitalPerTurnFromAnnexedMinorsTimes100(eYield) : kPlayer.GetYieldInOtherCitiesPerTurnFromAnnexedMinorsTimes100(eYield);
+			if (iAnnexedYieldsTimes100 != 0)
 			{
-				ChangeBaseYieldRateFromCSAllianceTimes100(eYield, iSign * iAnnexedYields);
-				//CUSTOMLOG("adjusted %s in %s by %d/100 for annexation, current value is %d", GC.getYieldInfo(eYield)->getDescription(), getNameKey(), iSign * iAnnexedYields, GetBaseYieldRateFromCSAlliance(eYield));
+				ChangeBaseYieldRateFromCSAllianceTimes100(eYield, iSign * iAnnexedYieldsTimes100);
+				//CUSTOMLOG("adjusted %s in %s by %d/100 for annexation, current value is %d", GC.getYieldInfo(eYield)->getDescription(), getNameKey(), iSign * iAnnexedYieldsTimes100, GetBaseYieldRateFromCSAlliance(eYield));
 			}
 		}
 	}
@@ -29331,11 +29331,11 @@ void CvCity::UpdateYieldsFromExistingFriendsAndAllies(bool bRemove)
 				for (int iI = 0; iI < NUM_YIELD_TYPES; iI++)
 				{
 					YieldTypes eYield = (YieldTypes)iI;
-					int iBonus = pMinor->GetCityYieldFriendFlatBonusTimes100(eCityOwner, eYield, NO_ERA, isCapital());
-					if (iBonus != 0)
+					int iBonusTimes100 = pMinor->GetCityYieldFriendFlatBonusTimes100(eCityOwner, eYield, NO_ERA, isCapital());
+					if (iBonusTimes100 != 0)
 					{
-						ChangeBaseYieldRateFromCSFriendshipTimes100(eYield, iSign * iBonus);
-						//CUSTOMLOG("adjusted %s in %s by %d/100 for friendship with %s, current value is %d", GC.getYieldInfo(eYield)->getDescription(), getNameKey(), iSign * iBonus, GET_PLAYER(ePlayer).getNameKey(), GetBaseYieldRateFromCSFriendship(eYield));
+						ChangeBaseYieldRateFromCSFriendshipTimes100(eYield, iSign * iBonusTimes100);
+						//CUSTOMLOG("adjusted %s in %s by %d/100 for friendship with %s, current value is %d", GC.getYieldInfo(eYield)->getDescription(), getNameKey(), iSign * iBonusTimes100, GET_PLAYER(ePlayer).getNameKey(), GetBaseYieldRateFromCSFriendship(eYield));
 					}
 				}
 			}
@@ -29344,11 +29344,11 @@ void CvCity::UpdateYieldsFromExistingFriendsAndAllies(bool bRemove)
 				for (int iI = 0; iI < NUM_YIELD_TYPES; iI++)
 				{
 					YieldTypes eYield = (YieldTypes)iI;
-					int iBonus = pMinor->GetCityYieldAllyFlatBonusTimes100(eCityOwner, eYield, NO_ERA, isCapital());
-					if (iBonus != 0)
+					int iBonusTimes100 = pMinor->GetCityYieldAllyFlatBonusTimes100(eCityOwner, eYield, NO_ERA, isCapital());
+					if (iBonusTimes100 != 0)
 					{
-						ChangeBaseYieldRateFromCSAllianceTimes100(eYield, iSign * iBonus);
-						//CUSTOMLOG("adjusted %s in %s by %d/100 for alliance with %s, current value is %d", GC.getYieldInfo(eYield)->getDescription(), getNameKey(), iSign * iBonus, GET_PLAYER(ePlayer).getNameKey(), GetBaseYieldRateFromCSAlliance(eYield));
+						ChangeBaseYieldRateFromCSAllianceTimes100(eYield, iSign * iBonusTimes100);
+						//CUSTOMLOG("adjusted %s in %s by %d/100 for alliance with %s, current value is %d", GC.getYieldInfo(eYield)->getDescription(), getNameKey(), iSign * iBonusTimes100, GET_PLAYER(ePlayer).getNameKey(), GetBaseYieldRateFromCSAlliance(eYield));
 					}
 				}
 			}
@@ -30032,14 +30032,14 @@ void CvCity::produce(UnitTypes eTrainUnit, UnitAITypes eTrainAIUnit, bool bCanOv
 		if (bCanOverflow)
 		{
 			// max overflow is the value of the item produced (to eliminate prebuild exploits)
-			int iOverflow = getUnitProductionTimes100(eTrainUnit) - iProductionNeeded;
-			int iMaxOverflow = std::max(iProductionNeeded, getYieldRateTimes100(YIELD_PRODUCTION));
-			int iLostProduction = std::max(0, iOverflow - iMaxOverflow);
-			iOverflow = std::min(iMaxOverflow, iOverflow);
+			int iOverflowTimes100 = getUnitProductionTimes100(eTrainUnit) - iProductionNeeded;
+			int iMaxOverflowTimes100 = std::max(iProductionNeeded, getYieldRateTimes100(YIELD_PRODUCTION));
+			int iLostProduction = std::max(0, iOverflowTimes100 - iMaxOverflowTimes100);
+			iOverflowTimes100 = std::min(iMaxOverflowTimes100, iOverflowTimes100);
 
-			if (iOverflow > 0)
+			if (iOverflowTimes100 > 0)
 			{
-				changeOverflowProductionTimes100(iOverflow);
+				changeOverflowProductionTimes100(iOverflowTimes100);
 			}
 			setUnitProduction(eTrainUnit, 0);
 
@@ -30109,13 +30109,13 @@ void CvCity::produce(BuildingTypes eConstructBuilding, bool bCanOverflow)
 	if (bCanOverflow)
 	{
 		// max overflow is the value of the item produced (to eliminate prebuild exploits)
-		int iOverflow = m_pCityBuildings->GetBuildingProductionTimes100(eConstructBuilding) - iProductionNeeded;
-		int iMaxOverflow = std::max(iProductionNeeded, getYieldRateTimes100(YIELD_PRODUCTION));
-		int iLostProduction = std::max(0, iOverflow - iMaxOverflow);
-		iOverflow = std::min(iMaxOverflow, iOverflow);
-		if (iOverflow > 0)
+		int iOverflowTimes100 = m_pCityBuildings->GetBuildingProductionTimes100(eConstructBuilding) - iProductionNeeded;
+		int iMaxOverflowTimes100 = std::max(iProductionNeeded, getYieldRateTimes100(YIELD_PRODUCTION));
+		int iLostProduction = std::max(0, iOverflowTimes100 - iMaxOverflowTimes100);
+		iOverflowTimes100 = std::min(iMaxOverflowTimes100, iOverflowTimes100);
+		if (iOverflowTimes100 > 0)
 		{
-			changeOverflowProductionTimes100(iOverflow);
+			changeOverflowProductionTimes100(iOverflowTimes100);
 		}
 		m_pCityBuildings->SetBuildingProduction(eConstructBuilding, 0);
 
@@ -30183,14 +30183,14 @@ void CvCity::produce(ProjectTypes eCreateProject, bool bCanOverflow)
 	if (bCanOverflow)
 	{
 		// max overflow is the value of the item produced (to eliminate prebuild exploits)
-		int iOverflow = getProjectProductionTimes100(eCreateProject) - iProductionNeeded;
-		int iMaxOverflow = std::max(iProductionNeeded, getYieldRateTimes100(YIELD_PRODUCTION));
-		int iLostProduction = std::max(0, iOverflow - iMaxOverflow);
-		iOverflow = std::min(iMaxOverflow, iOverflow);
+		int iOverflowTimes100 = getProjectProductionTimes100(eCreateProject) - iProductionNeeded;
+		int iMaxOverflowTimes100 = std::max(iProductionNeeded, getYieldRateTimes100(YIELD_PRODUCTION));
+		int iLostProduction = std::max(0, iOverflowTimes100 - iMaxOverflowTimes100);
+		iOverflowTimes100 = std::min(iMaxOverflowTimes100, iOverflowTimes100);
 
-		if (iOverflow > 0)
+		if (iOverflowTimes100 > 0)
 		{
-			changeOverflowProductionTimes100(iOverflow);
+			changeOverflowProductionTimes100(iOverflowTimes100);
 		}
 		setProjectProduction(eCreateProject, 0);
 
@@ -31596,11 +31596,11 @@ void CvCity::doGrowth()
 	VALIDATE_OBJECT();
 	// here would be a good place to override this in Lua
 
-	int iFoodPerTurn100 = getYieldRateTimes100(YIELD_FOOD);
+	int iFoodPerTurnTimes100 = getYieldRateTimes100(YIELD_FOOD);
 	int iFoodReqForGrowth = growthThreshold();
 
 	// show notification if we're starving and it would take less than 100 turns to reach zero food
-	if (iFoodPerTurn100 < 0 && getFoodTimes100() / (-iFoodPerTurn100) < 100)
+	if (iFoodPerTurnTimes100 < 0 && getFoodTimes100() / (-iFoodPerTurnTimes100) < 100)
 	{
 		CvNotifications* pNotifications = GET_PLAYER(getOwner()).GetNotifications();
 		if (pNotifications)
@@ -31614,7 +31614,7 @@ void CvCity::doGrowth()
 		}
 	}
 
-	changeFoodTimes100(iFoodPerTurn100);
+	changeFoodTimes100(iFoodPerTurnTimes100);
 
 	//can't grow while starving
 	if (getFood() >= iFoodReqForGrowth)
@@ -31647,7 +31647,7 @@ void CvCity::doGrowth()
 		}
 	}
 	//starving
-	else if (getFoodTimes100() == 0 && iFoodPerTurn100 < 0 && getPopulation()>1)
+	else if (getFoodTimes100() == 0 && iFoodPerTurnTimes100 < 0 && getPopulation()>1)
 	{
 		changePopulation(-1);
 	}
@@ -32084,10 +32084,10 @@ void CvCity::doProcess()
 
 	if (MOD_PROCESS_STOCKPILE && eProcess == GC.getInfoTypeForString("PROCESS_STOCKPILE", true))
 	{
-		int iPile = getYieldRateTimes100(YIELD_PRODUCTION);
+		int iPileTimes100 = getYieldRateTimes100(YIELD_PRODUCTION);
 		// Can't use changeOverflowProductionTimes100() here as it asserts above 250 production
-		setOverflowProductionTimes100(getOverflowProductionTimes100() + iPile);
-		CUSTOMLOG("Adding %i production to the stockpile of %s (for a total of %i)", iPile / 100, getName().c_str(), getOverflowProduction());
+		setOverflowProductionTimes100(getOverflowProductionTimes100() + iPileTimes100);
+		CUSTOMLOG("Adding %i production to the stockpile of %s (for a total of %i)", iPileTimes100 / 100, getName().c_str(), getOverflowProduction());
 	}
 }
 
