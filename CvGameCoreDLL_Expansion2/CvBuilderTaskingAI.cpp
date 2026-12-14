@@ -97,6 +97,7 @@ void CvBuilderTaskingAI::Uninit(void)
 	m_greatPersonChoices.clear();
 	m_bGreatPersonChoicesMade = false;
 	m_workerPlans.clear();
+	m_assignedDirectives.clear();
 	m_iWorkerPlanRevision = 0;
 }
 
@@ -111,6 +112,7 @@ void CvBuilderTaskingAI::Serialize(BuilderTaskingAI& builderTaskingAI, Visitor& 
 	visitor(builderTaskingAI.m_workerPlans);
 	visitor(builderTaskingAI.m_assumedImprovements);
 	visitor(builderTaskingAI.m_routeImprovementGains);
+	visitor(builderTaskingAI.m_assignedDirectives);
 }
 
 /// Serialization read
@@ -150,6 +152,64 @@ FDataStream& operator>>(FDataStream& loadFrom, SWorkerPlan& writeTo)
 	writeTo.m_eImprovement = static_cast<ImprovementTypes>(iImprovement);
 	loadFrom >> writeTo.m_iPriority;
 	loadFrom >> writeTo.m_bLock;
+	return loadFrom;
+}
+
+FDataStream& operator<<(FDataStream& saveTo, const PlotBuildScore& readFrom)
+{
+	saveTo << readFrom.m_iScore;
+	saveTo << readFrom.m_iPotentialScore;
+	saveTo << readFrom.m_iUnusedYieldScore;
+	saveTo << readFrom.m_iScorePenalty;
+	saveTo << readFrom.m_iAdjacencyPotentialScore;
+	saveTo << readFrom.m_iTileYieldValue;
+	saveTo << readFrom.m_iPlotLocalScore;
+	saveTo << readFrom.m_iYieldGainBonus;
+	return saveTo;
+}
+FDataStream& operator>>(FDataStream& loadFrom, PlotBuildScore& writeTo)
+{
+	loadFrom >> writeTo.m_iScore;
+	loadFrom >> writeTo.m_iPotentialScore;
+	loadFrom >> writeTo.m_iUnusedYieldScore;
+	loadFrom >> writeTo.m_iScorePenalty;
+	loadFrom >> writeTo.m_iAdjacencyPotentialScore;
+	loadFrom >> writeTo.m_iTileYieldValue;
+	loadFrom >> writeTo.m_iPlotLocalScore;
+	loadFrom >> writeTo.m_iYieldGainBonus;
+	return loadFrom;
+}
+
+FDataStream& operator<<(FDataStream& saveTo, const BuilderDirective& readFrom)
+{
+	saveTo << static_cast<int>(readFrom.m_eDirectiveType);
+	saveTo << static_cast<int>(readFrom.m_eBuild);
+	saveTo << static_cast<int>(readFrom.m_eResource);
+	saveTo << readFrom.m_bIsGreatPerson;
+	saveTo << readFrom.m_bCanBuild;
+	saveTo << readFrom.m_sX;
+	saveTo << readFrom.m_sY;
+	saveTo << readFrom.m_plotBuildScore;
+	saveTo << readFrom.m_iPlanPriority;
+	return saveTo;
+}
+FDataStream& operator>>(FDataStream& loadFrom, BuilderDirective& writeTo)
+{
+	int iDirectiveType = BuilderDirective::NUM_DIRECTIVES;
+	int iBuild = NO_BUILD;
+	int iResource = NO_RESOURCE;
+	loadFrom >> iDirectiveType;
+	loadFrom >> iBuild;
+	loadFrom >> iResource;
+	writeTo.m_eDirectiveType = static_cast<BuilderDirective::BuilderDirectiveType>(iDirectiveType);
+	writeTo.m_eBuild = static_cast<BuildTypes>(iBuild);
+	writeTo.m_eResource = static_cast<ResourceTypes>(iResource);
+	loadFrom >> writeTo.m_bIsGreatPerson;
+	loadFrom >> writeTo.m_bCanBuild;
+	loadFrom >> writeTo.m_sX;
+	loadFrom >> writeTo.m_sY;
+	loadFrom >> writeTo.m_plotBuildScore;
+	loadFrom >> writeTo.m_iPlanPriority;
 	return loadFrom;
 }
 
@@ -1789,7 +1849,17 @@ void CvBuilderTaskingAI::UpdateImprovementPlots()
 	LogDirectives(allDirectives);
 
 	m_directives.clear();
-	m_assignedDirectives.clear();
+
+	// Planning runs again in the same turn after loading, builders that already acted keep their directive
+	for (map<int, BuilderDirective>::iterator it = m_assignedDirectives.begin(); it != m_assignedDirectives.end();)
+	{
+		const CvUnit* pUnit = m_pPlayer->getUnit(it->first);
+		if (pUnit && pUnit->TurnProcessed())
+			++it;
+		else
+			m_assignedDirectives.erase(it++);
+	}
+
 	for (vector<OptionWithScore<BuilderDirective>>::iterator it = allDirectives.begin(); it != allDirectives.end(); ++it)
 		m_directives.push_back(it->option);
 
@@ -6531,6 +6601,7 @@ void CvBuilderTaskingAI::SetWorkerPlan(const CvPlot* pPlot, ImprovementTypes eIm
 void CvBuilderTaskingAI::RefreshPlans()
 {
 	map<int, BuilderDirective> oldAssignedDirectives = m_assignedDirectives;
+	m_assignedDirectives.clear();
 
 	Update();
 
