@@ -117,9 +117,12 @@ void CvDangerPlots::UpdateDanger()
 	// * new turn (enemy units moved). update both both m_knownUnits / m_vanishedUnits
 	// * dirty flag (war state change, new enemies). update m_knownUnits, keep m_vanishedUnits
 
-	bool bReload = (m_iTurnBuilt == -1);
+	bool bReload = m_DangerPlots.empty();
 	bool bTurnChange = !bReload && (m_iTurnBuilt != GC.getGame().getGameTurn());
 	bool bWarChange = !bReload && !bTurnChange;
+
+	//a war change that was still open when the game was saved is still open after loading
+	bool bDirtyAfterReload = bReload && m_bDirty;
 
 	//note: we do not do a dirty check here, that is done in GetDanger()
 
@@ -154,13 +157,15 @@ void CvDangerPlots::UpdateDanger()
 
 		//second pass
 		if (!plotsWithOwnedUnitsLikelyToBeKilled.empty())
-			UpdateDangerInternal(plotsWithOwnedUnitsLikelyToBeKilled, false, true); //turn change already processed
+			UpdateDangerInternal(plotsWithOwnedUnitsLikelyToBeKilled, false, !bReload); //turn change already processed
 	}
 	else
 	{
 		PlotIndexContainer dummy;
 		UpdateDangerInternal(dummy, bTurnChange, bWarChange);
 	}
+
+	m_bDirty = bDirtyAfterReload;
 }
 
 //fog of war is dangerous, but we don't know whether we will take the damage or not ...
@@ -216,7 +221,9 @@ void CvDangerPlots::UpdateDangerInternal(const PlotIndexContainer& plotsToIgnore
 
 	// important. do this first to avoid recursion
 	m_bDirty = false;
-	m_iTurnBuilt = GC.getGame().getGameTurn();
+	//after loading keep the turn from the save, so that the player's own turn still counts as a turn change
+	if (bWarChange || bTurnChange)
+		m_iTurnBuilt = GC.getGame().getGameTurn();
 
 	CvPlayer& thisPlayer = GET_PLAYER(m_ePlayer);
 	TeamTypes thisTeam = thisPlayer.getTeam();
@@ -294,6 +301,20 @@ void CvDangerPlots::UpdateDangerInternal(const PlotIndexContainer& plotsToIgnore
 						m_vanishedUnits.insert(*it);
 				}
 			}
+		}
+	}
+	else
+	{
+		//same turn: what we remember has not changed, but its danger was wiped above
+		for (UnitSet::iterator it = m_vanishedUnits.begin(); it != m_vanishedUnits.end(); ++it)
+		{
+			if (ShouldIgnorePlayer(it->first))
+				continue;
+
+			//units in sight were already counted above
+			CvUnit* pVanishedUnit = GET_PLAYER(it->first).getUnit(it->second);
+			if (pVanishedUnit && ShouldIgnoreUnit(pVanishedUnit, false))
+				UpdateDangerSingleUnit(pVanishedUnit, true, plotsToIgnoreForZOC);
 		}
 	}
 
@@ -570,6 +591,8 @@ void CvDangerPlots::Serialize(DangerPlots& dangerPlots, Visitor& visitor)
 	visitor(dangerPlots.m_ePlayer);
 	visitor(dangerPlots.m_knownUnits);
 	visitor(dangerPlots.m_vanishedUnits);
+	visitor(dangerPlots.m_bDirty);
+	visitor(dangerPlots.m_iTurnBuilt);
 }
 
 /// reads in danger plots info
@@ -578,10 +601,8 @@ void CvDangerPlots::Read(FDataStream& kStream)
 	CvStreamLoadVisitor serialVisitor(kStream);
 	CvDangerPlots::Serialize(*this, serialVisitor);
 
-	//need to update, after all only the known units were serialized
-	m_bDirty = true;
-	//use this as a marker for the update mode
-	m_iTurnBuilt = -1;
+	//need to update, after all only the known units were serialized. being empty is the marker for the update mode
+	m_DangerPlots.clear();
 }
 
 /// writes out danger plots info
