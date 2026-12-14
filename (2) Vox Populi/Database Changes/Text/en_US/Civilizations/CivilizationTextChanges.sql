@@ -287,11 +287,11 @@ SET Text = 'Gain +1 [ICON_INFLUENCE] Influence per turn with [ICON_CITY_STATE] C
 WHERE Tag = 'TXT_KEY_TRAIT_CONVERTS_LAND_BARBARIANS';
 
 UPDATE Language_en_US
-SET Text = 'Unique German replacement for the {TXT_KEY_BUILDING_MINT}. In addition to the {TXT_KEY_BUILDING_MINT}''s bonuses, {TXT_KEY_BUILDING_HANSE_DESC} produces more [ICON_GOLD] Gold and [ICON_CULTURE] Culture; boosts [ICON_INTERNATIONAL_TRADE] international Trade Routes even more; generates [ICON_RESEARCH] Science based on the city''s [ICON_CULTURE] Gold yield; and provides a [ICON_PRODUCTION] Production bonus depending on the number of your [ICON_INTERNATIONAL_TRADE] Trade Routes connecting to City-States.'
+SET Text = 'The Hanse produces more [ICON_GOLD] Gold and [ICON_CULTURE] Culture; boosts [ICON_INTERNATIONAL_TRADE] international Trade Routes even more; generates [ICON_RESEARCH] Science based on the city''s [ICON_CULTURE] Gold yield; and provides a [ICON_PRODUCTION] Production bonus depending on the number of your [ICON_INTERNATIONAL_TRADE] Trade Routes connecting to City-States.'
 WHERE Tag = 'TXT_KEY_BUILDING_HANSE_STRATEGY';
 
 UPDATE Language_en_US
-SET Text = 'The {TXT_KEY_UNIT_GERMAN_LANDSKNECHT} is the German unique unit, replacing the {TXT_KEY_UNIT_SPANISH_TERCIO}. It has a combat bonus against full health units, and a increased bonus against mounted units. It is also slightly cheaper to train or purchase, and gain full XP and can move immediately when bought.[NEWLINE][NEWLINE]Use their fast deployment and their bonus against full health units to surprise your opponents in the first turns of your wars and break their lines quickly. Its cheap cost also makes it an excellent gift. Buy several units at once, walk them over to a nearby City State, and reap the benefits of both short- and long-term influence.'
+SET Text = 'The Landsknecht has a bonus when attacking full health Units and an increased bonus against Mounted Units. It is also slightly cheaper to train or purchase, and gains full XP and can move immediately when bought.[NEWLINE][NEWLINE]Use their fast deployment and their bonus against full health units to surprise your opponents in the first turns of your wars and break their lines quickly. Its cheap cost also makes it an excellent City State gift. Buy several units at once, walk them over to a nearby City State, and reap the benefits of both short- and long-term influence.'
 WHERE Tag = 'TXT_KEY_UNIT_GERMAN_LANDSKNECHT_STRATEGY';
 
 UPDATE Language_en_US
