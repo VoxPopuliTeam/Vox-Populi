@@ -3165,7 +3165,7 @@ int CvPlayerTrade::GetTradeConnectionYourBuildingValueTimes100(const TradeConnec
 
 	return iBonus;
 }
-int CvPlayerTrade::GetMinorCivGoldBonus(const TradeConnection& kTradeConnection, YieldTypes eYield, bool bAsOriginPlayer)
+int CvPlayerTrade::GetMinorCivGoldBonusTimes100(const TradeConnection& kTradeConnection, YieldTypes eYield, bool bAsOriginPlayer)
 {
 	int iResult = 0;
 	if(bAsOriginPlayer && eYield == YIELD_GOLD)
@@ -3723,7 +3723,7 @@ int CvPlayerTrade::GetTradeConnectionValueTimes100 (const TradeConnection& kTrad
 					// Cultural influence bump
 					int iInfluenceBoost = MOD_BALANCE_VP ? GET_PLAYER(kTradeConnection.m_eOriginOwner).GetCulture()->GetInfluenceTradeRouteGoldBonus(kTradeConnection.m_eDestOwner) : 0;
 					//Minor Civ Bump
-					int iMinorCivGold = MOD_BALANCE_VP ? GetMinorCivGoldBonus(kTradeConnection, eYield, true) : 0;
+					int iMinorCivGoldTimes100 = MOD_BALANCE_VP ? GetMinorCivGoldBonusTimes100(kTradeConnection, eYield, true) : 0;
 
 					int iModifier = 100;
 					int iDistanceModifier = GetTradeConnectionDistanceValueModifierTimes100(kTradeConnection);
@@ -3750,7 +3750,7 @@ int CvPlayerTrade::GetTradeConnectionValueTimes100 (const TradeConnection& kTrad
 
 					// Cultural influence bump
 					iValue += iInfluenceBoost;
-					iValue += iMinorCivGold;
+					iValue += iMinorCivGoldTimes100;
 
 					iModifier -= iDistanceModifier;
 					iModifier += iDomainModifier;
@@ -3988,7 +3988,7 @@ int CvPlayerTrade::GetTradeConnectionValueTimes100 (const TradeConnection& kTrad
 					int iTheirBuildingBonus = GetTradeConnectionTheirBuildingValueTimes100(kTradeConnection, eYield, bAsOriginPlayer);
 					int iTraitBonus = GetTradeConnectionOtherTraitValueTimes100(kTradeConnection, eYield, bAsOriginPlayer);
 					//Minor Civ Bump
-					int iMinorCivGold = GetMinorCivGoldBonus(kTradeConnection, eYield, true);
+					int iMinorCivGoldTimes100 = GetMinorCivGoldBonusTimes100(kTradeConnection, eYield, true);
 
 					int iModifier = 100;
 					int iDistanceModifier = GetTradeConnectionDistanceValueModifierTimes100(kTradeConnection);
@@ -4010,7 +4010,7 @@ int CvPlayerTrade::GetTradeConnectionValueTimes100 (const TradeConnection& kTrad
 					iValue += iTheirBuildingBonus;
 					iValue += iPolicyBonus;
 					iValue += iTraitBonus;
-					iValue += iMinorCivGold;
+					iValue += iMinorCivGoldTimes100;
 					iModifier -= iDistanceModifier;
 					iModifier += iDomainModifier;
 					iModifier += iResourceModifier;
@@ -6660,7 +6660,7 @@ CvTradeAI::TRSortElement CvTradeAI::ScoreInternationalTR(const TradeConnection& 
 	CvPlayerTrade* pOtherPlayerTrade = GET_PLAYER(kTradeConnection.m_eDestOwner).GetTrade();
 
 	// gold
-	int iGoldAmount = pPlayerTrade->GetTradeConnectionValueTimes100(kTradeConnection, YIELD_GOLD, true);
+	int iGoldAmountTimes100 = pPlayerTrade->GetTradeConnectionValueTimes100(kTradeConnection, YIELD_GOLD, true);
 	
 	int iPlayerEra = max((int)m_pPlayer->GetCurrentEra(), 1);
 	int iOtherPlayerEra = max((int)GET_PLAYER(kTradeConnection.m_eDestOwner).GetCurrentEra(), 1);
@@ -6674,13 +6674,13 @@ CvTradeAI::TRSortElement CvTradeAI::ScoreInternationalTR(const TradeConnection& 
 		iTraitGold += GET_PLAYER(kTradeConnection.m_eDestOwner).GetPlayerTraits()->GetYieldFromRouteMovementInForeignTerritory(YIELD_GOLD, true) * iPlayerEra;
 
 		// We divide by 2 here, because the trade unit spends half of its time in foreign territory (rough estimate)
-		iGoldAmount += iTraitGold / 2;
+		iGoldAmountTimes100 += iTraitGold * 100 / 2;
 	}
 
 	//emphasize gold if we're in the red
 	int iGPT = m_pPlayer->GetTreasury()->CalculateBaseNetGold();
 	if(iGPT < -1)
-		iGoldAmount *= (int)sqrt((float)-iGPT);
+		iGoldAmountTimes100 *= (int)sqrt((float)-iGPT);
 
 	// if a city is impoverished, let's send trade routes from there
 	if (MOD_BALANCE_VP)
@@ -6688,7 +6688,7 @@ CvTradeAI::TRSortElement CvTradeAI::ScoreInternationalTR(const TradeConnection& 
 		int iPoverty = pFromCity->GetPoverty(false);
 		if (iPoverty > 0)
 		{
-			iGoldAmount += iPoverty * 10;
+			iGoldAmountTimes100 += iPoverty * 10 * 100;
 		}
 	}
 
@@ -6697,7 +6697,7 @@ CvTradeAI::TRSortElement CvTradeAI::ScoreInternationalTR(const TradeConnection& 
 	{
 		int iTurnsToComplete = GC.getGame().GetGameTrade()->GetTradeRouteTurns(pFromCity, pToCity, kTradeConnection.m_eDomain, NULL);
 		ASSERT(iTurnsToComplete > 0);
-		iGoldAmount += pFromCity->GetYieldFromInternationalTREnd(YIELD_GOLD) / iTurnsToComplete;
+		iGoldAmountTimes100 += pFromCity->GetYieldFromInternationalTREnd(YIELD_GOLD) * 100 / iTurnsToComplete;
 	}
 
 	//If we are somewhat influential, let's count that here.
@@ -6708,21 +6708,21 @@ CvTradeAI::TRSortElement CvTradeAI::ScoreInternationalTR(const TradeConnection& 
 		{
 			if(pFromCity->GetLandTourismBonus() > 0)
 			{
-				iGoldAmount += pFromCity->GetLandTourismBonus();
+				iGoldAmountTimes100 += pFromCity->GetLandTourismBonus() * 100;
 				//If our influence is pretty good, double the bonus. Not if we're already influential, though.
 				if(GET_PLAYER(kTradeConnection.m_eDestOwner).isMajorCiv() && GET_PLAYER(kTradeConnection.m_eOriginOwner).GetCulture()->GetInfluenceLevel(kTradeConnection.m_eDestOwner) >= INFLUENCE_LEVEL_FAMILIAR && GET_PLAYER(kTradeConnection.m_eOriginOwner).GetCulture()->GetInfluenceLevel(kTradeConnection.m_eDestOwner) < INFLUENCE_LEVEL_INFLUENTIAL)
 				{
 					if (GET_PLAYER(kTradeConnection.m_eOriginOwner).GetCulture()->GetCivLowestInfluence(/*bCheckOpenBorders*/ false, /*bExcludeWar*/ true) == kTradeConnection.m_eDestOwner)
 					{
-						iGoldAmount += pFromCity->GetLandTourismBonus() * 1000;
+						iGoldAmountTimes100 += pFromCity->GetLandTourismBonus() * 100 * 1000;
 					}
 					else if (GET_PLAYER(kTradeConnection.m_eOriginOwner).GetCulture()->GetInfluenceTrend(kTradeConnection.m_eDestOwner) >= INFLUENCE_TREND_RISING)
 					{
-						iGoldAmount += pFromCity->GetLandTourismBonus() * 500;
+						iGoldAmountTimes100 += pFromCity->GetLandTourismBonus() * 100 * 500;
 					}
 					else
 					{
-						iGoldAmount += pFromCity->GetLandTourismBonus() * 250;
+						iGoldAmountTimes100 += pFromCity->GetLandTourismBonus() * 100 * 250;
 					}
 				}
 			}
@@ -6732,28 +6732,28 @@ CvTradeAI::TRSortElement CvTradeAI::ScoreInternationalTR(const TradeConnection& 
 		{
 			if(pFromCity->GetSeaTourismBonus() > 0)
 			{
-				iGoldAmount += pFromCity->GetSeaTourismBonus();
+				iGoldAmountTimes100 += pFromCity->GetSeaTourismBonus() * 100;
 				//If our influence is pretty good, double the bonus. Not if we're already influential, though.
 				if(GET_PLAYER(kTradeConnection.m_eDestOwner).isMajorCiv() && GET_PLAYER(kTradeConnection.m_eOriginOwner).GetCulture()->GetInfluenceLevel(kTradeConnection.m_eDestOwner) >= INFLUENCE_LEVEL_FAMILIAR && GET_PLAYER(kTradeConnection.m_eOriginOwner).GetCulture()->GetInfluenceLevel(kTradeConnection.m_eDestOwner) < INFLUENCE_LEVEL_INFLUENTIAL)
 				{
 					if (GET_PLAYER(kTradeConnection.m_eOriginOwner).GetCulture()->GetCivLowestInfluence(/*bCheckOpenBorders*/ false, /*bExcludeWar*/ true) == kTradeConnection.m_eDestOwner)
 					{
-						iGoldAmount += pFromCity->GetSeaTourismBonus() * 1000;
+						iGoldAmountTimes100 += pFromCity->GetSeaTourismBonus() * 100 * 1000;
 					}
 					else if (GET_PLAYER(kTradeConnection.m_eOriginOwner).GetCulture()->GetInfluenceTrend(kTradeConnection.m_eDestOwner) >= INFLUENCE_TREND_RISING)
 					{
-						iGoldAmount += pFromCity->GetSeaTourismBonus() * 500;
+						iGoldAmountTimes100 += pFromCity->GetSeaTourismBonus() * 100 * 500;
 					}
 					else
 					{
-						iGoldAmount += pFromCity->GetSeaTourismBonus() * 250;
+						iGoldAmountTimes100 += pFromCity->GetSeaTourismBonus() * 100 * 250;
 					}
 				}
 			}
 		}
 	}
 
-	int iOtherGoldAmount = pOtherPlayerTrade->GetTradeConnectionValueTimes100(kTradeConnection, YIELD_GOLD, false);
+	int iOtherGoldAmountTimes100 = pOtherPlayerTrade->GetTradeConnectionValueTimes100(kTradeConnection, YIELD_GOLD, false);
 
 	if (MOD_TRAITS_YIELD_FROM_ROUTE_MOVEMENT_IN_FOREIGN_TERRITORY)
 	{
@@ -6763,12 +6763,12 @@ CvTradeAI::TRSortElement CvTradeAI::ScoreInternationalTR(const TradeConnection& 
 		iTraitGold += GET_PLAYER(kTradeConnection.m_eDestOwner).GetPlayerTraits()->GetYieldFromRouteMovementInForeignTerritory(YIELD_GOLD, false) * iOtherPlayerEra;
 
 		// We divide by 2 here, because the trade unit spends half of its time in foreign territory (rough estimate)
-		iOtherGoldAmount += iTraitGold / 2;
+		iOtherGoldAmountTimes100 += iTraitGold * 100 / 2;
 	}
 
 	if (GET_PLAYER(kTradeConnection.m_eDestOwner).isMinorCiv())
 	{
-		iOtherGoldAmount = 0;
+		iOtherGoldAmountTimes100 = 0;
 	}
 
 	//If we are friends with the player, let's not care about how much gold they make.
@@ -6778,10 +6778,10 @@ CvTradeAI::TRSortElement CvTradeAI::ScoreInternationalTR(const TradeConnection& 
 	CivOpinionTypes eOpinion = m_pPlayer->GetDiplomacyAI()->GetCivOpinion(kTradeConnection.m_eDestOwner);
 	if (bFriendOrAlly || bStrategicTradePartner || eApproach == CIV_APPROACH_FRIENDLY || eOpinion >= CIV_OPINION_NEUTRAL)
 	{
-		iOtherGoldAmount /= 10;
+		iOtherGoldAmountTimes100 /= 10;
 	}
 
-	int iGoldDelta = iGoldAmount - iOtherGoldAmount;
+	int iGoldDelta = iGoldAmountTimes100 - iOtherGoldAmountTimes100;
 
 	// getting out of a logjam at the beginning of the game on an archipelago map
 	// if the player has made a trade unit but all the trade routes yields will be negative to the player
@@ -7284,12 +7284,12 @@ CvTradeAI::TRSortElement CvTradeAI::ScoreGoldInternalTR(const TradeConnection& k
 	CvPlayerTrade* pPlayerTrade = m_pPlayer->GetTrade();
 
 	// gold
-	int iGoldAmount = pPlayerTrade->GetTradeConnectionValueTimes100(kTradeConnection, YIELD_GOLD, true);
+	int iGoldAmountTimes100 = pPlayerTrade->GetTradeConnectionValueTimes100(kTradeConnection, YIELD_GOLD, true);
 
 	int iGPT = m_pPlayer->GetTreasury()->CalculateBaseNetGold();
 	if (iGPT <= 0)
 	{
-		iGoldAmount *= (iGPT * -2);
+		iGoldAmountTimes100 *= (iGPT * -2);
 	}
 
 	//if a city is impoverished, let's send trade routes from there (multiply based on amount of unhappiness).
@@ -7298,7 +7298,7 @@ CvTradeAI::TRSortElement CvTradeAI::ScoreGoldInternalTR(const TradeConnection& k
 		int iPoverty = pFromCity->GetPoverty(false);
 		if (iPoverty > 0)
 		{
-			iGoldAmount *= iPoverty * 10;
+			iGoldAmountTimes100 *= iPoverty * 10;
 		}
 	}
 
@@ -7326,7 +7326,7 @@ CvTradeAI::TRSortElement CvTradeAI::ScoreGoldInternalTR(const TradeConnection& k
 		int iIlliteracy = pFromCity->GetIlliteracy(false);
 		if (iIlliteracy > 0)
 		{
-			iAdjustedScienceAmount *= iIlliteracy * 10;
+			iAdjustedScienceAmount += iIlliteracy;
 		}
 	}
 
@@ -7353,7 +7353,7 @@ CvTradeAI::TRSortElement CvTradeAI::ScoreGoldInternalTR(const TradeConnection& k
 		int iBoredom = pFromCity->GetBoredom(false);
 		if (iBoredom > 0)
 		{
-			iAdjustedCultureAmount *= iBoredom * 10;
+			iAdjustedCultureAmount += iBoredom;
 		}
 	}
 
@@ -7398,7 +7398,7 @@ CvTradeAI::TRSortElement CvTradeAI::ScoreGoldInternalTR(const TradeConnection& k
 	int iFlavorScience = m_pPlayer->GetGrandStrategyAI()->GetPersonalityAndGrandStrategy((FlavorTypes)GC.getInfoTypeForString("FLAVOR_SCIENCE"));
 	int iFlavorReligion = m_pPlayer->GetGrandStrategyAI()->GetPersonalityAndGrandStrategy((FlavorTypes)GC.getInfoTypeForString("FLAVOR_RELIGION"));
 	int iFlavorCulture = m_pPlayer->GetGrandStrategyAI()->GetPersonalityAndGrandStrategy((FlavorTypes)GC.getInfoTypeForString("FLAVOR_CULTURE"));
-	int iGoldScore = iGoldAmount / max(1, (10 - iFlavorGold));
+	int iGoldScore = iGoldAmountTimes100 / max(1, (10 - iFlavorGold));
 	int iScienceScore = (iAdjustedScienceAmount *  iFlavorScience);
 	int iCultureScore = (iAdjustedCultureAmount * iFlavorCulture);
 	int iReligionScore = (iReligionDelta *  (iFlavorReligion / 2));

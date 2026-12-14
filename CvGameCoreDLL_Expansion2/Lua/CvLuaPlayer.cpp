@@ -6188,7 +6188,8 @@ int CvLuaPlayer::lGetMinorCivGoldBonus(lua_State* L)
 		kTradeConnection.m_eConnectionType = TRADE_CONNECTION_GOLD_INTERNAL;
 	}
 
-	int iResult = pPlayerTrade->GetMinorCivGoldBonus(kTradeConnection, YIELD_GOLD, bOrigin);
+	// Lua binding keeps the old name for mod compatibility; value is x100 (callers divide by 100)
+	int iResult = pPlayerTrade->GetMinorCivGoldBonusTimes100(kTradeConnection, YIELD_GOLD, bOrigin);
 	lua_pushinteger(L, iResult);
 	return 1;	
 }
