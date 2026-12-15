@@ -10342,9 +10342,9 @@ int CvPlot::calculateNatureYield(YieldTypes eYield, PlayerTypes ePlayer, Feature
 			// Yields from city strength
 			if (pOwningCity->GetYieldChangesPerCityStrengthTimes100(eYield) > 0)
 			{
-				iYield += pOwningCity->GetYieldChangesPerCityStrengthTimes100(eYield) * pOwningCity->getStrengthValue() / 10000;
+				iYield += pOwningCity->GetYieldChangesPerCityStrengthTimes100(eYield) * pOwningCity->getStrengthValueTimes100() / 10000;
 			}
-			if (pOwningCity->getStrengthValue() >= GD_INT_GET(CITY_STRENGTH_THRESHOLD_FOR_BONUSES) * 100)
+			if (pOwningCity->getStrengthValueTimes100() >= GD_INT_GET(CITY_STRENGTH_THRESHOLD_FOR_BONUSES) * 100)
 			{
 				iYield += kPlayer.getYieldPerCityOverStrengthThreshold(eYield);
 			}

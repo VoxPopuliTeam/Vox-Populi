@@ -544,16 +544,16 @@ void CvHomelandAI::FindHomelandTargets()
 				}
 				else
 				{
-					int iEstimatedCityStrengthNoGarrison = pCity->getStrengthValue();
+					int iEstimatedCityStrengthNoGarrisonTimes100 = pCity->getStrengthValueTimes100();
 					CvUnit* pGarrisonedUnit = pCity->GetGarrisonedUnit();
 					if (pGarrisonedUnit)
 					{
 						int iStrengthFromGarrison = (max(pGarrisonedUnit->GetBaseCombatStrength(), pGarrisonedUnit->GetBaseRangedCombatStrength()) * 100) /
 							(pGarrisonedUnit->getDomainType() == DOMAIN_LAND ? /*500 in CP, 200 in VP*/GD_INT_GET(CITY_STRENGTH_LAND_UNIT_DIVISOR) : /*500 in CP, 400 in VP*/ GD_INT_GET(CITY_STRENGTH_NAVAL_UNIT_DIVISOR));
 
-						iEstimatedCityStrengthNoGarrison -= (iStrengthFromGarrison * 100);
+						iEstimatedCityStrengthNoGarrisonTimes100 -= (iStrengthFromGarrison * 100);
 					}
-					if (bBonusFromGarrisons || (bBonusFromCityStrength && iEstimatedCityStrengthNoGarrison < GD_INT_GET(CITY_STRENGTH_THRESHOLD_FOR_BONUSES) * 100))
+					if (bBonusFromGarrisons || (bBonusFromCityStrength && iEstimatedCityStrengthNoGarrisonTimes100 < GD_INT_GET(CITY_STRENGTH_THRESHOLD_FOR_BONUSES) * 100))
 					{
 						newTarget.SetTargetType(AI_HOMELAND_TARGET_CITY);
 						newTarget.SetTargetX(pLoopPlot->getX());
@@ -817,8 +817,8 @@ void CvHomelandAI::PlotGarrisonMoves()
 		if (!pCity)
 			continue;
 
-		int iEstimatedCityStrengthNoGarrison = pCity->getStrengthValue();
-		bool bEnoughStrength = iEstimatedCityStrengthNoGarrison >= GD_INT_GET(CITY_STRENGTH_THRESHOLD_FOR_BONUSES) * 100;
+		int iEstimatedCityStrengthNoGarrisonTimes100 = pCity->getStrengthValueTimes100();
+		bool bEnoughStrength = iEstimatedCityStrengthNoGarrisonTimes100 >= GD_INT_GET(CITY_STRENGTH_THRESHOLD_FOR_BONUSES) * 100;
 		int iMinStrengthNeeded100 = 0;
 
 		if (bBonusFromCityStrength && !pCity->NeedsGarrison())
@@ -828,12 +828,12 @@ void CvHomelandAI::PlotGarrisonMoves()
 			{
 				int iStrengthFromGarrison = (max(pGarrisonedUnit->GetBaseCombatStrength(), pGarrisonedUnit->GetBaseRangedCombatStrength()) * 100) / (pGarrisonedUnit->getDomainType() == DOMAIN_LAND ? /*500 in CP, 200 in VP*/ GD_INT_GET(CITY_STRENGTH_LAND_UNIT_DIVISOR) : /*500 in CP, 400 in VP*/ GD_INT_GET(CITY_STRENGTH_NAVAL_UNIT_DIVISOR));
 
-				iEstimatedCityStrengthNoGarrison -= (iStrengthFromGarrison * 100);
+				iEstimatedCityStrengthNoGarrisonTimes100 -= (iStrengthFromGarrison * 100);
 			}
 
-			if (iEstimatedCityStrengthNoGarrison < GD_INT_GET(CITY_STRENGTH_THRESHOLD_FOR_BONUSES) * 100)
+			if (iEstimatedCityStrengthNoGarrisonTimes100 < GD_INT_GET(CITY_STRENGTH_THRESHOLD_FOR_BONUSES) * 100)
 			{
-				iMinStrengthNeeded100 = GD_INT_GET(CITY_STRENGTH_THRESHOLD_FOR_BONUSES) * 100 - iEstimatedCityStrengthNoGarrison;
+				iMinStrengthNeeded100 = GD_INT_GET(CITY_STRENGTH_THRESHOLD_FOR_BONUSES) * 100 - iEstimatedCityStrengthNoGarrisonTimes100;
 			}
 		}
 

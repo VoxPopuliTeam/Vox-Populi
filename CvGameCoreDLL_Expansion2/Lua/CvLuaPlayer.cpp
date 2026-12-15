@@ -4915,25 +4915,25 @@ int CvLuaPlayer::lGetUnhappinessFromCityForUI(lua_State* L)
 }
 
 //------------------------------------------------------------------------------
-//int GetUnhappinessFromCityCount() const;
+//int GetUnhappinessFromCityCountTimes100() const;
 int CvLuaPlayer::lGetUnhappinessFromCityCount(lua_State* L)
 {
 	CvPlayerAI* pkPlayer = GetInstance(L);
 	CvCity* pAnnexedCity = luaEx_toCity(L, 2, false);
 	CvCity* pPuppetedCity = luaEx_toCity(L, 3, false);
-	const int iResult = pkPlayer->GetUnhappinessFromCityCount(pAnnexedCity, pPuppetedCity);
+	const int iResult = pkPlayer->GetUnhappinessFromCityCountTimes100(pAnnexedCity, pPuppetedCity);
 	lua_pushinteger(L, iResult);
 	return 1;
 }
 
 //------------------------------------------------------------------------------
-//int GetUnhappinessFromCapturedCityCount() const;
+//int GetUnhappinessFromCapturedCityCountTimes100() const;
 int CvLuaPlayer::lGetUnhappinessFromCapturedCityCount(lua_State* L)
 {
 	CvPlayerAI* pkPlayer = GetInstance(L);
 	CvCity* pAnnexedCity = luaEx_toCity(L, 2, false);
 	CvCity* pPuppetedCity = luaEx_toCity(L, 3, false);
-	const int iResult = pkPlayer->GetUnhappinessFromCapturedCityCount(pAnnexedCity, pPuppetedCity);
+	const int iResult = pkPlayer->GetUnhappinessFromCapturedCityCountTimes100(pAnnexedCity, pPuppetedCity);
 	lua_pushinteger(L, iResult);
 	return 1;
 }

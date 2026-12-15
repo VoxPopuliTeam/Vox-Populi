@@ -445,16 +445,16 @@ static int GetYieldCityModifierTimes100(const CvCity* pCity, YieldTypes eYield)
 }
 
 // Value of the yields an improvement gets from a route
-static int GetRouteYieldValue(const CvImprovementEntry* pkImprovementInfo, RouteTypes eRoute, PlayerTypes ePlayer)
+static int GetRouteYieldValueTimes100(const CvImprovementEntry* pkImprovementInfo, RouteTypes eRoute, PlayerTypes ePlayer)
 {
 	if (!pkImprovementInfo || eRoute == NO_ROUTE)
 		return 0;
 
-	int iValue = 0;
+	int iValueTimes100 = 0;
 	for (int iI = 0; iI <= YIELD_FAITH; iI++)
-		iValue += pkImprovementInfo->GetRouteYieldChanges(eRoute, iI) * GetYieldBaseModifierTimes100((YieldTypes)iI, ePlayer);
+		iValueTimes100 += pkImprovementInfo->GetRouteYieldChanges(eRoute, iI) * GetYieldBaseModifierTimes100((YieldTypes)iI, ePlayer);
 
-	return iValue;
+	return iValueTimes100;
 }
 
 static bool HasRouteYields(const CvImprovementEntry* pkImprovementInfo)
@@ -467,7 +467,7 @@ static bool HasRouteYields(const CvImprovementEntry* pkImprovementInfo)
 	return false;
 }
 
-void CvBuilderTaskingAI::GetPathValues(const SPath& path, RouteTypes eRoute, int& iVillageBonusesIfCityConnected, int& iPlotBonusesIfCityConnected, int& iMovementBonus, int& iNumRoadsNeededToBuild)
+void CvBuilderTaskingAI::GetPathValues(const SPath& path, RouteTypes eRoute, int& iVillageBonusesIfCityConnectedTimes100, int& iPlotBonusesIfCityConnectedTimes100, int& iMovementBonus, int& iNumRoadsNeededToBuild)
 {
 	vector<int> aiMovingForwardCostsWithRoute(path.length() - 1);
 	vector<int> aiMovingBackwardCostsWithRoute(path.length() - 1);
@@ -499,15 +499,15 @@ void CvBuilderTaskingAI::GetPathValues(const SPath& path, RouteTypes eRoute, int
 		{
 			// Bonus if there is a route improvement (e.g. village) on the plot
 			ImprovementTypes ePlotImprovement = pPlot->getImprovementType();
-			int iExistingBonus = ePlotImprovement != NO_IMPROVEMENT ? GetRouteYieldValue(GC.getImprovementInfo(ePlotImprovement), eRoute, m_pPlayer->GetID()) : 0;
-			if (iExistingBonus > 0)
-				iVillageBonusesIfCityConnected += iExistingBonus;
+			int iExistingBonusTimes100 = ePlotImprovement != NO_IMPROVEMENT ? GetRouteYieldValueTimes100(GC.getImprovementInfo(ePlotImprovement), eRoute, m_pPlayer->GetID()) : 0;
+			if (iExistingBonusTimes100 > 0)
+				iVillageBonusesIfCityConnectedTimes100 += iExistingBonusTimes100;
 			// Or if one would be built, scaled by how much it beats the alternatives (a woodland route would be lost)
 			else if (!(m_pPlayer->GetPlayerTraits()->IsWoodlandMovementBonus() && m_pPlayer->GetSameRouteBenefitFromTrait(pPlot, eRoute)))
 			{
 				map<int, pair<ImprovementTypes, int>>::const_iterator it = m_routeImprovementGains.find(pPlot->GetPlotIndex());
 				if (it != m_routeImprovementGains.end())
-					iVillageBonusesIfCityConnected += GetRouteYieldValue(GC.getImprovementInfo(it->second.first), eRoute, m_pPlayer->GetID()) * it->second.second / 100;
+					iVillageBonusesIfCityConnectedTimes100 += GetRouteYieldValueTimes100(GC.getImprovementInfo(it->second.first), eRoute, m_pPlayer->GetID()) * it->second.second / 100;
 			}
 
 			// Also add yields on would-be city connection plots
@@ -516,8 +516,8 @@ void CvBuilderTaskingAI::GetPathValues(const SPath& path, RouteTypes eRoute, int
 			{
 				YieldTypes eYield = static_cast<YieldTypes>(j);
 				int iYieldModifierTimes100 = GetYieldBaseModifierTimes100(eYield, m_pPlayer->GetID());
-				iPlotBonusesIfCityConnected += pOwningCity->GetCityConnectionPlotYield(eYield) * iYieldModifierTimes100;
-				iPlotBonusesIfCityConnected += kPlayer.GetCityConnectionPlotYield(eYield) * iYieldModifierTimes100;
+				iPlotBonusesIfCityConnectedTimes100 += pOwningCity->GetCityConnectionPlotYield(eYield) * iYieldModifierTimes100;
+				iPlotBonusesIfCityConnectedTimes100 += kPlayer.GetCityConnectionPlotYield(eYield) * iYieldModifierTimes100;
 			}
 		}
 
@@ -724,24 +724,24 @@ static int GetPotentialHappinessFromConnection(CvPlayer* pPlayer, CvCity* pCity)
 }
 
 // Value of a city counting for the land connected city trait, if connected to one of ours this far away
-static int GetLandConnectedCityValue(CvPlayer* pPlayer, int iPlotDistance)
+static int GetLandConnectedCityValueTimes100(CvPlayer* pPlayer, int iPlotDistance)
 {
 	const map<int, vector<int>>& mviYieldChanges = pPlayer->GetPlayerTraits()->GetYieldChangesPerLandConnectedCityTimes100();
 	int iGoldYieldBaseModifierTimes100 = GetYieldBaseModifierTimes100(YIELD_GOLD, pPlayer->GetID());
 	int iEra = max(1, static_cast<int>(pPlayer->GetCurrentEra()));
 
 	// Each radius counts the cities within it
-	int iValue = 0;
+	int iValueTimes100 = 0;
 	for (map<int, vector<int>>::const_iterator it = mviYieldChanges.begin(); it != mviYieldChanges.end(); ++it)
 	{
 		if (it->first < iPlotDistance)
 			continue;
 
 		for (size_t i = 0; i < it->second.size(); i++)
-			iValue += it->second[i] * iEra * GetYieldBaseModifierTimes100(static_cast<YieldTypes>(i), pPlayer->GetID()) / iGoldYieldBaseModifierTimes100;
+			iValueTimes100 += it->second[i] * iEra * GetYieldBaseModifierTimes100(static_cast<YieldTypes>(i), pPlayer->GetID()) / iGoldYieldBaseModifierTimes100;
 	}
 
-	return iValue;
+	return iValueTimes100;
 }
 
 static int GetLandConnectedCityMaxRadius(CvPlayer* pPlayer)
@@ -770,7 +770,7 @@ static bool IsLandConnectedCityCounted(CvPlayer* pPlayer, const CvCity* pCity, c
 	return false;
 }
 
-static int GetCapitalConnectionValue(CvPlayer* pPlayer, CvCity* pCity, RouteTypes eRoute)
+static int GetCapitalConnectionValueTimes100(CvPlayer* pPlayer, CvCity* pCity, RouteTypes eRoute)
 {
 	// Compute bonus for connecting city (or keeping connected)
 	int iConnectionValue = GetPotentialHappinessFromConnection(pPlayer, pCity) * /*750*/ GD_INT_GET(BUILDER_TASKING_PLOT_EVAL_MULTIPLIER_LUXURY_RESOURCE);
@@ -908,7 +908,7 @@ void CvBuilderTaskingAI::ConnectCitiesToCapital(CvCity* pPlayerCapital, CvCity* 
 	else
 	{
 		// Compute bonus for connecting city (or keeping connected)
-		iConnectionValue += GetCapitalConnectionValue(m_pPlayer, pTargetCity, eRoute);
+		iConnectionValue += GetCapitalConnectionValueTimes100(m_pPlayer, pTargetCity, eRoute);
 
 		// Land connected city trait, the target joins our network near its closest city
 		if (m_pPlayer->GetPlayerTraits()->HasPositiveYieldChangesPerLandConnectedCity() && !bUsesWater)
@@ -919,7 +919,7 @@ void CvBuilderTaskingAI::ConnectCitiesToCapital(CvCity* pPlayerCapital, CvCity* 
 				if (pLoopCity != pTargetCity)
 					iClosestDistance = min(iClosestDistance, plotDistance(*pLoopCity->plot(), *pTargetCity->plot()));
 
-			iConnectionValue += GetLandConnectedCityValue(m_pPlayer, iClosestDistance);
+			iConnectionValue += GetLandConnectedCityValueTimes100(m_pPlayer, iClosestDistance);
 		}
 	}
 
@@ -967,38 +967,38 @@ void CvBuilderTaskingAI::ShortcutConnectionHelper(CvCity* pCity1, CvCity* pCity2
 	// go through the route to see how long it is and how many plots already have roads
 	int iNumRoadsNeededToBuild = 0;
 
-	int iVillageBonusesIfCityConnected = 0;
-	int iPlotBonusesIfCityConnected = 0;
+	int iVillageBonusesIfCityConnectedTimes100 = 0;
+	int iPlotBonusesIfCityConnectedTimes100 = 0;
 	int iMovementBonus = 0;
 
-	GetPathValues(path, eRoute, iVillageBonusesIfCityConnected, iPlotBonusesIfCityConnected, iMovementBonus, iNumRoadsNeededToBuild);
+	GetPathValues(path, eRoute, iVillageBonusesIfCityConnectedTimes100, iPlotBonusesIfCityConnectedTimes100, iMovementBonus, iNumRoadsNeededToBuild);
 
 	// If one of the cities is connected to the capital, both will be when this route is completed
 	if (!pCity1->IsConnectedToCapital() && !pCity2->IsConnectedToCapital())
 	{
-		iVillageBonusesIfCityConnected = 0;
-		iPlotBonusesIfCityConnected = 0;
+		iVillageBonusesIfCityConnectedTimes100 = 0;
+		iPlotBonusesIfCityConnectedTimes100 = 0;
 	}
 
-	int iValue = iVillageBonusesIfCityConnected + iPlotBonusesIfCityConnected + iMovementBonus;
+	int iValue = iVillageBonusesIfCityConnectedTimes100 + iPlotBonusesIfCityConnectedTimes100 + iMovementBonus;
 
 	// Add a small part of the capital connection bonus, it's good to have some redundancy
 	if (pCity1->IsConnectedToCapital() || pCity2->IsConnectedToCapital())
 	{
 		if (!pCity1->isCapital())
-			iValue += GetCapitalConnectionValue(m_pPlayer, pCity1, eRoute) / 20;
+			iValue += GetCapitalConnectionValueTimes100(m_pPlayer, pCity1, eRoute) / 20;
 		if (!pCity2->isCapital())
-			iValue += GetCapitalConnectionValue(m_pPlayer, pCity2, eRoute) / 20;
+			iValue += GetCapitalConnectionValueTimes100(m_pPlayer, pCity2, eRoute) / 20;
 	}
 
 	// Land connected city trait, for cities that only count through this connection
 	if (m_pPlayer->GetPlayerTraits()->HasPositiveYieldChangesPerLandConnectedCity())
 	{
-		int iTraitValue = GetLandConnectedCityValue(m_pPlayer, iPlotDistance);
+		int iTraitValueTimes100 = GetLandConnectedCityValueTimes100(m_pPlayer, iPlotDistance);
 		if (!IsLandConnectedCityCounted(m_pPlayer, pCity1, pCity2))
-			iValue += iTraitValue;
+			iValue += iTraitValueTimes100;
 		if (!IsLandConnectedCityCounted(m_pPlayer, pCity2, pCity1))
-			iValue += iTraitValue;
+			iValue += iTraitValueTimes100;
 	}
 
 	iValue -= iNumRoadsNeededToBuild * 10;
@@ -1043,10 +1043,10 @@ void CvBuilderTaskingAI::ConnectPointsForStrategy(CvCity* pOriginCity, CvPlot* p
 
 	int iMovementBonus = 0;
 
-	int iDummy1 = 0;
-	int iDummy2 = 0;
+	int iDummy1Times100 = 0;
+	int iDummy2Times100 = 0;
 
-	GetPathValues(path, eRoute, iDummy1, iDummy2, iMovementBonus, iNumRoadsNeededToBuild);
+	GetPathValues(path, eRoute, iDummy1Times100, iDummy2Times100, iMovementBonus, iNumRoadsNeededToBuild);
 
 	int iValue = iMovementBonus;
 
@@ -1133,7 +1133,7 @@ void CvBuilderTaskingAI::ConnectForeignCitiesForYields(CvCity* pForeignCity, Bui
 			}
 		}
 
-		int iValue = GetLandConnectedCityValue(m_pPlayer, iPlotDistance) - iNumRoadsNeededToBuild * 10;
+		int iValue = GetLandConnectedCityValueTimes100(m_pPlayer, iPlotDistance) - iNumRoadsNeededToBuild * 10;
 
 		// The city counts once, keep the best connection (existing roads make it cheaper)
 		if (iValue > iBestValue || (iValue == iBestValue && pBestCity && iPlotDistance < iBestDistance))
@@ -3727,8 +3727,8 @@ PlotBuildScore CvBuilderTaskingAI::ScorePlotBuildBase(CvPlot* pPlot, Improvement
 	int* pPotentialParts = pBreakdown ? pBreakdown->m_aiPotential : NULL;
 	int iPlotLocalScore = 0; // only for choosing between builds in this plot
 	int iFortScore = 0;
-	int iYieldGainValue = 0; // what the build adds to the plot's own yields
-	int iAdjacencyPotentialScore = 0;
+	int iYieldGainValueTimes100 = 0; // what the build adds to the plot's own yields
+	int iAdjacencyPotentialScoreTimes100 = 0;
 
 	const bool bIsBuild = eBuild != NO_BUILD;
 	const bool bIsRepair = bIsBuild ? pkBuildInfo->isRepair() : false;
@@ -4296,7 +4296,7 @@ PlotBuildScore CvBuilderTaskingAI::ScorePlotBuildBase(CvPlot* pPlot, Improvement
 		if (bIsBuild && bIsWithinWorkRange)
 		{
 			int iCityYieldModifierTimes100 = pOwningCity ? GetYieldCityModifierTimes100(pOwningCity, eYield) : 100;
-			iYieldGainValue += ((m_aiProjectedPlotYields[ui] - m_aiCurrentPlotYields[ui]) * iYieldModifierTimes100 * iCityYieldModifierTimes100) / 100;
+			iYieldGainValueTimes100 += ((m_aiProjectedPlotYields[ui] - m_aiCurrentPlotYields[ui]) * iYieldModifierTimes100 * iCityYieldModifierTimes100) / 100;
 		}
 
 		if (iNewYieldTimes100 != 0 || iFutureYieldTimes100 != 0)
@@ -4383,9 +4383,9 @@ PlotBuildScore CvBuilderTaskingAI::ScorePlotBuildBase(CvPlot* pPlot, Improvement
 			{
 				int iCityYieldModifierTimes100 = pOwningCity ? GetYieldCityModifierTimes100(pOwningCity, eYield) : 100;
 				// Assume 2/3 of potential will happen (divide by 15000 instead of 10000)
-				int iAdjacencyScore = (iPotentialNewYieldTimes100 * iYieldModifierTimes100 * iCityYieldModifierTimes100) / 15000;
-				AddScorePart(iPotentialScore, pPotentialParts, SCORE_PART_ADJACENCY, iAdjacencyScore);
-				iAdjacencyPotentialScore += iAdjacencyScore;
+				int iAdjacencyScoreTimes100 = (iPotentialNewYieldTimes100 * iYieldModifierTimes100 * iCityYieldModifierTimes100) / 15000;
+				AddScorePart(iPotentialScore, pPotentialParts, SCORE_PART_ADJACENCY, iAdjacencyScoreTimes100);
+				iAdjacencyPotentialScoreTimes100 += iAdjacencyScoreTimes100;
 			}
 		}
 	}
@@ -4825,8 +4825,8 @@ PlotBuildScore CvBuilderTaskingAI::ScorePlotBuildBase(CvPlot* pPlot, Improvement
 	bool bYieldUnused = false;
 	if (bIsBuild && bIsWithinWorkRange && pOwningCity)
 	{
-		int iSimplifiedYieldValue = GetPlotYieldValueSimplified(pPlot, eBuild);
-		int iWorstWorkedValue = INT_MAX;
+		int iSimplifiedYieldValueTimes100 = GetPlotYieldValueSimplifiedTimes100(pPlot, eBuild);
+		int iWorstWorkedValueTimes100 = INT_MAX;
 
 		int iLoopCity = 0;
 		for (const CvCity* pLoopCity = m_pPlayer->firstCity(&iLoopCity); pLoopCity != NULL; pLoopCity = m_pPlayer->nextCity(&iLoopCity))
@@ -4839,11 +4839,11 @@ PlotBuildScore CvBuilderTaskingAI::ScorePlotBuildBase(CvPlot* pPlot, Improvement
 
 			int iWorstCityWorkedValue = GetWorstWorkedPlotValue(pLoopCity);
 
-			if (iWorstCityWorkedValue < iWorstWorkedValue)
-				iWorstWorkedValue = iWorstCityWorkedValue;
+			if (iWorstCityWorkedValue < iWorstWorkedValueTimes100)
+				iWorstWorkedValueTimes100 = iWorstCityWorkedValue;
 		}
 
-		if (iSimplifiedYieldValue <= iWorstWorkedValue)
+		if (iSimplifiedYieldValueTimes100 <= iWorstWorkedValueTimes100)
 			bYieldUnused = true;
 	}
 
@@ -4855,9 +4855,9 @@ PlotBuildScore CvBuilderTaskingAI::ScorePlotBuildBase(CvPlot* pPlot, Improvement
 	// Prefer plots where the build makes a big difference, but only if they're worked
 	const int iYieldGainBonusPercent = 50;
 	bool bGreatPerson = pkImprovementInfo && pkImprovementInfo->IsCreatedByGreatPerson();
-	if (!bYieldUnused && !bGreatPerson && iYieldGainValue > 0)
-		score.m_iYieldGainBonus = iYieldGainValue * iYieldGainBonusPercent / 100;
-	score.m_iAdjacencyPotentialScore = iAdjacencyPotentialScore;
+	if (!bYieldUnused && !bGreatPerson && iYieldGainValueTimes100 > 0)
+		score.m_iYieldGainBonus = iYieldGainValueTimes100 * iYieldGainBonusPercent / 100;
+	score.m_iAdjacencyPotentialScore = iAdjacencyPotentialScoreTimes100;
 
 	// Base yields of the plot after the build, without the improvement's own yields. Breaks ties between great person plots.
 	if (bIsBuild && pkImprovementInfo && pkImprovementInfo->IsCreatedByGreatPerson())
@@ -4921,9 +4921,9 @@ int CvBuilderTaskingAI::GetResourceSpawnWorkableChance(CvPlot* pPlot, int& iTile
 	return (100 * iWorkableSpawnPlots) / (iNonWorkableSpawnPlots + iWorkableSpawnPlots);
 }
 
-int CvBuilderTaskingAI::GetPlotYieldValueSimplified(const CvPlot* pPlot, BuildTypes eBuild)
+int CvBuilderTaskingAI::GetPlotYieldValueSimplifiedTimes100(const CvPlot* pPlot, BuildTypes eBuild)
 {
-	int iValue = 0;
+	int iValueTimes100 = 0;
 
 	if (eBuild == NO_BUILD)
 		UpdateCurrentPlotYields(pPlot);
@@ -4939,10 +4939,10 @@ int CvBuilderTaskingAI::GetPlotYieldValueSimplified(const CvPlot* pPlot, BuildTy
 
 		int iYield = eBuild == NO_BUILD ? m_aiCurrentPlotYields[ui] : m_aiProjectedPlotYields[ui];
 
-		iValue += GetYieldBaseModifierTimes100(eYield, m_pPlayer->GetID()) * iYield;
+		iValueTimes100 += GetYieldBaseModifierTimes100(eYield, m_pPlayer->GetID()) * iYield;
 	}
 
-	return iValue;
+	return iValueTimes100;
 }
 
 void CvBuilderTaskingAI::UpdateAllCityWorstPlots()
@@ -4966,7 +4966,7 @@ void CvBuilderTaskingAI::UpdateAllCityWorstPlots()
 
 void CvBuilderTaskingAI::UpdateCityWorstPlots(const CvCity* pCity, const SBuilderState& sState)
 {
-	int iWorstValue = MAX_INT;
+	int iWorstValueTimes100 = MAX_INT;
 
 	CvCityCitizens* pCityCitizens = pCity->GetCityCitizens();
 	for (int iI = 0; iI < pCity->GetNumWorkablePlots(); iI++)
@@ -4978,14 +4978,14 @@ void CvBuilderTaskingAI::UpdateCityWorstPlots(const CvCity* pCity, const SBuilde
 			{
 				BuildTypes eBuild = GetPlannedBuildInPlot(pLoopPlot, sState);
 
-				int iValue = GetPlotYieldValueSimplified(pLoopPlot, eBuild);
-				if (iValue < iWorstValue)
-					iWorstValue = iValue;
+				int iValueTimes100 = GetPlotYieldValueSimplifiedTimes100(pLoopPlot, eBuild);
+				if (iValueTimes100 < iWorstValueTimes100)
+					iWorstValueTimes100 = iValueTimes100;
 			}
 		}
 	}
 
-	m_worstCityPlotValues[pCity] = iWorstValue;
+	m_worstCityPlotValues[pCity] = iWorstValueTimes100;
 }
 
 int CvBuilderTaskingAI::GetWorstWorkedPlotValue(const CvCity* pCity)
@@ -5108,11 +5108,11 @@ static fraction GetAssumedAdjacencyFraction(const CvPlot* pPlot, const CvImprove
 }
 
 /// Whole-yield adjacency score eImprovement in pPlot gets from its assumed neighbors, on top of existing and planned ones
-static int GetOwnAdjacencyScore(PlayerTypes ePlayer, const CvPlot* pPlot, const CvImprovementEntry& kImprovement, const map<int, ImprovementTypes>& assumedImprovements, const SBuilderState& sState)
+static int GetOwnAdjacencyScoreTimes100(PlayerTypes ePlayer, const CvPlot* pPlot, const CvImprovementEntry& kImprovement, const map<int, ImprovementTypes>& assumedImprovements, const SBuilderState& sState)
 {
 	const CvCity* pOwningCity = pPlot->getEffectiveOwningCity();
 
-	int iScore = 0;
+	int iScoreTimes100 = 0;
 	for (int iYield = 0; iYield <= YIELD_CULTURE_LOCAL; iYield++)
 	{
 		YieldTypes eYield = (YieldTypes)iYield;
@@ -5126,20 +5126,20 @@ static int GetOwnAdjacencyScore(PlayerTypes ePlayer, const CvPlot* pPlot, const 
 		{
 			int iCityYieldModifierTimes100 = pOwningCity ? GetYieldCityModifierTimes100(pOwningCity, eYield) : 100;
 			// Same scale as the adjacency potential in ScorePlotBuildBase
-			iScore += (100 * iDelta * GetYieldBaseModifierTimes100(eYield, ePlayer) * iCityYieldModifierTimes100) / 15000;
+			iScoreTimes100 += (100 * iDelta * GetYieldBaseModifierTimes100(eYield, ePlayer) * iCityYieldModifierTimes100) / 15000;
 		}
 	}
 
-	return iScore;
+	return iScoreTimes100;
 }
 
 /// Whole-yield adjacency score eImprovement in pPlot adds to its assumed neighbors
-static int GetGivenAdjacencyScore(PlayerTypes ePlayer, const CvPlot* pPlot, ImprovementTypes eImprovement, const map<int, ImprovementTypes>& assumedImprovements, const SBuilderState& sState)
+static int GetGivenAdjacencyScoreTimes100(PlayerTypes ePlayer, const CvPlot* pPlot, ImprovementTypes eImprovement, const map<int, ImprovementTypes>& assumedImprovements, const SBuilderState& sState)
 {
 	ImprovementTypes eCurrentImprovement = GetPlannedImprovementInPlot(pPlot, sState);
 	CvPlot** aNeighbors = GC.getMap().getNeighborsUnchecked(pPlot->GetPlotIndex());
 
-	int iScore = 0;
+	int iScoreTimes100 = 0;
 	for (int iI = 0; iI < NUM_DIRECTION_TYPES; iI++)
 	{
 		const CvPlot* pAdjacentPlot = aNeighbors[iI];
@@ -5174,24 +5174,24 @@ static int GetGivenAdjacencyScore(PlayerTypes ePlayer, const CvPlot* pPlot, Impr
 			if (iDelta != 0)
 			{
 				int iCityYieldModifierTimes100 = pAdjacentCity ? GetYieldCityModifierTimes100(pAdjacentCity, eYield) : 100;
-				iScore += (100 * iDelta * GetYieldBaseModifierTimes100(eYield, ePlayer) * iCityYieldModifierTimes100) / 15000;
+				iScoreTimes100 += (100 * iDelta * GetYieldBaseModifierTimes100(eYield, ePlayer) * iCityYieldModifierTimes100) / 15000;
 			}
 		}
 	}
 
-	return iScore;
+	return iScoreTimes100;
 }
 
 /// Adjacency bonus score for building eImprovement in pPlot, given what we assume gets built in the unimproved plots around it.
 /// Only whole yields count, like in the game: the bonus this plot gets, plus what it adds to its assumed neighbors.
 /// So switching a plot changes its score by as much as it changes the total of the area, and the agreement always settles.
-int CvBuilderTaskingAI::GetAssumedAdjacencyScore(const CvPlot* pPlot, ImprovementTypes eImprovement, const map<int, ImprovementTypes>& assumedImprovements, const SBuilderState& sState) const
+int CvBuilderTaskingAI::GetAssumedAdjacencyScoreTimes100(const CvPlot* pPlot, ImprovementTypes eImprovement, const map<int, ImprovementTypes>& assumedImprovements, const SBuilderState& sState) const
 {
 	CvImprovementEntry* pkImprovement = GC.getImprovementInfo(eImprovement);
 	if (!pkImprovement)
 		return 0;
 
-	return GetOwnAdjacencyScore(m_pPlayer->GetID(), pPlot, *pkImprovement, assumedImprovements, sState) + GetGivenAdjacencyScore(m_pPlayer->GetID(), pPlot, eImprovement, assumedImprovements, sState);
+	return GetOwnAdjacencyScoreTimes100(m_pPlayer->GetID(), pPlot, *pkImprovement, assumedImprovements, sState) + GetGivenAdjacencyScoreTimes100(m_pPlayer->GetID(), pPlot, eImprovement, assumedImprovements, sState);
 }
 
 /// Score of a directive without the adjacency potential, times 3 so the potential needs no rounding
@@ -5229,7 +5229,7 @@ static int GetLayoutScoreTimes3(PlayerTypes ePlayer, int iPlotIndex, const map<i
 		}
 	}
 
-	return iBase + GetOwnAdjacencyScore(ePlayer, pPlot, *GC.getImprovementInfo(eImprovement), assumedImprovements, SBuilderState::DefaultInstance());
+	return iBase + GetOwnAdjacencyScoreTimes100(ePlayer, pPlot, *GC.getImprovementInfo(eImprovement), assumedImprovements, SBuilderState::DefaultInstance());
 }
 
 /// Can't build it here if an assumed neighbor gets the same and they can't be adjacent
@@ -5276,8 +5276,8 @@ static ImprovementTypes GetBestAgreedImprovement(PlayerTypes ePlayer, int iPlotI
 
 		PlotBuildScore score = directive.m_plotBuildScore;
 		const CvImprovementEntry* pkImprovement = GC.getImprovementInfo(eImprovement);
-		int iAdjacencyScore = pkImprovement ? GetOwnAdjacencyScore(ePlayer, pPlot, *pkImprovement, assumedImprovements, SBuilderState::DefaultInstance()) + GetGivenAdjacencyScore(ePlayer, pPlot, eImprovement, assumedImprovements, SBuilderState::DefaultInstance()) : 0;
-		score.m_iPotentialScore += iAdjacencyScore - score.m_iAdjacencyPotentialScore;
+		int iAdjacencyScoreTimes100 = pkImprovement ? GetOwnAdjacencyScoreTimes100(ePlayer, pPlot, *pkImprovement, assumedImprovements, SBuilderState::DefaultInstance()) + GetGivenAdjacencyScoreTimes100(ePlayer, pPlot, eImprovement, assumedImprovements, SBuilderState::DefaultInstance()) : 0;
+		score.m_iPotentialScore += iAdjacencyScoreTimes100 - score.m_iAdjacencyPotentialScore;
 		int iScore = score.GetPriorityScore();
 
 		map<ImprovementTypes, int>::iterator it = improvementScores.find(eImprovement);
@@ -6033,9 +6033,9 @@ void CvBuilderTaskingAI::ApplyAssumedAdjacency(PlotBuildScore& score, const CvPl
 	if (m_assumedImprovements.empty() || eImprovement == NO_IMPROVEMENT || !pPlot->isPlayerCityRadius(m_pPlayer->GetID()))
 		return;
 
-	int iAdjacencyScore = GetAssumedAdjacencyScore(pPlot, eImprovement, m_assumedImprovements, sState);
-	score.m_iPotentialScore += iAdjacencyScore - score.m_iAdjacencyPotentialScore;
-	score.m_iAdjacencyPotentialScore = iAdjacencyScore;
+	int iAdjacencyScoreTimes100 = GetAssumedAdjacencyScoreTimes100(pPlot, eImprovement, m_assumedImprovements, sState);
+	score.m_iPotentialScore += iAdjacencyScoreTimes100 - score.m_iAdjacencyPotentialScore;
+	score.m_iAdjacencyPotentialScore = iAdjacencyScoreTimes100;
 }
 
 void CvBuilderTaskingAI::SetupExtraXAdjacentPlots()

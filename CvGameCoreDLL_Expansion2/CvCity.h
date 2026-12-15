@@ -449,7 +449,7 @@ public:
 	int GetPurchaseCost(ProjectTypes eProject);
 	int GetPurchaseCostFromProduction(int iProduction);
 
-	int getProductionTurnsLeft(int iProductionNeeded, int iProduction, int iProductionDifference, bool bIncludeOverflow) const;
+	int getProductionTurnsLeft(int iProductionNeededTimes100, int iProductionTimes100, int iProductionDifferenceTimes100, bool bIncludeOverflow) const;
 	void setProduction(int iNewValue);
 	void changeProduction(int iChange);
 	void setProductionTimes100(int iNewValue);
@@ -1369,7 +1369,7 @@ public:
 
 	int GetYieldPerPopInEmpireTimes100(YieldTypes eIndex) const;
 	void ChangeYieldPerPopInEmpireTimes100(YieldTypes eIndex, int iChange);
-	int GetYieldFromIndustrialCityConnection(YieldTypes eIndex) const;
+	int GetYieldFromIndustrialCityConnectionTimes100(YieldTypes eIndex) const;
 
 	int GetTechEnhancedYields(TechTypes eTech, YieldTypes eYield) const;
 	bool TechEnhancesAnyYield(TechTypes eTech) const;
@@ -1419,7 +1419,7 @@ public:
 	int getProductionToYieldModifier(YieldTypes eIndex) const;
 	void changeProductionToYieldModifier(YieldTypes eIndex, int iChange);
 
-	int GetTradeYieldModifier(YieldTypes eIndex, CvString* toolTipSink = NULL) const;
+	int GetTradeYieldModifierTimes100(YieldTypes eIndex, CvString* toolTipSink = NULL) const;
 
 	// END Yield
 
@@ -1500,7 +1500,7 @@ public:
 	int getAdjacentUnitsDefenseMod() const;
 
 	void updateStrengthValue();
-	int getStrengthValue(bool bForRangeStrike = false, bool bIgnoreBuildings = false, const CvUnit* pDefender = NULL, bool bOverrideGarrison = false, const CvUnit* pGarrisonOverride = NULL) const;
+	int getStrengthValueTimes100(bool bForRangeStrike = false, bool bIgnoreBuildings = false, const CvUnit* pDefender = NULL, bool bOverrideGarrison = false, const CvUnit* pGarrisonOverride = NULL) const;
 	int GetPower() const;
 
 	int getDamage() const;

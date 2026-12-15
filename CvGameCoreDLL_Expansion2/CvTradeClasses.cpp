@@ -3167,42 +3167,42 @@ int CvPlayerTrade::GetTradeConnectionYourBuildingValueTimes100(const TradeConnec
 }
 int CvPlayerTrade::GetMinorCivGoldBonusTimes100(const TradeConnection& kTradeConnection, YieldTypes eYield, bool bAsOriginPlayer)
 {
-	int iResult = 0;
+	int iResultTimes100 = 0;
 	if(bAsOriginPlayer && eYield == YIELD_GOLD)
 	{
 		if(GET_PLAYER(kTradeConnection.m_eDestOwner).isMinorCiv())
 		{
 			if(GET_PLAYER(kTradeConnection.m_eDestOwner).GetMinorCivAI()->IsAllies(kTradeConnection.m_eOriginOwner))
 			{
-				int iAllyGold = (/*2*/ GD_INT_GET(TRADE_ROUTE_CS_ALLY_GOLD) * 100);
-				if(iAllyGold > 0 && (GET_PLAYER(kTradeConnection.m_eOriginOwner).GetCurrentEra() > 0))
+				int iAllyGoldTimes100 = (/*2*/ GD_INT_GET(TRADE_ROUTE_CS_ALLY_GOLD) * 100);
+				if(iAllyGoldTimes100 > 0 && (GET_PLAYER(kTradeConnection.m_eOriginOwner).GetCurrentEra() > 0))
 				{
-					iAllyGold *= GET_PLAYER(kTradeConnection.m_eOriginOwner).GetCurrentEra();
+					iAllyGoldTimes100 *= GET_PLAYER(kTradeConnection.m_eOriginOwner).GetCurrentEra();
 				}
-				iResult = iAllyGold;
+				iResultTimes100 = iAllyGoldTimes100;
 			}
 			else if(GET_PLAYER(kTradeConnection.m_eDestOwner).GetMinorCivAI()->IsFriends(kTradeConnection.m_eOriginOwner))
 			{
-				int iFriendGold = (/*1*/ GD_INT_GET(TRADE_ROUTE_CS_FRIEND_GOLD) * 100);
-				if(iFriendGold > 0 && (GET_PLAYER(kTradeConnection.m_eOriginOwner).GetCurrentEra() > 0))
+				int iFriendGoldTimes100 = (/*1*/ GD_INT_GET(TRADE_ROUTE_CS_FRIEND_GOLD) * 100);
+				if(iFriendGoldTimes100 > 0 && (GET_PLAYER(kTradeConnection.m_eOriginOwner).GetCurrentEra() > 0))
 				{
-					iFriendGold *= GET_PLAYER(kTradeConnection.m_eOriginOwner).GetCurrentEra();
+					iFriendGoldTimes100 *= GET_PLAYER(kTradeConnection.m_eOriginOwner).GetCurrentEra();
 				}
-				iResult = iFriendGold;
+				iResultTimes100 = iFriendGoldTimes100;
 			}
 		}
 		// gold internal trade routes get bonus gold as if trading with an allied city state
 		else if (MOD_TRADE_INTERNAL_GOLD_ROUTES && kTradeConnection.m_eConnectionType == TRADE_CONNECTION_GOLD_INTERNAL)
 		{
-			int iAllyGold = (/*2*/ GD_INT_GET(TRADE_ROUTE_CS_ALLY_GOLD) * 100);
-			if (iAllyGold > 0 && (GET_PLAYER(kTradeConnection.m_eOriginOwner).GetCurrentEra() > 0))
+			int iAllyGoldTimes100 = (/*2*/ GD_INT_GET(TRADE_ROUTE_CS_ALLY_GOLD) * 100);
+			if (iAllyGoldTimes100 > 0 && (GET_PLAYER(kTradeConnection.m_eOriginOwner).GetCurrentEra() > 0))
 			{
-				iAllyGold *= GET_PLAYER(kTradeConnection.m_eOriginOwner).GetCurrentEra();
+				iAllyGoldTimes100 *= GET_PLAYER(kTradeConnection.m_eOriginOwner).GetCurrentEra();
 			}
-			iResult = iAllyGold;
+			iResultTimes100 = iAllyGoldTimes100;
 		}
 	}
-	return iResult;
+	return iResultTimes100;
 }
 
 //	--------------------------------------------------------------------------------
@@ -3235,14 +3235,14 @@ int CvPlayerTrade::GetTradeConnectionTheirBuildingValueTimes100(const TradeConne
 		return 0;
 	}
 
-	int iBonus = 0;
+	int iBonusTimes100 = 0;
 
 	// minor civs should not get bonuses for others trading with them
 	if (!GET_PLAYER(kTradeConnection.m_eDestOwner).isMinorCiv() && !GET_PLAYER(kTradeConnection.m_eOriginOwner).isMinorCiv())
 	{
 		if (kTradeConnection.m_eOriginOwner == m_pPlayer->GetID())
 		{
-			iBonus += pDestCity->GetTradeRouteTargetBonus() * 100;
+			iBonusTimes100 += pDestCity->GetTradeRouteTargetBonus() * 100;
 
 			CorporationTypes eCorporation = GET_PLAYER(kTradeConnection.m_eDestOwner).GetCorporations()->GetFoundedCorporation();
 			if (eCorporation != NO_CORPORATION)
@@ -3250,14 +3250,14 @@ int CvPlayerTrade::GetTradeConnectionTheirBuildingValueTimes100(const TradeConne
 				CvCorporationEntry* pkCorporation = GC.getCorporationInfo(eCorporation);
 				if (pkCorporation)
 				{
-					iBonus += pkCorporation->GetTradeRouteTargetBonus() * 100;
+					iBonusTimes100 += pkCorporation->GetTradeRouteTargetBonus() * 100;
 				}
 			}
 		}
 
 		if (kTradeConnection.m_eDestOwner == m_pPlayer->GetID())
 		{
-			iBonus += pDestCity->GetTradeRouteRecipientBonus() * 100;
+			iBonusTimes100 += pDestCity->GetTradeRouteRecipientBonus() * 100;
 
 			CorporationTypes eCorporation = GET_PLAYER(kTradeConnection.m_eOriginOwner).GetCorporations()->GetFoundedCorporation();
 			if (eCorporation != NO_CORPORATION)
@@ -3265,7 +3265,7 @@ int CvPlayerTrade::GetTradeConnectionTheirBuildingValueTimes100(const TradeConne
 				CvCorporationEntry* pkCorporation = GC.getCorporationInfo(eCorporation);
 				if (pkCorporation)
 				{
-					iBonus += pkCorporation->GetTradeRouteRecipientBonus() * 100;
+					iBonusTimes100 += pkCorporation->GetTradeRouteRecipientBonus() * 100;
 				}
 			}
 		}
@@ -3273,16 +3273,16 @@ int CvPlayerTrade::GetTradeConnectionTheirBuildingValueTimes100(const TradeConne
 
 	if (bAsOriginPlayer)
 	{
-		iBonus *= (100 + GET_PLAYER(kTradeConnection.m_eOriginOwner).GetPlayerTraits()->GetTradeBuildingModifier());
-		iBonus /= 100;
+		iBonusTimes100 *= (100 + GET_PLAYER(kTradeConnection.m_eOriginOwner).GetPlayerTraits()->GetTradeBuildingModifier());
+		iBonusTimes100 /= 100;
 	}
 	else
 	{
-		iBonus *= (100 + GET_PLAYER(kTradeConnection.m_eDestOwner).GetPlayerTraits()->GetTradeBuildingModifier());
-		iBonus /= 100;
-	}	
+		iBonusTimes100 *= (100 + GET_PLAYER(kTradeConnection.m_eDestOwner).GetPlayerTraits()->GetTradeBuildingModifier());
+		iBonusTimes100 /= 100;
+	}
 
-	return iBonus;
+	return iBonusTimes100;
 }
 
 //	--------------------------------------------------------------------------------
@@ -3417,20 +3417,20 @@ int CvPlayerTrade::GetTradeConnectionPolicyValueTimes100(const TradeConnection& 
 //	--------------------------------------------------------------------------------
 int CvPlayerTrade::GetTradeConnectionOtherTraitValueTimes100(const TradeConnection& kTradeConnection, YieldTypes eYield, bool bAsOriginPlayer)
 {
-	int iValue = 0;
+	int iValueTimes100 = 0;
 	if (kTradeConnection.m_eConnectionType == TRADE_CONNECTION_INTERNATIONAL || (MOD_TRADE_INTERNAL_GOLD_ROUTES && kTradeConnection.m_eConnectionType == TRADE_CONNECTION_GOLD_INTERNAL))
 	{
 		if (bAsOriginPlayer)
 		{
-			iValue += GET_PLAYER(kTradeConnection.m_eDestOwner).GetPlayerTraits()->GetYieldChangeIncomingTradeRoute(eYield) * 100;
+			iValueTimes100 += GET_PLAYER(kTradeConnection.m_eDestOwner).GetPlayerTraits()->GetYieldChangeIncomingTradeRoute(eYield) * 100;
 		}
 	}
 	else
 	{
-		iValue += GET_PLAYER(kTradeConnection.m_eOriginOwner).GetPlayerTraits()->GetYieldChangeIncomingTradeRoute(eYield) * 100;
+		iValueTimes100 += GET_PLAYER(kTradeConnection.m_eOriginOwner).GetPlayerTraits()->GetYieldChangeIncomingTradeRoute(eYield) * 100;
 	}
 
-	return iValue;
+	return iValueTimes100;
 }
 
 //	--------------------------------------------------------------------------------
@@ -6182,16 +6182,16 @@ void CvTradeAI::GetPrioritizedTradeRoutes(TradeConnectionList& aTradeConnectionL
 	// If no priority target, simply target below average cities
 	if (!bFoundPriorityTarget)
 	{
-		int iAvgProd = 0;
+		int iAvgProdTimes100 = 0;
 		for (CvCity* pCity = m_pPlayer->firstCity(&iCityLoop); pCity != NULL; pCity = m_pPlayer->nextCity(&iCityLoop))
 		{
-			iAvgProd += pCity->getBaseYieldRateTimes100(YIELD_PRODUCTION);
+			iAvgProdTimes100 += pCity->getBaseYieldRateTimes100(YIELD_PRODUCTION);
 		}
-		iAvgProd /= m_pPlayer->getNumCities();
+		iAvgProdTimes100 /= m_pPlayer->getNumCities();
 
 		for (CvCity* pCity = m_pPlayer->firstCity(&iCityLoop); pCity != NULL; pCity = m_pPlayer->nextCity(&iCityLoop))
 		{
-			if (pCity->getBaseYieldRateTimes100(YIELD_PRODUCTION) < iAvgProd)
+			if (pCity->getBaseYieldRateTimes100(YIELD_PRODUCTION) < iAvgProdTimes100)
 				siProductionTargetCities.insert(pCity->GetID());
 		}
 	}
@@ -6213,17 +6213,17 @@ void CvTradeAI::GetPrioritizedTradeRoutes(TradeConnectionList& aTradeConnectionL
 	if (!m_pPlayer->IsEmpireUnhappy() || m_pPlayer->GetUnhappinessFromFamine() > 0)
 	{
 		// - Find avg city food yield
-		int iAvgFood = 0;
+		int iAvgFoodTimes100 = 0;
 		int iCityLoop = 0;
 		for (CvCity* pCity = m_pPlayer->firstCity(&iCityLoop); pCity != NULL; pCity = m_pPlayer->nextCity(&iCityLoop))
 		{
-			iAvgFood += pCity->getBaseYieldRateTimes100(YIELD_FOOD);
+			iAvgFoodTimes100 += pCity->getBaseYieldRateTimes100(YIELD_FOOD);
 		}
-		iAvgFood /= m_pPlayer->getNumCities();
+		iAvgFoodTimes100 /= m_pPlayer->getNumCities();
 
 		for (CvCity* pCity = m_pPlayer->firstCity(&iCityLoop); pCity != NULL; pCity = m_pPlayer->nextCity(&iCityLoop))
 		{
-			if (pCity->getBaseYieldRateTimes100(YIELD_FOOD) < iAvgFood || pCity->GetUnhappinessFromFamine() > 0)
+			if (pCity->getBaseYieldRateTimes100(YIELD_FOOD) < iAvgFoodTimes100 || pCity->GetUnhappinessFromFamine() > 0)
 			{
 				siFoodTargetCities.insert(pCity->GetID());
 			}
@@ -6781,14 +6781,14 @@ CvTradeAI::TRSortElement CvTradeAI::ScoreInternationalTR(const TradeConnection& 
 		iOtherGoldAmountTimes100 /= 10;
 	}
 
-	int iGoldDelta = iGoldAmountTimes100 - iOtherGoldAmountTimes100;
+	int iGoldDeltaTimes100 = iGoldAmountTimes100 - iOtherGoldAmountTimes100;
 
 	// getting out of a logjam at the beginning of the game on an archipelago map
 	// if the player has made a trade unit but all the trade routes yields will be negative to the player
 	// still try to trade with some of the minor civs
-	if (iGoldDelta <= 0 && GET_PLAYER(kTradeConnection.m_eDestOwner).isMinorCiv())
+	if (iGoldDeltaTimes100 <= 0 && GET_PLAYER(kTradeConnection.m_eDestOwner).isMinorCiv())
 	{
-		iGoldDelta = 1;
+		iGoldDeltaTimes100 = 1;
 	}
 
 	// tech
@@ -7009,13 +7009,13 @@ CvTradeAI::TRSortElement CvTradeAI::ScoreInternationalTR(const TradeConnection& 
 	int iFlavorScience = m_pPlayer->GetGrandStrategyAI()->GetPersonalityAndGrandStrategy((FlavorTypes)GC.getInfoTypeForString("FLAVOR_SCIENCE"));
 	int iFlavorReligion = m_pPlayer->GetGrandStrategyAI()->GetPersonalityAndGrandStrategy((FlavorTypes)GC.getInfoTypeForString("FLAVOR_RELIGION"));
 	int iFlavorCulture = m_pPlayer->GetGrandStrategyAI()->GetPersonalityAndGrandStrategy((FlavorTypes)GC.getInfoTypeForString("FLAVOR_CULTURE"));
-	int iGoldScore = iGoldDelta / max(1, (10-iFlavorGold));
+	int iGoldScoreTimes100 = iGoldDeltaTimes100 / max(1, (10-iFlavorGold));
 	int iScienceScore = (iTechDelta *  iFlavorScience);
 	int iCultureScore = (iCultureDelta * iFlavorCulture);
 	int iReligionScore = (iReligionDelta * (iFlavorReligion / 2));
 
 	//add it all up
-	long long iScore = iGoldScore + iScienceScore + iCultureScore + iReligionScore;
+	long long iScore = iGoldScoreTimes100 + iScienceScore + iCultureScore + iReligionScore;
 
 	const STradePathInfo* pPathInfo = GC.getGame().GetGameTrade()->GetCachedTradePathInfo(pFromCity, pToCity, kTradeConnection.m_eDomain);
 	ASSERT(pPathInfo, "Trade route path valid, but no path found in cache");
@@ -7248,7 +7248,7 @@ CvTradeAI::TRSortElement CvTradeAI::ScoreInternationalTR(const TradeConnection& 
 
 	ret.m_iScore = (int)min(iScore, (long long)INT_MAX);
 	ret.m_iCultureScore = iCultureScore;
-	ret.m_iGoldScore = iGoldScore;
+	ret.m_iGoldScore = iGoldScoreTimes100;
 	ret.m_iScienceScore = iScienceScore;
 	ret.m_iReligionScore = iReligionScore;
 	return ret;
@@ -7398,13 +7398,13 @@ CvTradeAI::TRSortElement CvTradeAI::ScoreGoldInternalTR(const TradeConnection& k
 	int iFlavorScience = m_pPlayer->GetGrandStrategyAI()->GetPersonalityAndGrandStrategy((FlavorTypes)GC.getInfoTypeForString("FLAVOR_SCIENCE"));
 	int iFlavorReligion = m_pPlayer->GetGrandStrategyAI()->GetPersonalityAndGrandStrategy((FlavorTypes)GC.getInfoTypeForString("FLAVOR_RELIGION"));
 	int iFlavorCulture = m_pPlayer->GetGrandStrategyAI()->GetPersonalityAndGrandStrategy((FlavorTypes)GC.getInfoTypeForString("FLAVOR_CULTURE"));
-	int iGoldScore = iGoldAmountTimes100 / max(1, (10 - iFlavorGold));
+	int iGoldScoreTimes100 = iGoldAmountTimes100 / max(1, (10 - iFlavorGold));
 	int iScienceScore = (iAdjustedScienceAmount *  iFlavorScience);
 	int iCultureScore = (iAdjustedCultureAmount * iFlavorCulture);
 	int iReligionScore = (iReligionDelta *  (iFlavorReligion / 2));
 
 	//add it all up
-	int iScore = iGoldScore + iScienceScore + iCultureScore + iReligionScore;
+	int iScore = iGoldScoreTimes100 + iScienceScore + iCultureScore + iReligionScore;
 
 	const STradePathInfo* pPathInfo = GC.getGame().GetGameTrade()->GetCachedTradePathInfo(pFromCity, pToCity, kTradeConnection.m_eDomain);
 	ASSERT(pPathInfo, "Trade route path valid, but no path found in cache");
@@ -7439,7 +7439,7 @@ CvTradeAI::TRSortElement CvTradeAI::ScoreGoldInternalTR(const TradeConnection& k
 	//finally
 	ret.m_iScore = iScore;
 	ret.m_iCultureScore = iCultureScore;
-	ret.m_iGoldScore = iGoldScore;
+	ret.m_iGoldScore = iGoldScoreTimes100;
 	ret.m_iScienceScore = iScienceScore;
 	ret.m_iReligionScore = iReligionScore;
 	return ret;

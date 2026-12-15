@@ -10404,7 +10404,7 @@ int CvMinorCivAI::GetFriendshipChangePerTurnTimes100(PlayerTypes ePlayer)
 
 	CvPlayer& kPlayer = GET_PLAYER(ePlayer);
 	int iCurrentInfluenceTimes100 = GetBaseFriendshipWithMajorTimes100(ePlayer);
-	int iRestingPoint = GetFriendshipAnchorWithMajor(ePlayer) * 100;
+	int iRestingPointTimes100 = GetFriendshipAnchorWithMajor(ePlayer) * 100;
 	int iUnitGiftInfluence = kPlayer.GetPlayerTraits()->GetMinorInfluencePerGiftedUnit();
 	int iShift = 0;
 
@@ -10452,13 +10452,13 @@ int CvMinorCivAI::GetFriendshipChangePerTurnTimes100(PlayerTypes ePlayer)
 	}
 
 	// Nothing to change!
-	if (iCurrentInfluenceTimes100 == iRestingPoint)
+	if (iCurrentInfluenceTimes100 == iRestingPointTimes100)
 		return iShift;
 
 	int iChangeThisTurnTimes100 = 0;
 
 	// Below resting point? Influence goes up!
-	if (iCurrentInfluenceTimes100 < iRestingPoint)
+	if (iCurrentInfluenceTimes100 < iRestingPointTimes100)
 	{
 		iChangeThisTurnTimes100 += /*100*/ GD_INT_GET(MINOR_FRIENDSHIP_NEGATIVE_INCREASE_PER_TURN);
 		int iReligionBonus = IsSameReligionAsMajor(ePlayer) ? /*50*/ GD_INT_GET(MINOR_FRIENDSHIP_RATE_MOD_SHARED_RELIGION) : 0;
@@ -10472,7 +10472,7 @@ int CvMinorCivAI::GetFriendshipChangePerTurnTimes100(PlayerTypes ePlayer)
 			iChangeThisTurnTimes100 = 0;
 	}
 	// Above resting point? Influence goes down!
-	else if (iCurrentInfluenceTimes100 > iRestingPoint)
+	else if (iCurrentInfluenceTimes100 > iRestingPointTimes100)
 	{
 		if (GET_TEAM(kPlayer.getTeam()).IsMinorCivAggressor())
 			iChangeThisTurnTimes100 += /*-200*/ GD_INT_GET(MINOR_FRIENDSHIP_DROP_PER_TURN_AGGRESSOR);
@@ -10483,20 +10483,20 @@ int CvMinorCivAI::GetFriendshipChangePerTurnTimes100(PlayerTypes ePlayer)
 
 		if (MOD_BALANCE_VP)
 		{
-			if (iCurrentInfluenceTimes100 - iRestingPoint >= 10000)
+			if (iCurrentInfluenceTimes100 - iRestingPointTimes100 >= 10000)
 			{
 				//Influence decay increases the higher your influence over your resting point. 100 over resting point equals -1, 200 equals -2.82, 300 equals -5.2, 400 equals -8, 500 equals -11.18, and so on.
-				double dInfluenceAboveRestingPoint = ((double)iCurrentInfluenceTimes100 - (double)iRestingPoint) / 10000;
+				double dInfluenceAboveRestingPoint = ((double)iCurrentInfluenceTimes100 - (double)iRestingPointTimes100) / 10000;
 				double dExponent = /*1.5*/ (double)GD_FLOAT_GET(MINOR_INFLUENCE_SCALING_DECAY_EXPONENT);
 				double dExtraDecay = pow(dInfluenceAboveRestingPoint, dExponent) * -100;
 				iChangeThisTurnTimes100 += (int)dExtraDecay;
 			}
-			else if (iCurrentInfluenceTimes100 - iRestingPoint > 5000)
+			else if (iCurrentInfluenceTimes100 - iRestingPointTimes100 > 5000)
 			{
 				// If above 50 over resting point, then extra decay = -0.02 per point of Influence above 50, until 100 is reached
-				int iAmountOver50Times100 = iCurrentInfluenceTimes100 - iRestingPoint - 5000;
-				int iExtraDecay = iAmountOver50Times100 / -50;
-				iChangeThisTurnTimes100 += iExtraDecay;
+				int iAmountOver50Times100 = iCurrentInfluenceTimes100 - iRestingPointTimes100 - 5000;
+				int iExtraDecayTimes100 = iAmountOver50Times100 / -50;
+				iChangeThisTurnTimes100 += iExtraDecayTimes100;
 			}
 		}
 
@@ -10542,28 +10542,28 @@ int CvMinorCivAI::GetFriendshipChangePerTurnTimes100(PlayerTypes ePlayer)
 	iChangeThisTurnTimes100 /= GC.getGame().getGameSpeedInfo().getTrainPercent();
 
 	// Decay can't bring a player below their resting point, and recovery (except through special bonuses) can't bring a player above their resting point
-	int iRtnValue = iChangeThisTurnTimes100;
-	int iDelta = iRestingPoint - iCurrentInfluenceTimes100;
+	int iRtnValueTimes100 = iChangeThisTurnTimes100;
+	int iDeltaTimes100 = iRestingPointTimes100 - iCurrentInfluenceTimes100;
 
-	if (iCurrentInfluenceTimes100 > iRestingPoint && iChangeThisTurnTimes100 < 0)
+	if (iCurrentInfluenceTimes100 > iRestingPointTimes100 && iChangeThisTurnTimes100 < 0)
 	{
-		iRtnValue = max(iChangeThisTurnTimes100, iDelta);
+		iRtnValueTimes100 = max(iChangeThisTurnTimes100, iDeltaTimes100);
 	}
-	else if (iCurrentInfluenceTimes100 < iRestingPoint && iChangeThisTurnTimes100 > 0)
+	else if (iCurrentInfluenceTimes100 < iRestingPointTimes100 && iChangeThisTurnTimes100 > 0)
 	{
 		if (iShift > 0)
 		{
 			int iChangeThisTurnWithoutShift = iChangeThisTurnTimes100 - iShift;
 			if (iChangeThisTurnWithoutShift > 0)
 			{
-				iRtnValue = min(iChangeThisTurnWithoutShift, iDelta) + iShift;
+				iRtnValueTimes100 = min(iChangeThisTurnWithoutShift, iDeltaTimes100) + iShift;
 			}
 		}
 		else
-			iRtnValue = min(iChangeThisTurnTimes100, iDelta);
+			iRtnValueTimes100 = min(iChangeThisTurnTimes100, iDeltaTimes100);
 	}
 
-	return iRtnValue;
+	return iRtnValueTimes100;
 }
 
 // What is the level of Friendship between this Minor and the requested Major Civ?
@@ -12755,10 +12755,10 @@ int CvMinorCivAI::GetScienceFriendshipBonus()
 
 int CvMinorCivAI::GetScienceFriendshipBonusTimes100()
 {
-	int iResult = GET_PLAYER(m_pPlayer->GetID()).GetScienceTimes100() * /*25*/ GD_INT_GET(MINOR_CIV_SCIENCE_BONUS_MULTIPLIER);
-	iResult /= 100;
+	int iResultTimes100 = GET_PLAYER(m_pPlayer->GetID()).GetScienceTimes100() * /*25*/ GD_INT_GET(MINOR_CIV_SCIENCE_BONUS_MULTIPLIER);
+	iResultTimes100 /= 100;
 
-	return iResult;
+	return iResultTimes100;
 }
 
 /// How much are we getting RIGHT NOW (usually 0)
@@ -13025,32 +13025,32 @@ int CvMinorCivAI::GetCurrentYieldBonusTimes100(PlayerTypes ePlayer, YieldTypes e
 	if(ePlayer >= MAX_MAJOR_CIVS)
 		return 0;
 
-	int iAmount = 0;
+	int iAmountTimes100 = 0;
 	if (IsFriends(ePlayer))
-		iAmount += GetYieldFriendFlatBonusTimes100(ePlayer, eYield, NO_ERA);
+		iAmountTimes100 += GetYieldFriendFlatBonusTimes100(ePlayer, eYield, NO_ERA);
 	if (IsAllies(ePlayer))
-		iAmount += GetYieldAllyFlatBonusTimes100(ePlayer, eYield, NO_ERA);
+		iAmountTimes100 += GetYieldAllyFlatBonusTimes100(ePlayer, eYield, NO_ERA);
 
 
-	if (iAmount == 0)
-		return iAmount;
+	if (iAmountTimes100 == 0)
+		return iAmountTimes100;
 	
 	int iModifier = GET_PLAYER(ePlayer).GetPlayerTraits()->GetCityStateBonusModifier();
 	iModifier += GET_PLAYER(ePlayer).GetCSYieldBonusModifier();
 	iModifier += IsSameReligionAsMajor(ePlayer) ? GET_PLAYER(ePlayer).GetReligions()->GetCityStateYieldModifier(ePlayer) : 0;
 	if (iModifier > 0)
 	{
-		iAmount *= 100 + iModifier;
-		iAmount /= 100;
+		iAmountTimes100 *= 100 + iModifier;
+		iAmountTimes100 /= 100;
 	}
 
 	if (MOD_BALANCE_CITY_STATE_SCALE)
 	{
-		iAmount *= 100 + max(0, GetPlayer()->getNumCities() - 1) * /*0*/ GD_INT_GET(CITY_STATE_SCALE_PER_CITY_MOD);
-		iAmount /= 100;
+		iAmountTimes100 *= 100 + max(0, GetPlayer()->getNumCities() - 1) * /*0*/ GD_INT_GET(CITY_STATE_SCALE_PER_CITY_MOD);
+		iAmountTimes100 /= 100;
 	}
 
-	return iAmount;
+	return iAmountTimes100;
 }
 
 // one function to rule them all, city version
@@ -13104,15 +13104,15 @@ int CvMinorCivAI::GetCityYieldAllyFlatBonusTimes100(PlayerTypes ePlayer, YieldTy
 /// How much are we getting RIGHT NOW (usually 0)
 int CvMinorCivAI::GetCurrentCityYieldBonusTimes100(PlayerTypes ePlayer, YieldTypes eYield, bool bCapitalOnly)
 {
-	int iAmount = 0;
+	int iAmountTimes100 = 0;
 	
 	if (IsFriends(ePlayer))
-		iAmount += GetCityYieldFriendFlatBonusTimes100(ePlayer, eYield, NO_ERA, bCapitalOnly);
+		iAmountTimes100 += GetCityYieldFriendFlatBonusTimes100(ePlayer, eYield, NO_ERA, bCapitalOnly);
 
 	if (IsAllies(ePlayer))
-		iAmount += GetCityYieldAllyFlatBonusTimes100(ePlayer, eYield, NO_ERA, bCapitalOnly);
+		iAmountTimes100 += GetCityYieldAllyFlatBonusTimes100(ePlayer, eYield, NO_ERA, bCapitalOnly);
 	
-	if (iAmount == 0)
+	if (iAmountTimes100 == 0)
 		return 0;
 
 	int iModifier = GET_PLAYER(ePlayer).GetPlayerTraits()->GetCityStateBonusModifier();
@@ -13120,17 +13120,17 @@ int CvMinorCivAI::GetCurrentCityYieldBonusTimes100(PlayerTypes ePlayer, YieldTyp
 	iModifier += IsSameReligionAsMajor(ePlayer) ? GET_PLAYER(ePlayer).GetReligions()->GetCityStateYieldModifier(ePlayer) : 0;
 	if (iModifier > 0)
 	{
-		iAmount *= 100 + iModifier;
-		iAmount /= 100;
+		iAmountTimes100 *= 100 + iModifier;
+		iAmountTimes100 /= 100;
 	}
 
 	if (MOD_BALANCE_CITY_STATE_SCALE)
 	{
-		iAmount *= 100 + max(0, GetPlayer()->getNumCities() - 1) * GD_INT_GET(CITY_STATE_SCALE_PER_CITY_MOD);
-		iAmount /= 100;
+		iAmountTimes100 *= 100 + max(0, GetPlayer()->getNumCities() - 1) * GD_INT_GET(CITY_STATE_SCALE_PER_CITY_MOD);
+		iAmountTimes100 /= 100;
 	}
 
-	return iAmount;
+	return iAmountTimes100;
 }
 
 // Figures out how long before we spawn a free unit for ePlayer
@@ -15339,18 +15339,18 @@ void CvMinorCivAI::DoElection()
 				bool bFriends = IsFriends(ePlayer);
 				bool bMet = GET_TEAM(GET_PLAYER(ePlayer).getTeam()).isHasMet(m_pPlayer->getTeam());
 
-				int iDiminishAmount = 0;
+				int iDiminishAmountTimes100 = 0;
 				if (GetEffectiveFriendshipWithMajorTimes100(ePlayer) > 0)
 				{
-					iDiminishAmount = /*500*/ GD_INT_GET(ESPIONAGE_INFLUENCE_LOST_FOR_RIGGED_ELECTION) * 100;
-					iDiminishAmount *= 100 + iInfluenceModifier;
-					iDiminishAmount /= 100;
+					iDiminishAmountTimes100 = /*500*/ GD_INT_GET(ESPIONAGE_INFLUENCE_LOST_FOR_RIGGED_ELECTION) * 100;
+					iDiminishAmountTimes100 *= 100 + iInfluenceModifier;
+					iDiminishAmountTimes100 /= 100;
 					if (MOD_BALANCE_VP)
 					{
-						iDiminishAmount *= GC.getGame().getCurrentEra();
+						iDiminishAmountTimes100 *= GC.getGame().getCurrentEra();
 					}
-					iDiminishAmount = min(iDiminishAmount, GetEffectiveFriendshipWithMajorTimes100(ePlayer));
-					ChangeFriendshipWithMajorTimes100(ePlayer, -iDiminishAmount, false);
+					iDiminishAmountTimes100 = min(iDiminishAmountTimes100, GetEffectiveFriendshipWithMajorTimes100(ePlayer));
+					ChangeFriendshipWithMajorTimes100(ePlayer, -iDiminishAmountTimes100, false);
 				}
 
 				// if they have a spy in the city
@@ -15366,14 +15366,14 @@ void CvMinorCivAI::DoElection()
 						strNotification << apSpy[ui]->GetSpyName();
 						strNotification << pCapital->getNameKey();
 						strNotification << GET_PLAYER(eElectionWinner).getCivilizationShortDescriptionKey();
-						strNotification << (iDiminishAmount / 100);
+						strNotification << (iDiminishAmountTimes100 / 100);
 						pNotifications->Add(NOTIFICATION_SPY_RIG_ELECTION_FAILURE, strNotification.toUTF8(), strSummary.toUTF8(), pCapital->getX(), pCapital->getY(), -1);
 					}
 					GET_PLAYER(ePlayer).GetDiplomacyAI()->ChangeNumTimesTheyLoweredOurInfluence(eElectionWinner, 1);
 					if (GC.getLogging() && GC.getAILogging())
 					{
 						CvString strMsg;
-						strMsg.Format("Spy #%d failed to rig election in %s. Influence lost: %d", ui, pCapital->getName().c_str(), iDiminishAmount / 100);
+						strMsg.Format("Spy #%d failed to rig election in %s. Influence lost: %d", ui, pCapital->getName().c_str(), iDiminishAmountTimes100 / 100);
 						GET_PLAYER(ePlayer).GetEspionage()->LogEspionageMsg(strMsg);
 					}
 				}
@@ -15387,7 +15387,7 @@ void CvMinorCivAI::DoElection()
 						strSummary << pCapital->getNameKey();
 						Localization::String strNotification = Localization::Lookup("TXT_KEY_NOTIFICATION_SPY_RIG_ELECTION_ALERT");
 						strNotification << pCapital->getNameKey();
-						strNotification << (iDiminishAmount / 100);
+						strNotification << (iDiminishAmountTimes100 / 100);
 						pNotifications->Add(NOTIFICATION_SPY_RIG_ELECTION_ALERT, strNotification.toUTF8(), strSummary.toUTF8(), pCapital->getX(), pCapital->getY(), -1);
 					}
 				}
@@ -15406,7 +15406,7 @@ void CvMinorCivAI::DoElection()
 						}
 					}
 					ASSERT(iSpyID != -1, "Couldn't find a spy in any of the cities of the Minor Civ");
-					GAMEEVENTINVOKE_HOOK(GAMEEVENT_ElectionResultFailure, (int)ePlayer, iSpyID, iDiminishAmount, pCapital->getX(), pCapital->getY());
+					GAMEEVENTINVOKE_HOOK(GAMEEVENT_ElectionResultFailure, (int)ePlayer, iSpyID, iDiminishAmountTimes100, pCapital->getX(), pCapital->getY());
 				}
 			}
 		}

@@ -1036,7 +1036,7 @@ int CvCitySpecializationAI::AdjustValueBasedOnBuildings(CvCity* pCity, YieldType
 	long long iRtnValue = (long long)iInitialValue * (100 + pCity->getYieldRateModifier(eYield)) / 100;
 
 	// ... and yield per pop
-	int iYieldPerPop = pCity->GetYieldPerPopTimes100(eYield);
+	int iYieldPerPop = pCity->GetYieldPerPopTimes100(eYield) / 100;
 	if(iYieldPerPop > 0)
 	{
 		iRtnValue = iRtnValue * (100 + iYieldPerPop) / 100;
@@ -1056,7 +1056,7 @@ int CvCitySpecializationAI::AdjustValueBasedOnBuildings(CvCity* pCity, YieldType
 		// +20% per point of yield change
 		iRtnValue = iRtnValue * (100 + (iYieldChanges * 20)) / 100;
 	}
-	iYieldChanges = pCity->GetYieldPerPopInEmpireTimes100(eYield);
+	iYieldChanges = pCity->GetYieldPerPopInEmpireTimes100(eYield) / 100;
 	if (iYieldChanges > 0)
 	{
 		iRtnValue = iRtnValue * (100 + iYieldChanges * 5) / 100;

@@ -3935,21 +3935,21 @@ int CvPlayerCulture::GetTurnsToInfluential(PlayerTypes ePlayer)
 	}
 	else if (GetInfluenceTrend(ePlayer) == INFLUENCE_TREND_RISING)
 	{
-		long long lInfluence = GetInfluenceOnTimes100(ePlayer);
+		long long lInfluenceTimes100 = GetInfluenceOnTimes100(ePlayer);
 		int iInflPerTurnTimes100 = GetTourismPerTurnIncludingInstantTimes100(ePlayer);
 		if (iInflPerTurnTimes100 == 0)
 			return 999;
 
-		long long lCulture = kOtherPlayer.GetJONSCultureEverGeneratedTimes100();
+		long long lCultureTimes100 = kOtherPlayer.GetJONSCultureEverGeneratedTimes100();
 		int iCultPerTurnTimes100 = GetOtherPlayerCulturePerTurnIncludingInstantTimes100(ePlayer);
 
-		long long lNumerator = (/*100 in CP, 120 in VP*/ GD_INT_GET(CULTURE_LEVEL_INFLUENTIAL) * lCulture / 100) - lInfluence;
+		long long lNumeratorTimes100 = (/*100 in CP, 120 in VP*/ GD_INT_GET(CULTURE_LEVEL_INFLUENTIAL) * lCultureTimes100 / 100) - lInfluenceTimes100;
 		int iDivisorTimes100 = iInflPerTurnTimes100 - (/*100 in CP, 120 in VP*/ GD_INT_GET(CULTURE_LEVEL_INFLUENTIAL) * iCultPerTurnTimes100 / 100);
 
-		iRtnValue = (int)(lNumerator / max(1, iDivisorTimes100));
+		iRtnValue = (int)(lNumeratorTimes100 / max(1, iDivisorTimes100));
 
 		// Round up
-		if (lNumerator % max(1, iDivisorTimes100) != 0)
+		if (lNumeratorTimes100 % max(1, iDivisorTimes100) != 0)
 		{
 			iRtnValue++;
 		}

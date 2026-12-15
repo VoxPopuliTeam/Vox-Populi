@@ -13534,7 +13534,7 @@ bool CvDiplomacyAI::IsWarWouldBankruptUs(PlayerTypes ePlayer, int iMinimumIncome
 
 	int iTreasuryGold = GetPlayer()->GetTreasury()->GetGold();
 	int iIncome = GetPlayer()->getAvgGoldRate();
-	int iGoldPerTurnLostFromWar = CalculateGoldPerTurnLostFromWar(ePlayer);
+	int iGoldPerTurnLostFromWar = CalculateGoldPerTurnLostFromWar(ePlayer)/100;
 
 	// Would we actually gain gold from this war declaration?
 	if (iGoldPerTurnLostFromWar <= 0)
@@ -13548,7 +13548,6 @@ bool CvDiplomacyAI::IsWarWouldBankruptUs(PlayerTypes ePlayer, int iMinimumIncome
 	if (iMinimumIncome > 0)
 	{
 		int iAdjustedGPT = iIncome - iGoldPerTurnLostFromWar;
-
 		if (iAdjustedGPT < iMinimumIncome)
 		{
 			return true;
@@ -13565,6 +13564,7 @@ int CvDiplomacyAI::CalculateGoldPerTurnLostFromWar(PlayerTypes ePlayer)
 	if (IsAtWar(ePlayer))
 		return 0;
 
+	// used to aggregate Times100 values but end result is plain
 	int iGPT = 0;
 	PlayerTypes eMyPlayer = GetID();
 
@@ -13573,7 +13573,7 @@ int CvDiplomacyAI::CalculateGoldPerTurnLostFromWar(PlayerTypes ePlayer)
 	{
 		iGPT += (GetPlayer()->GetTrade()->GetTradeGPTLostFromWarTimes100(ePlayer));
 		iGPT += GET_PLAYER(ePlayer).GetMinorCivAI()->GetCurrentYieldBonusTimes100(eMyPlayer, YIELD_GOLD);
-		return iGPT;
+		return iGPT/100;
 	}
 
 	iGPT += GetPlayer()->GetTrade()->GetTradeGPTLostFromWarTimes100(ePlayer);
@@ -15391,11 +15391,11 @@ void CvDiplomacyAI::SelectBestApproachTowardsMajorCiv(PlayerTypes ePlayer, bool 
 	for (int iApproachLoop = 0; iApproachLoop < NUM_CIV_APPROACHES; iApproachLoop++)
 	{
 		CivApproachTypes eLoopApproach = (CivApproachTypes) iApproachLoop;
-		int iBias = GetMajorCivApproachBias(eLoopApproach) * 100;
-		vApproachBias.push_back(iBias);
+		int iBiasTimes100 = GetMajorCivApproachBias(eLoopApproach) * 100;
+		vApproachBias.push_back(iBiasTimes100);
 
 		// Add 1x bias for each approach to reflect personality weight
-		vApproachScores[iApproachLoop] += iBias;
+		vApproachScores[iApproachLoop] += iBiasTimes100;
 	}
 
 	// Only apply some DECEPTIVE bonuses if that's a valid approach for this AI to shift into WAR from (see DoUpdateWarTargets())
@@ -18367,15 +18367,15 @@ void CvDiplomacyAI::SelectBestApproachTowardsMajorCiv(PlayerTypes ePlayer, bool 
 	////////////////////////////////////
 
 	bool bBankrupt = GetPlayer()->GetTreasury()->GetGold() <= 0 && GetPlayer()->getAvgGoldRate() <= 0;
-	int iLostGoldPerTurn = CalculateGoldPerTurnLostFromWar(ePlayer) * 100;
+	int iLostGoldPerTurnTimes100 = CalculateGoldPerTurnLostFromWar(ePlayer) * 100;
 
 	// We're bankrupt!
 	if (bBankrupt)
 	{
-		if (iLostGoldPerTurn < 0) // We're bankrupt, and we'd gain GPT by going to war with them? Well, there's one way to end that.
+		if (iLostGoldPerTurnTimes100 < 0) // We're bankrupt, and we'd gain GPT by going to war with them? Well, there's one way to end that.
 		{
-			vApproachScores[CIV_APPROACH_WAR] += max(vApproachBias[CIV_APPROACH_WAR] - iLostGoldPerTurn, vApproachBias[CIV_APPROACH_WAR] * -iLostGoldPerTurn / 5);
-			vApproachScores[CIV_APPROACH_HOSTILE] += max(vApproachBias[CIV_APPROACH_HOSTILE] - iLostGoldPerTurn, vApproachBias[CIV_APPROACH_HOSTILE] * -iLostGoldPerTurn / 5);
+			vApproachScores[CIV_APPROACH_WAR] += max(vApproachBias[CIV_APPROACH_WAR] - iLostGoldPerTurnTimes100, vApproachBias[CIV_APPROACH_WAR] * -iLostGoldPerTurnTimes100 / 5);
+			vApproachScores[CIV_APPROACH_HOSTILE] += max(vApproachBias[CIV_APPROACH_HOSTILE] - iLostGoldPerTurnTimes100, vApproachBias[CIV_APPROACH_HOSTILE] * -iLostGoldPerTurnTimes100 / 5);
 		}
 		else // Let's not go to war!
 		{
@@ -18550,23 +18550,23 @@ void CvDiplomacyAI::SelectBestApproachTowardsMajorCiv(PlayerTypes ePlayer, bool 
 			int iStrengthFactor = (int)GetMilitaryStrengthComparedToUs(eLoopPlayer) - 3; // Ranges from -1 (poor) to 3 (immense)
 			int iCitiesCapturedFactor = GetNumCitiesCapturedBy(eLoopPlayer) - GET_PLAYER(eLoopPlayer).GetDiplomacyAI()->GetNumCitiesCapturedBy(eMyPlayer);
 
-			int iDeterrence = (iProximityFactor + iStrengthFactor + iCitiesCapturedFactor) * 100;
-			if (iDeterrence > 0)
+			int iDeterrenceTimes100 = (iProximityFactor + iStrengthFactor + iCitiesCapturedFactor) * 100;
+			if (iDeterrenceTimes100 > 0)
 			{
 				if (!bNeighbors)
 				{
-					iDeterrence /= 2;
+					iDeterrenceTimes100 /= 2;
 				}
 				// If we're already at war but not with the other nearby player, halve the effect of deterrence.
 				if (IsAtWar(ePlayer) && !IsAtWar(eLoopPlayer))
 				{
-					iDeterrence /= 2;
+					iDeterrenceTimes100 /= 2;
 				}
 
-				vApproachScores[CIV_APPROACH_WAR] -= vApproachBias[CIV_APPROACH_WAR] * iDeterrence / 100;
-				vApproachScores[CIV_APPROACH_HOSTILE] -= vApproachBias[CIV_APPROACH_HOSTILE] * iDeterrence / 100;
-				vApproachScores[CIV_APPROACH_AFRAID] += vApproachBias[CIV_APPROACH_AFRAID] * iDeterrence / 100;
-				vApproachScores[CIV_APPROACH_GUARDED] += vApproachBias[CIV_APPROACH_GUARDED] * iDeterrence / 100;
+				vApproachScores[CIV_APPROACH_WAR] -= vApproachBias[CIV_APPROACH_WAR] * iDeterrenceTimes100 / 100;
+				vApproachScores[CIV_APPROACH_HOSTILE] -= vApproachBias[CIV_APPROACH_HOSTILE] * iDeterrenceTimes100 / 100;
+				vApproachScores[CIV_APPROACH_AFRAID] += vApproachBias[CIV_APPROACH_AFRAID] * iDeterrenceTimes100 / 100;
+				vApproachScores[CIV_APPROACH_GUARDED] += vApproachBias[CIV_APPROACH_GUARDED] * iDeterrenceTimes100 / 100;
 			}
 		}
 	}
@@ -24059,11 +24059,11 @@ void CvDiplomacyAI::SelectBestApproachTowardsMinorCiv(PlayerTypes ePlayer)
 	{
 		CivApproachTypes eLoopApproach = (CivApproachTypes) iApproachLoop;
 
-		int iBias = GetMinorCivApproachBias(eLoopApproach, true) * 100; // x100 for greater fidelity
-		vApproachBias.push_back(iBias);
+		int iBiasTimes100 = GetMinorCivApproachBias(eLoopApproach, true) * 100; // x100 for greater fidelity
+		vApproachBias.push_back(iBiasTimes100);
 
 		// Add 1x bias for each approach to reflect personality weight
-		vApproachScores[iApproachLoop] += iBias;
+		vApproachScores[iApproachLoop] += iBiasTimes100;
 	}
 
 	////////////////////////////////////
@@ -24861,9 +24861,9 @@ void CvDiplomacyAI::SelectBestApproachTowardsMinorCiv(PlayerTypes ePlayer)
 
 	if (vApproachScores[CIV_APPROACH_HOSTILE] > 0)
 	{
-		int iBullyScore = GET_PLAYER(ePlayer).GetMinorCivAI()->CalculateBullyScore(eMyPlayer, false) * 100;
-		if (iBullyScore > 0)
-			vApproachScores[CIV_APPROACH_HOSTILE] += MOD_BALANCE_HEAVY_TRIBUTE ? iBullyScore / 5 : iBullyScore / 10;
+		int iBullyScoreTimes100 = GET_PLAYER(ePlayer).GetMinorCivAI()->CalculateBullyScore(eMyPlayer, false) * 100;
+		if (iBullyScoreTimes100 > 0)
+			vApproachScores[CIV_APPROACH_HOSTILE] += MOD_BALANCE_HEAVY_TRIBUTE ? iBullyScoreTimes100 / 5 : iBullyScoreTimes100 / 10;
 		else
 			vApproachScores[CIV_APPROACH_HOSTILE] = 0;
 	}
@@ -26809,7 +26809,7 @@ void CvDiplomacyAI::DetermineVassalTaxRates()
 		return;
 
 	vector<PlayerTypes> vMyTeam = GET_TEAM(GetTeam()).getPlayers();
-	int iMyCurrentGPT = 0;
+	int iMyCurrentGPTTimes100 = 0;
 	int iAverageMeanness = 0;
 	int iAverageDoFWillingness = 0;
 	int iNumTeamMembers = 0;
@@ -26833,7 +26833,7 @@ void CvDiplomacyAI::DetermineVassalTaxRates()
 		if ((GetPlayer()->GetEconomicMight() * 80) > (GET_PLAYER(vMyTeam[i]).GetEconomicMight() * 100))
 			bNotLowestEconomicMight = true;
 
-		iMyCurrentGPT += GET_PLAYER(vMyTeam[i]).getAvgGoldRate() * 100;
+		iMyCurrentGPTTimes100 += GET_PLAYER(vMyTeam[i]).getAvgGoldRate() * 100;
 		iAverageMeanness += GET_PLAYER(vMyTeam[i]).GetDiplomacyAI()->GetMeanness();
 		iAverageDoFWillingness += GET_PLAYER(vMyTeam[i]).GetDiplomacyAI()->GetDoFWillingness();
 		iNumTeamMembers++;
@@ -27007,28 +27007,28 @@ void CvDiplomacyAI::DetermineVassalTaxRates()
 		}
 
 		// Is our vassal's income worse than 60% of our GPT (or are they doing VERY poorly)?
-		if (bTheyAreInDireStraits || (eTeamOpinion >= CIV_OPINION_NEUTRAL && (iVassalCurrentGPT * 100) < (iMyCurrentGPT * 60)))
+		if (bTheyAreInDireStraits || (eTeamOpinion >= CIV_OPINION_NEUTRAL && (iVassalCurrentGPT * 100) < (iMyCurrentGPTTimes100 * 60 / 100)))
 		{
 			iScoreForLower += 100;
 
 			// Doing VERY poorly or worse than 40%?
-			if (bTheyAreInDireStraits || (iVassalCurrentGPT * 100) < (iMyCurrentGPT * 40))
+			if (bTheyAreInDireStraits || (iVassalCurrentGPT * 100) < (iMyCurrentGPTTimes100 * 40 / 100))
 			{
 				iScoreForLower += 200;
 			}
 		}
 		// Does our vassal have at least 60% of our GPT?
-		else if ((iVassalCurrentGPT * 100) >= (iMyCurrentGPT * 60))
+		else if ((iVassalCurrentGPT * 100) >= (iMyCurrentGPTTimes100 * 60 / 100))
 		{
 			iScoreForRaise += 150;
 		}
 		// At least 80%?
-		else if ((iVassalCurrentGPT * 100) >= (iMyCurrentGPT * 80))
+		else if ((iVassalCurrentGPT * 100) >= (iMyCurrentGPTTimes100 * 80 / 100))
 		{
 			iScoreForRaise += 225;
 		}
 		// Is our vassal doing better than us monetarily?
-		else if (iVassalCurrentGPT >= iMyCurrentGPT)
+		else if (iVassalCurrentGPT >= iMyCurrentGPTTimes100)
 		{
 			iScoreForRaise += 300;
 		}
