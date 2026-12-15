@@ -256,7 +256,7 @@ SET Text = 'Melee and Gunpowder Units may enlist defeated enemies, which do not 
 WHERE Tag = 'TXT_KEY_TRAIT_ENHANCED_CULTURE';
 
 UPDATE Language_en_US
-SET Text = 'The Musketeer is faster, significantly more powerful, and ignores Zone of Control, thanks to [COLOR_POSITIVE_TEXT]Lightning Warfare[ENDCOLOR]. This allows them to often take advantage of Flanking so look to prioritize any Promotions that increase Flanking damage and consider pairing them with Skirmisher line units to further amplify their damage. They keep [COLOR_POSITIVE_TEXT]Lightning Warfare[ENDCOLOR] when upgraded so look to build as many of them as possible to take advantage of it for the remainder of the game.'
+SET Text = 'Musketeers are significantly stronger than standard Tercio units, while the [COLOR_POSITIVE_TEXT]Lightning Warfare[ENDCOLOR] Promotion makes them faster and lets them ignore Zone of Control. This mobility lets them set up Flanking attacks with ease, so prioritize Promotions that boost Flanking bonuses and pair them with Skirmisher line units to amplify their output even further. Since they retain [COLOR_POSITIVE_TEXT]Lightning Warfare[ENDCOLOR] upon upgrading, train as many as possible to carry this advantage through the rest of the game.'
 WHERE Tag = 'TXT_KEY_UNIT_FRENCH_MUSKETEER_STRATEGY';
 
 UPDATE Language_en_US
