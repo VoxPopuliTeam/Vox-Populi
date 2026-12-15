@@ -226,7 +226,7 @@ SET Text = 'The Ship of the Line can deal splash damage to clear out masses of e
 WHERE Tag = 'TXT_KEY_UNIT_ENGLISH_SHIPOFTHELINE_STRATEGY';
 
 UPDATE Language_en_US
-SET Text = 'The Longbowman has a greater range than the Crossbowman when it starts its turn with full HP, allowing it to attack enemies three hexes away, often destroying them before they can strike back. Like other ranged units, Longbowmen are vulnerable to melee attack, but have increased [ICON_STRENGTH] Combat Strength against Mounted and Armored Units.'
+SET Text = 'The Longbowman has a greater range than the Crossbowman when it starts its turn with full HP, allowing it to attack enemies three hexes away and often destroy them before they can strike back. While vulnerable to melee attacks like other ranged units, the Longbowman gains increased [ICON_STRENGTH] Combat Strength against Mounted and Armored Units.'
 WHERE Tag = 'TXT_KEY_UNIT_ENGLISH_LONGBOWMAN_STRATEGY';
 
 --------------------
