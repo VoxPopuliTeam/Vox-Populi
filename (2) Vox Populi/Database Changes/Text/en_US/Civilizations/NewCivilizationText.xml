@@ -729,7 +729,7 @@
 			<Text>Tarkhan were nobles and high-ranking commanders within the armies of the Xiongnu and Hunnic empires. The term spread throughout the languages and peoples of the steppes, appearing as a title within Turkic, Mongol and Iranian cultures, even becoming a common boys name. Analogous to modern day commanders, the Tarkhan were the protectors and conquerors of the Hunnic empire, spurring their civilization forward to greatness.</Text>
 		</Row>
 		<Row Tag="TXT_KEY_UNIT_TARKHAN_STRATEGY">
-			<Text></Text>
+			<Text>The Tarkhan heals all of your adjacent Units when Pillaging Improvements, thanks to [COLOR_POSITIVE_TEXT]Bellum Alet[ENDCOLOR]. This ability makes them very effective at raiding and potentially sieging enemy Cities as they can maintain momentum by keeping your army healed up and make it very difficult for defenders to repel your invasion.</Text>
 		</Row>
 
 		<Row Tag="TXT_KEY_BUILDING_ULTICUR">
@@ -742,7 +742,7 @@
 			<Text>The Huns' origins remain shrouded in mystery, but one clue to their Xiongnu heritage is their rule by an Ulticur, or "Six-Horns Council". The Ulticur was a small council of nobles, the most powerful men within the Hunnic Empire besides the emperor himself. Each was seated according to their standing with the emperor, with the emperor's favorite seated to his immediate right.[NEWLINE][NEWLINE]An emperor's legitimacy depended heavily on the tributes he could extract from the surrounding kingdoms and distribute to his nobles. It is surmised that insufficient tributes from the Chinese and other client tribes triggered the decline and disappearance of the Xiongnu in East Asia, only for them reappear as the Huns of Eastern Europe.</Text>
 		</Row>
 		<Row Tag="TXT_KEY_BUILDING_ULTICUR_STRATEGY">
-			<Text></Text>
+			<Text>The Ulticur provides bonus [ICON_HAPPINESS_1] Happiness and [ICON_PRODUCTION] Production towards Military Units in all Cities for every Major Civilization at war with your Empire. This promotes a very aggressive playstyle and synergizes with your Unique Ability to inflict more and receive less War Weariness. You should plan to be at war most of the game and even being in multiple wars at the same time can sometimes we worth it. It also provides bonus Yields to all Stables and Arenas so look to prioritize these in all your Cities.</Text>
 		</Row>
 
 		<!-- Inca -->

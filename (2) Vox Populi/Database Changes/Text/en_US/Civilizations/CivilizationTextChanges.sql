@@ -381,7 +381,7 @@ SET Text = 'Inflict +100% and receive -50% [ICON_HAPPINESS_3] [COLOR_POSITIVE_TE
 WHERE Tag = 'TXT_KEY_TRAIT_RAZE_AND_HORSES';
 
 UPDATE Language_en_US
-SET Text = 'The {TXT_KEY_UNIT_HUN_HORSE_ARCHER} is the Hunnic unique unit, replacing the {TXT_KEY_UNIT_MONGOL_KESHIK}. It is stronger when attacking units that have already been hit multiple times in the same turn.'
+SET Text = 'The Horse Archer has bonus [ICON_STRENGTH] Combat Strength for each subsequent attack on the same target in a turn. This amplifies the same bonus from your Unique Ability so massing Horse Archers and focusing enemy targets down is extremely effective. The limiting factor tends to be how many [ICON_RES_HORSE] Horses that you have so prioritize settling and conquering Cities with them.'
 WHERE Tag = 'TXT_KEY_UNIT_HUN_HORSE_ARCHER_STRATEGY';
 
 --------------------
