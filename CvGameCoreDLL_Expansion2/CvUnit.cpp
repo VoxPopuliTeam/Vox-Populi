@@ -8090,7 +8090,7 @@ int CvUnit::healRate(const CvPlot* pPlot) const
 	int iBaseHealMod = kPlayer.getUnitBaseHealModifier();
 	if(iBaseHealMod != 0)
 	{
-		iBaseHeal = ((100 + iBaseHealMod) / 100) * iBaseHeal;
+		iBaseHeal = ((100 + iBaseHealMod) * iBaseHeal) / 100;
 	}
 	PRECONDITION(iBaseHeal >= 0, "Base healing rate not expected to be negative!");
 
@@ -18068,7 +18068,7 @@ int CvUnit::fortifyModifier() const
 		int iMod = GET_PLAYER(getOwner()).getUnitFortificationModifier();
 		if(iMod != 0)
 		{
-			iValue = ((100 + iMod) / 100) * iValue;
+			iValue = ((100 + iMod) * iValue) / 100;
 		}
 
 		if(iValue < 0)

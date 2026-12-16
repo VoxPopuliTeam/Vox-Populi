@@ -6705,8 +6705,8 @@ int CvLuaPlayer::lGetTradeRoutes(lua_State* L)
 		lua_setfield(L, t, "FromReligion");
 		lua_pushinteger(L, iFromPressure);
 		lua_setfield(L, t, "FromPressure");
-		int iToDelta = (pFromCity->getYieldRateTimes100(YIELD_TOURISM) / 100) * pkPlayer->GetCulture()->GetTourismModifierWith(pToPlayer->GetID(), true, true, false, true, true);
-		int iFromDelta = (pToCity->getYieldRateTimes100(YIELD_TOURISM) / 100) * pToPlayer->GetCulture()->GetTourismModifierWith(pkPlayer->GetID(), true, true, false, true, true);
+		int iToDelta = (pFromCity->getYieldRateTimes100(YIELD_TOURISM) * pkPlayer->GetCulture()->GetTourismModifierWith(pToPlayer->GetID(), true, true, false, true, true)) / 100;
+		int iFromDelta = (pToCity->getYieldRateTimes100(YIELD_TOURISM) * pToPlayer->GetCulture()->GetTourismModifierWith(pkPlayer->GetID(), true, true, false, true, true)) / 100;
 
 		lua_pushinteger(L, iFromDelta);
 		lua_setfield(L, t, "FromTourism");
@@ -6884,8 +6884,8 @@ int CvLuaPlayer::lGetTradeRoutesAvailable(lua_State* L)
 						lua_pushinteger(L, iFromPressure);
 						lua_setfield(L, t, "FromPressure");
 
-						int iToDelta = (pOriginCity->getYieldRateTimes100(YIELD_TOURISM) / 100) * pkPlayer->GetCulture()->GetTourismModifierWith(eOtherPlayer, true, true, false, true, true);
-						int iFromDelta = (pDestCity->getYieldRateTimes100(YIELD_TOURISM) / 100) * GET_PLAYER(eOtherPlayer).GetCulture()->GetTourismModifierWith(pkPlayer->GetID(), true, true, false, true, true);
+						int iToDelta = (pOriginCity->getYieldRateTimes100(YIELD_TOURISM) * pkPlayer->GetCulture()->GetTourismModifierWith(eOtherPlayer, true, true, false, true, true)) / 100;
+						int iFromDelta = (pDestCity->getYieldRateTimes100(YIELD_TOURISM) * GET_PLAYER(eOtherPlayer).GetCulture()->GetTourismModifierWith(pkPlayer->GetID(), true, true, false, true, true)) / 100;
 
 						lua_pushinteger(L, iFromDelta);
 						lua_setfield(L, t, "FromTourism");
@@ -7003,8 +7003,8 @@ int CvLuaPlayer::lGetTradeRoutesToYou(lua_State* L)
 		lua_pushinteger(L, iFromPressure);
 		lua_setfield(L, t, "FromPressure");
 
-		int iToDelta = (pFromCity->getYieldRateTimes100(YIELD_TOURISM) / 100) * pFromPlayer->GetCulture()->GetTourismModifierWith(pToPlayer->GetID(), true, true, false, true, true);
-		int iFromDelta = (pToCity->getYieldRateTimes100(YIELD_TOURISM) / 100) * pToPlayer->GetCulture()->GetTourismModifierWith(pkPlayer->GetID(), true, true, false, true, true);
+		int iToDelta = (pFromCity->getYieldRateTimes100(YIELD_TOURISM) * pFromPlayer->GetCulture()->GetTourismModifierWith(pToPlayer->GetID(), true, true, false, true, true)) / 100;
+		int iFromDelta = (pToCity->getYieldRateTimes100(YIELD_TOURISM) * pToPlayer->GetCulture()->GetTourismModifierWith(pkPlayer->GetID(), true, true, false, true, true)) / 100;
 
 		lua_pushinteger(L, iFromDelta);
 		lua_setfield(L, t, "FromTourism");

@@ -26517,7 +26517,7 @@ void CvPlayer::doInstantYield(InstantYieldType iType, bool bCityFaith, GreatPers
 						iCurrentYieldTimes100 = pLoopCity->getYieldRateTimes100(eYield);
 						if(iCurrentYieldTimes100 != 0)
 						{
-							iValue += (((iCurrentYieldTimes100 * pLoopCity->GetGrowthExtraYield(eYield)) / 10000) * max(1, iPassYield));
+							iValue += ((iCurrentYieldTimes100 * pLoopCity->GetGrowthExtraYield(eYield) * max(1, iPassYield)) / 10000);
 							if(iValue <= 0 && pLoopCity->GetGrowthExtraYield(eYield) > 0)
 							{
 								iValue = 1;
