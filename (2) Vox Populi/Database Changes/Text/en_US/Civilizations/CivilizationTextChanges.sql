@@ -381,7 +381,7 @@ SET Text = 'Inflict +100% and receive -50% [ICON_HAPPINESS_3] [COLOR_POSITIVE_TE
 WHERE Tag = 'TXT_KEY_TRAIT_RAZE_AND_HORSES';
 
 UPDATE Language_en_US
-SET Text = 'The Horse Archer has bonus [ICON_STRENGTH] Combat Strength for each subsequent attack on the same target in a turn. This amplifies the same bonus from your Unique Ability so massing Horse Archers and focusing enemy targets down is extremely effective. The limiting factor tends to be how many [ICON_RES_HORSE] Horses that you have so prioritize settling and conquering Cities with them.'
+SET Text = 'The Horse Archer gains bonus [ICON_STRENGTH] Combat Strength for each prior attack any of your Units has already made against the same target that turn. This amplifies the identical bonus from your Unique Ability, making massed Horse Archers devastating at focusing down targets. It is especially effective against Cities, since their large HP pools let you stack the bonus far higher than against regular Units while also generating yields from your Unique Ability as you deal City damage. Because your [ICON_RES_HORSE] Horse supply is usually the main limiting factor, prioritize settling and conquering Cities with access to them.'
 WHERE Tag = 'TXT_KEY_UNIT_HUN_HORSE_ARCHER_STRATEGY';
 
 --------------------
