@@ -217,7 +217,7 @@ function RefreshCityBanner(cityBanner, iActiveTeam, iActivePlayer)
 			strToolTip = strToolTip .. player:GetWarmongerPreviewString(city:GetOwner(), city, Game.GetActivePlayer());
 			if (city:GetOriginalOwner() ~= city:GetOwner()) then
 				strToolTip = strToolTip .. "[NEWLINE]----------------[NEWLINE]"
-				strToolTip = strToolTip .. player:GetLiberationPreviewString(city:GetOwner(), city, Game.GetActivePlayer());
+				strToolTip = strToolTip .. player:GetLiberationPreviewString(city:GetOriginalOwner(), city, Game.GetActivePlayer());
 			end
 		end
 		
