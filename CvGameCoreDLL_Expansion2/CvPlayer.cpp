@@ -36826,6 +36826,16 @@ int CvPlayer::GetScience() const
 
 int CvPlayer::GetScienceTimes100(bool bExcludeResearchAgreements) const
 {
+	return CalculateScienceTimes100(bExcludeResearchAgreements, false);
+}
+
+int CvPlayer::GetScienceTimes100WithoutDeficit() const
+{
+	return CalculateScienceTimes100(false, true);
+}
+
+int CvPlayer::CalculateScienceTimes100(bool bExcludeResearchAgreements, bool bExcludeBudgetDeficit) const
+{
 	// If we're in anarchy, then no Research is done!
 	if(IsAnarchy())
 		return 0;
@@ -36855,7 +36865,8 @@ int CvPlayer::GetScienceTimes100(bool bExcludeResearchAgreements) const
 	}
 
 	// If we have a negative Treasury + GPT then it gets removed from Science
-	iValue += GetScienceFromBudgetDeficitTimes100();
+	if (!bExcludeBudgetDeficit)
+		iValue += GetScienceFromBudgetDeficitTimes100();
 
 	// We have vassals, we get x% of their science
 	iValue += GetYieldPerTurnFromVassalsTimes100(YIELD_SCIENCE);
