@@ -21,6 +21,15 @@ local Disable = CPK.UI.Control.Disable;
 local Refresh = CPK.UI.Control.Refresh;
 local CustomModOptionEnabled = CPK.Misc.CustomModOptionEnabled;
 
+-- World Congress projects finish; only continuous processes must end the queue.
+local function IsContinuousProcess(eOrder, eItem)
+	if eOrder ~= OrderTypes.ORDER_MAINTAIN then
+		return false;
+	end
+	local kProcessInfo = GameInfo.Processes[eItem];
+	return not GameInfo.LeagueProjects{Process = kProcessInfo.Type}();
+end
+
 local MOD_BALANCE_VP = CustomModOptionEnabled("BALANCE_VP");
 
 local buildingInstanceManager = InstanceManager:new("BuildingInstance", "BuildingButton", Controls.BuildingStack);
@@ -706,7 +715,7 @@ local function BuildProductionBox(pCity, ePlayer)
 		end);
 
 		Show(box);
-		return (eOrder == OrderTypes.ORDER_MAINTAIN);
+		return IsContinuousProcess(eOrder, eItem);
 	end
 
 	local iQueueLength = pCity:GetOrderQueueLength();
