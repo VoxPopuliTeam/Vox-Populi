@@ -10,6 +10,12 @@
 #include "CvDllNetInitInfo.h"
 #include "CvDllContext.h"
 
+// Sent after the number of major civs. The base game's DLL does not send that number, and the stream does not
+// end there, so without the marker other bytes would be taken for it. Earlier builds read the number right after
+// the table of known players and ignore the marker.
+static const unsigned int MAX_MAJOR_CIVS_MARKER = 0x4A4D5056;
+static const char* const COMMUNITY_PATCH_MOD_ID = "d1b6328c-ff44-4b0d-aad7-c657f83610cd";
+
 CvDllNetInitInfo::CvDllNetInitInfo() :
 	m_szLoadFileName(CvPreGame::loadFileName()),
 	m_eLoadFileStorage(CvPreGame::loadFileStorage()),
@@ -175,10 +181,31 @@ bool CvDllNetInitInfo::Read(FDataStream& kStream)
 	kStream >> m_iNumMinorCivs;
 	kStream >> m_eMode;
 	kStream >> m_bStatReporting;
-	kStream >> m_aiKnownPlayersTable;
+
+	// The base game's DLL sends its advanced start points before the game mode and no table of known players.
+	// With such a host these are the last bytes of the mode and the flag, not a length: leave the table empty.
+	// With Mods-menu mods the staging room then turns the host down, because it has published no mods.
+	unsigned int uiNumKnownPlayers = 0;
+	kStream >> uiNumKnownPlayers;
+	m_aiKnownPlayersTable.clear();
+	if (uiNumKnownPlayers <= MAX_PLAYERS)
+	{
+		m_aiKnownPlayersTable.resize(uiNumKnownPlayers);
+		for (unsigned int uiI = 0; uiI < uiNumKnownPlayers; uiI++)
+			kStream >> m_aiKnownPlayersTable[uiI];
+	}
+
 	m_iMaxMajorCivs = -1;
+	int iMaxMajorCivs = -1;
+	unsigned int uiMarker = 0;
 	if (!kStream.AtEnd())
-		kStream >> m_iMaxMajorCivs;
+		kStream >> iMaxMajorCivs;
+	if (!kStream.AtEnd())
+		kStream >> uiMarker;
+	// Without the marker the host runs an earlier build or the base game's DLL. With the Community Patch activated in the
+	// Mods menu the staging room turns the player away from such a host; otherwise the number is read as earlier builds do.
+	if (uiMarker == MAX_MAJOR_CIVS_MARKER || !gDLL->IsModActivated(COMMUNITY_PATCH_MOD_ID))
+		m_iMaxMajorCivs = iMaxMajorCivs;
 	return true;
 }
 //------------------------------------------------------------------------------
@@ -217,6 +244,7 @@ bool CvDllNetInitInfo::Write(FDataStream& kStream)
 	kStream << m_bStatReporting;
 	kStream << m_aiKnownPlayersTable;
 	kStream << m_iMaxMajorCivs;
+	kStream << MAX_MAJOR_CIVS_MARKER;
 	return true;
 }
 //------------------------------------------------------------------------------
