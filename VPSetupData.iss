@@ -43,43 +43,34 @@ UsedUserAreasWarning=no
 Name: "english"; MessagesFile: "compiler:Default.isl"
 
 [Files]    
-Source: "Build\(1) Community Patch\*"; Excludes: "\LUA,*.civ5proj,*.civ5sln,*.civ5suo,MANUAL INSTALL.txt"; DestDir: "{app}\MODS\(1) Community Patch"; Flags: ignoreversion createallsubdirs recursesubdirs; Components: FullNoEUI FullEUI Civ43EUI Civ43NoEUI Core Civ43CPOnly
-Source: "Build\(2) Vox Populi\*"; Excludes: "\LUA,INSTRUCTIONS.txt,Promotion Icons for VP.txt,*.civ5proj,*.civ5sln,*.civ5suo"; DestDir: "{app}\MODS\(2) Vox Populi"; Flags: ignoreversion createallsubdirs recursesubdirs; Components: FullEUI FullNoEUI Civ43EUI Civ43NoEUI
-Source: "Build\(3a) VP - EUI Compatibility Files\*"; Excludes: "INSTRUCTIONS.txt,*.civ5proj,*.civ5sln,*.civ5suo"; DestDir: "{app}\MODS\(3a) VP - EUI Compatibility Files"; Flags: ignoreversion createallsubdirs recursesubdirs; Components: FullEUI Civ43EUI
-Source: "Build\(3b) 43 Civs Community Patch\(3b) 43 Civs Community Patch (v 1).modinfo"; DestDir: "{app}\MODS\(3b) 43 Civs Community Patch\"; DestName: "(3b) 43 Civs Community Patch (v 1).modinfo"; Flags: ignoreversion; Components: Civ43CPOnly Civ43EUI Civ43NoEUI
-Source: "Build\(3b) 43 Civs Community Patch\AdvancedSetup.lua"; DestDir: "{app}\MODS\(3b) 43 Civs Community Patch\"; DestName: "AdvancedSetup.lua"; Flags: ignoreversion; Components: Civ43CPOnly Civ43EUI Civ43NoEUI
-Source: "Build\(3b) 43 Civs Community Patch\CvGameCore_Expansion2.dll"; DestDir: "{app}\MODS\(1) Community Patch\"; DestName: "CvGameCore_Expansion2.dll"; Flags: ignoreversion; Components: Civ43CPOnly Civ43EUI Civ43NoEUI
-Source: "Build\(4a) Squads for VP\*"; Excludes: "*.civ5proj,*.civ5sln,*.civ5suo"; DestDir: "{app}\MODS\(4a) Squads for VP"; Flags: ignoreversion createallsubdirs recursesubdirs; Components: FullEUI FullNoEUI Civ43EUI Civ43NoEUI
-Source: "Build\(5) Modpack Maker for VP\*"; Excludes: "*.civ5proj,*.civ5sln,*.civ5suo"; DestDir: "{app}\MODS\(5) Modpack Maker for VP"; Flags: ignoreversion; Components: FullEUI FullNoEUI Civ43EUI Civ43NoEUI Core Civ43CPOnly
-Source: "Build\(1) Community Patch\LUA\*"; DestDir: "{app}\MODS\(1) Community Patch\LUA"; Flags: ignoreversion createallsubdirs recursesubdirs; Components: Core Civ43CPOnly FullNoEUI Civ43NoEUI
-Source: "Build\(2) Vox Populi\LUA\*"; DestDir: "{app}\MODS\(2) Vox Populi\LUA"; Flags: ignoreversion createallsubdirs recursesubdirs; Components: FullNoEUI Civ43NoEUI
-Source: "UI_bc1\*"; DestDir: "{code:GetCIVDir}\Assets\DLC\UI_bc1"; Flags: ignoreversion createallsubdirs recursesubdirs; Components: FullEUI Civ43EUI
-Source: "VPUI\*"; DestDir: "{code:GetCIVDir}\Assets\DLC\VPUI"; Flags: ignoreversion createallsubdirs recursesubdirs; Components: FullEUI FullNoEUI Civ43EUI Civ43NoEUI
-Source: "VPUI Text\VPUI_tips_en_us.xml"; DestDir: "{app}\Text"; Flags: ignoreversion; Components: FullEUI FullNoEUI Civ43EUI Civ43NoEUI
+Source: "Build\(1) Community Patch\*"; Excludes: "\LUA,*.civ5proj,*.civ5sln,*.civ5suo,MANUAL INSTALL.txt"; DestDir: "{app}\MODS\(1) Community Patch"; Flags: ignoreversion createallsubdirs recursesubdirs; Components: FullNoEUI FullEUI Core
+Source: "Build\(2) Vox Populi\*"; Excludes: "\LUA,INSTRUCTIONS.txt,Promotion Icons for VP.txt,*.civ5proj,*.civ5sln,*.civ5suo"; DestDir: "{app}\MODS\(2) Vox Populi"; Flags: ignoreversion createallsubdirs recursesubdirs; Components: FullEUI FullNoEUI
+Source: "Build\(3a) VP - EUI Compatibility Files\*"; Excludes: "INSTRUCTIONS.txt,*.civ5proj,*.civ5sln,*.civ5suo"; DestDir: "{app}\MODS\(3a) VP - EUI Compatibility Files"; Flags: ignoreversion createallsubdirs recursesubdirs; Components: FullEUI
+Source: "Build\(4a) Squads for VP\*"; Excludes: "*.civ5proj,*.civ5sln,*.civ5suo"; DestDir: "{app}\MODS\(4a) Squads for VP"; Flags: ignoreversion createallsubdirs recursesubdirs; Components: FullEUI FullNoEUI
+Source: "Build\(5) Modpack Maker for VP\*"; Excludes: "*.civ5proj,*.civ5sln,*.civ5suo"; DestDir: "{app}\MODS\(5) Modpack Maker for VP"; Flags: ignoreversion; Components: FullEUI FullNoEUI Core
+Source: "Build\(1) Community Patch\LUA\*"; DestDir: "{app}\MODS\(1) Community Patch\LUA"; Flags: ignoreversion createallsubdirs recursesubdirs; Components: Core FullNoEUI
+Source: "Build\(2) Vox Populi\LUA\*"; DestDir: "{app}\MODS\(2) Vox Populi\LUA"; Flags: ignoreversion createallsubdirs recursesubdirs; Components: FullNoEUI
+Source: "UI_bc1\*"; DestDir: "{code:GetCIVDir}\Assets\DLC\UI_bc1"; Flags: ignoreversion createallsubdirs recursesubdirs; Components: FullEUI
+Source: "VPUI\*"; DestDir: "{code:GetCIVDir}\Assets\DLC\VPUI"; Flags: ignoreversion createallsubdirs recursesubdirs; Components: FullEUI FullNoEUI
+Source: "VPUI Text\VPUI_tips_en_us.xml"; DestDir: "{app}\Text"; Flags: ignoreversion; Components: FullEUI FullNoEUI
 ; Replacement of the base game Expansion2 files (either MinorCivSounds_Expansion2.xml or the .Civ5Pkg file) is necessary for newly-added City-States to load the correct audio clips on selection.
 ; The .Civ5Pkg file is modified to add a new MinorCivSounds_VoxPopuli file because this is the least intrusive method. This also corrects a BNW bug with Cape Town's audio clip.
 ; The added entries don't do anything if the new City-States don't exist, so this doesn't affect the game when not using VP.
-Source: "Expansion2_VoxPopuli.Civ5Pkg"; DestDir: "{code:GetCIVDir}\Assets\DLC\Expansion2"; DestName: "Expansion2.Civ5Pkg"; Flags: ignoreversion; Components: Core Civ43CPOnly FullEUI FullNoEUI Civ43EUI Civ43NoEUI
+Source: "Expansion2_VoxPopuli.Civ5Pkg"; DestDir: "{code:GetCIVDir}\Assets\DLC\Expansion2"; DestName: "Expansion2.Civ5Pkg"; Flags: ignoreversion; Components: Core FullEUI FullNoEUI
 Source: "Expansion2_Base.Civ5Pkg"; DestDir: "{code:GetCIVDir}\Assets\DLC\Expansion2"; DestName: "Expansion2.Civ5Pkg"; Flags: ignoreversion; Components: Uninstall
-Source: "MinorCivSounds_CommunityPatch.xml"; DestDir: "{code:GetCIVDir}\Assets\DLC\Expansion2\Sounds\XML"; DestName: "MinorCivSounds_VoxPopuli.xml"; Flags: ignoreversion; Components: Core Civ43CPOnly
-Source: "MinorCivSounds_VoxPopuli.xml"; DestDir: "{code:GetCIVDir}\Assets\DLC\Expansion2\Sounds\XML"; DestName: "MinorCivSounds_VoxPopuli.xml"; Flags: ignoreversion; Components: FullEUI FullNoEUI Civ43EUI Civ43NoEUI
+Source: "MinorCivSounds_CommunityPatch.xml"; DestDir: "{code:GetCIVDir}\Assets\DLC\Expansion2\Sounds\XML"; DestName: "MinorCivSounds_VoxPopuli.xml"; Flags: ignoreversion; Components: Core
+Source: "MinorCivSounds_VoxPopuli.xml"; DestDir: "{code:GetCIVDir}\Assets\DLC\Expansion2\Sounds\XML"; DestName: "MinorCivSounds_VoxPopuli.xml"; Flags: ignoreversion; Components: FullEUI FullNoEUI
 
 [Components]
 Name: "FullEUI"; Description: "Vox Populi (with EUI)"; Types: FullEUI; Flags: exclusive disablenouninstallwarning
 Name: "FullNoEUI"; Description: "Vox Populi (no EUI)"; Types: FullNoEUI; Flags: exclusive disablenouninstallwarning
 Name: "Core"; Description: "Community Patch only"; Types: Core; Flags: exclusive disablenouninstallwarning
-Name: "Civ43CPOnly"; Description: "43 Civ Community Patch only"; Types: 43CivCPOnly; Flags: exclusive disablenouninstallwarning
-Name: "Civ43NoEUI"; Description: "43 Civ Vox Populi (no EUI)"; Types: 43CivNoEUI; Flags: exclusive disablenouninstallwarning
-Name: "Civ43EUI"; Description: "43 Civ Vox Populi (with EUI)"; Types: 43CivEUI; Flags: exclusive disablenouninstallwarning
 Name: "Uninstall"; Description: "Uninstall all"; Types: Uninstall; Flags: exclusive disablenouninstallwarning
 
 [Types]
 Name: "FullEUI"; Description: "Vox Populi (with EUI)"
 Name: "FullNoEUI"; Description: "Vox Populi (no EUI)"
 Name: "Core"; Description: "Community Patch only"
-Name: "43CivCPOnly"; Description: "43 Civ Community Patch only"
-Name: "43CivNoEUI"; Description: "43 Civ Vox Populi (no EUI)"
-Name: "43CivEUI"; Description: "43 Civ Vox Populi (with EUI)"
 Name: "Uninstall"; Description: "Uninstall all"
 
 [InstallDelete]
@@ -119,7 +110,7 @@ Type: filesandordirs; Name: "{userdocs}\My Games\Sid Meier's Civilization 5\MODS
 ; At Terrain Detail "Minimum", the DirectX 11 game takes Terrain64Chunks from this file (Low and higher use 16). With the value
 ; the game writes there itself on most current graphics cards, 4096, large maps can use up its texture slots, and textures it
 ; creates after that come out black or as the wrong picture. 2048 is the most the DirectX 9 game uses.
-Filename: "{app}\GraphicsSettingsDX11.ini"; Section: "GraphicsDetailSettings"; Key: "Terrain64Chunks"; String: "2048"; Check: Terrain64ChunksAboveCap; Components: FullEUI FullNoEUI Core Civ43CPOnly Civ43NoEUI Civ43EUI
+Filename: "{app}\GraphicsSettingsDX11.ini"; Section: "GraphicsDetailSettings"; Key: "Terrain64Chunks"; String: "2048"; Check: Terrain64ChunksAboveCap; Components: FullEUI FullNoEUI Core
 
 [Code]
 

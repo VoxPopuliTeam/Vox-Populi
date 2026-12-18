@@ -321,7 +321,7 @@ private:
 	bool* m_pabUsingStrategy;
 	int* m_paiTurnStrategyAdopted;
 	CvEnumMap<FlavorTypes, int> m_aiTempFlavors;
-	int m_aiWarFocus[MAX_MAJOR_CIVS];
+	int m_aiWarFocus[MAX_MAJOR_CIVS_CAPACITY];
 
 	// Internal calculated values - must be serialized
 	int m_iNumberOfTimesOpsBuildSkippedOver;

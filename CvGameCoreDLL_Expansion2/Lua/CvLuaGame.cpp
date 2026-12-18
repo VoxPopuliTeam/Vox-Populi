@@ -3479,7 +3479,7 @@ int CvLuaGame::lGetLongestCityConnectionPlots(lua_State* L)
 	CvPlot* pPlot2 = NULL;
 
 	int iFurthestPlotDistance = 0;
-	for(uint ui = 0; ui < MAX_MAJOR_CIVS; ui++)
+	for(int ui = 0; ui < MAX_MAJOR_CIVS; ui++)
 	{
 		PlayerTypes ePlayer = (PlayerTypes)ui;
 

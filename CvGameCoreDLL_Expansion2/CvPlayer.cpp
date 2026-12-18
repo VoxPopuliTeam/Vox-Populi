@@ -16571,7 +16571,7 @@ void CvPlayer::processBuilding(BuildingTypes eBuilding, int iChange, bool bFirst
 		int iLoop = 0;
 		for(CvCity* pLoopCity = firstCity(&iLoop); pLoopCity != NULL; pLoopCity = nextCity(&iLoop))
 		{
-			for(uint ui = 0; ui < MAX_MAJOR_CIVS; ui++)
+			for(int ui = 0; ui < MAX_MAJOR_CIVS; ui++)
 			{
 				PlayerTypes ePlayer = (PlayerTypes)ui;
 				GET_PLAYER(ePlayer).GetEspionage()->UpdateCity(pLoopCity);
@@ -32452,7 +32452,7 @@ void CvPlayer::SetHasLostCapital(bool bValue, PlayerTypes eConqueror)
 		Localization::String localizedSummary;
 		NotificationTypes eNotificationType = NOTIFICATION_CAPITAL_LOST;
 
-		for(uint ui = 0; ui < MAX_MAJOR_CIVS; ui++)
+		for(int ui = 0; ui < MAX_MAJOR_CIVS; ui++)
 		{
 			PlayerTypes ePlayer = (PlayerTypes)ui;
 			CvNotifications* pNotifications = GET_PLAYER(ePlayer).GetNotifications();
@@ -32709,7 +32709,7 @@ void CvPlayer::SetHasLostCapital(bool bValue, PlayerTypes eConqueror)
 		Localization::String localizedBuffer;
 		Localization::String localizedSummary;
 
-		for(uint ui = 0; ui < MAX_MAJOR_CIVS; ui++)
+		for(int ui = 0; ui < MAX_MAJOR_CIVS; ui++)
 		{
 			PlayerTypes ePlayer = (PlayerTypes)ui;
 			CvNotifications* pNotifications = GET_PLAYER(ePlayer).GetNotifications();

@@ -272,8 +272,8 @@ protected:
 	std::map<int, STradePathInfo> m_dummyTradePaths; //always empty, just for us to return a reference
 
 	int m_iNextID; // used to assign IDs to trade routes to avoid confusion when some are disrupted in multiplayer
-	int m_aaiTechDifference[MAX_MAJOR_CIVS][MAX_MAJOR_CIVS];
-	int m_aaiPolicyDifference[MAX_MAJOR_CIVS][MAX_MAJOR_CIVS];
+	int m_aaiTechDifference[MAX_MAJOR_CIVS_CAPACITY][MAX_MAJOR_CIVS_CAPACITY];
+	int m_aaiPolicyDifference[MAX_MAJOR_CIVS_CAPACITY][MAX_MAJOR_CIVS_CAPACITY];
 
 	struct {
 		int iPlotX, iPlotY;

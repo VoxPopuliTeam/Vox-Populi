@@ -362,7 +362,7 @@ public:
 	int m_iNextDealID;
 
 protected:
-	int m_aaiRenewDeal[MAX_MAJOR_CIVS][MAX_MAJOR_CIVS];
+	int m_aaiRenewDeal[MAX_MAJOR_CIVS_CAPACITY][MAX_MAJOR_CIVS_CAPACITY];
 	void LogDealComplete(CvDeal* pDeal);
 	void LogDealFailed(CvDeal* pDeal, bool bNoRenew, bool bNotAccepted, bool bNotValid);
 

@@ -257,7 +257,7 @@ void CvTeam::uninit()
 	m_iTotalPopulationWhenVassalMade = 0;
 	m_eMaster = NO_TEAM;
 
-	for (int i = 0; i < MAX_MAJOR_CIVS; i++)
+	for (int i = 0; i < MAX_MAJOR_CIVS_CAPACITY; i++)
 	{
 		m_aiNumTurnsSinceVassalTaxSet[i] = -1;
 		m_aiVassalTax[i] = 0;
@@ -3061,9 +3061,9 @@ bool CvTeam::isObserver() const
 void CvTeam::updateTeamStatus()
 {
 	m_bIsMinorTeam = false;
-	m_bIsObserverTeam = false;
+	m_bIsObserverTeam = !m_members.empty();
 
-	//one member determines the result
+	//one minor civ makes it a minor team, but it only observes if every member does
 	for(std::vector<PlayerTypes>::const_iterator iI = m_members.begin(); iI != m_members.end(); ++iI)
 	{
 		if (CvPreGame::isMinorCiv(*iI))
@@ -3072,9 +3072,9 @@ void CvTeam::updateTeamStatus()
 		}
 
 		CvPlayer& kPlayer = GET_PLAYER(*iI);
-		if (kPlayer.isObserver())
+		if (!kPlayer.isObserver())
 		{
-			m_bIsObserverTeam = true;
+			m_bIsObserverTeam = false;
 		}
 	}
 }
@@ -4923,12 +4923,12 @@ void CvTeam::SetHasEmbassyAtTeam(TeamTypes eIndex, bool bNewValue)
 		}
 
 		// logging
-		for (uint uiMyPlayer = 0; uiMyPlayer < MAX_MAJOR_CIVS; uiMyPlayer++)
+		for (int uiMyPlayer = 0; uiMyPlayer < MAX_MAJOR_CIVS; uiMyPlayer++)
 		{
 			PlayerTypes eMyPlayer = (PlayerTypes)uiMyPlayer;
 			if (GET_PLAYER(eMyPlayer).getTeam() == m_eID)
 			{
-				for (uint uiOtherPlayer = 0; uiOtherPlayer < MAX_MAJOR_CIVS; uiOtherPlayer++)
+				for (int uiOtherPlayer = 0; uiOtherPlayer < MAX_MAJOR_CIVS; uiOtherPlayer++)
 				{
 					PlayerTypes eOtherPlayer = (PlayerTypes)uiOtherPlayer;
 					CvPlayer& kOtherPlayer = GET_PLAYER(eOtherPlayer);
@@ -4955,12 +4955,12 @@ bool CvTeam::HasSpyAtTeam(TeamTypes eIndex) const
 	PRECONDITION(eIndex >= 0, "eIndex is expected to be non-negative (invalid Index)");
 	PRECONDITION(eIndex < MAX_TEAMS, "eIndex is expected to be within maximum bounds (invalid Index)");
 
-	for (uint uiMyPlayer = 0; uiMyPlayer < MAX_MAJOR_CIVS; uiMyPlayer++)
+	for (int uiMyPlayer = 0; uiMyPlayer < MAX_MAJOR_CIVS; uiMyPlayer++)
 	{
 		CvPlayer& kMyPlayer = GET_PLAYER((PlayerTypes)uiMyPlayer);
 		if (kMyPlayer.getTeam() == m_eID)
 		{
-			for (uint uiOtherPlayer = 0; uiOtherPlayer < MAX_MAJOR_CIVS; uiOtherPlayer++)
+			for (int uiOtherPlayer = 0; uiOtherPlayer < MAX_MAJOR_CIVS; uiOtherPlayer++)
 			{
 				CvPlayer& kOtherPlayer = GET_PLAYER((PlayerTypes)uiOtherPlayer);
 				if (kOtherPlayer.getTeam() == eIndex)
@@ -7562,7 +7562,7 @@ void CvTeam::setHasTech(TechTypes eIndex, bool bNewValue, PlayerTypes ePlayer, b
 				CvPlayerEspionage* pEspionage = GET_PLAYER(ePlayer).GetEspionage();
 				if(pEspionage)
 				{
-					for(uint ui = 0; ui < MAX_MAJOR_CIVS; ui++)
+					for(int ui = 0; ui < MAX_MAJOR_CIVS; ui++)
 					{
 						pEspionage->BuildStealableTechList((PlayerTypes)ui);
 

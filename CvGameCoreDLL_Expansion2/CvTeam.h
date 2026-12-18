@@ -611,8 +611,8 @@ protected:
 	Firaxis::Array< int, REALLY_MAX_TEAMS > m_aiNumTurnsSinceVassalEnded;
 
 	// Only major civs can be taxed
-	Firaxis::Array< int, MAX_MAJOR_CIVS > m_aiNumTurnsSinceVassalTaxSet;
-	Firaxis::Array< int, MAX_MAJOR_CIVS > m_aiVassalTax;
+	Firaxis::Array< int, MAX_MAJOR_CIVS_CAPACITY > m_aiNumTurnsSinceVassalTaxSet;
+	Firaxis::Array< int, MAX_MAJOR_CIVS_CAPACITY > m_aiVassalTax;
 
 	bool* m_abCanLaunch;
 	bool* m_abVictoryAchieved;

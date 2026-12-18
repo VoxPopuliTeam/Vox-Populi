@@ -1241,7 +1241,7 @@ void CvAdvisorCounsel::BuildCounselList(PlayerTypes ePlayer)
 			// see if we ganked their city
 			PlayerTypes eCapturingPlayer = NO_PLAYER;
 
-			for(uint ui2 = 0; ui2 < MAX_MAJOR_CIVS; ui2++)
+			for(int ui2 = 0; ui2 < MAX_MAJOR_CIVS; ui2++)
 			{
 				if(eCapturingPlayer != NO_PLAYER)
 				{

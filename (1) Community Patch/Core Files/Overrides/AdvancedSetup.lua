@@ -257,6 +257,25 @@ function RefreshCheckBoxGameOptions()
 
 	Controls.OptionsScrollPanel:CalculateInternalSize();
 end
+-- The setup has room for MAX_MAJOR_CIVS_CAPACITY civilizations. MAX_MAJOR_CIVS is the standard number here: a game with more
+-- civilizations raises it when it starts, and has that many fewer slots for city-states.
+local MAX_SETUP_CIVS = GameDefines.MAX_MAJOR_CIVS_CAPACITY;
+
+-- A scenario has its city-states right after the standard number of civilizations
+function GetNumSetupSlots()
+	return PreGame.GetLoadWBScenario() and GameDefines.MAX_MAJOR_CIVS or MAX_SETUP_CIVS;
+end
+
+function GetMaxMinorCivs()
+	local numMajorSlots = GameDefines.MAX_MAJOR_CIVS;
+	for i = numMajorSlots, GetNumSetupSlots() - 1 do
+		if( PreGame.GetSlotStatus(i) == SlotStatus.SS_COMPUTER ) then
+			numMajorSlots = i + 1;
+		end
+	end
+	return math.min(GameDefines.MAX_CIV_PLAYERS - numMajorSlots, #GameInfo.MinorCivilizations);
+end
+
 ------------------------------------------------------------------------------------------------------
 -- Refreshes all of the player data.
 function RefreshPlayerList()
@@ -273,8 +292,8 @@ function RefreshPlayerList()
 		Controls.ListingScrollPanel:SetHide(false);
 		Controls.AddAIButton:SetDisabled(false);
 		
-		for i = 1, GameDefines.MAX_MAJOR_CIVS-1 do
-			if( PreGame.GetSlotStatus( i ) ~= SlotStatus.SS_COMPUTER ) then
+		for i = 1, MAX_SETUP_CIVS-1 do
+			if( i >= GetNumSetupSlots() or PreGame.GetSlotStatus( i ) ~= SlotStatus.SS_COMPUTER ) then
 				g_SlotInstances[i].Root:SetHide( true );
 			else
     			-- Player Listing Entry
@@ -448,7 +467,7 @@ ScreenOptions = {
 		
 		local playableCivs = GetPlayableCivInfo();
 		PopulateCivPulldown(playableCivs, Controls.CivPulldown, 0 );
-		for i = 1, GameDefines.MAX_MAJOR_CIVS-1, 1 do
+		for i = 1, MAX_SETUP_CIVS-1, 1 do
 			PopulateCivPulldown(playableCivs, g_SlotInstances[i].CivPulldown, i );
 		end
 	end,
@@ -705,7 +724,7 @@ ScreenOptions = {
 								numPlayers = GameInfo.Worlds[wb.MapSize].DefaultPlayers	
 							end
 							
-							for i = numPlayers, GameDefines.MAX_MAJOR_CIVS - 1 do
+							for i = numPlayers, MAX_SETUP_CIVS - 1 do
 								if( PreGame.GetSlotStatus(i) == SlotStatus.SS_COMPUTER) then
 									PreGame.SetSlotStatus(i, SlotStatus.SS_OPEN);
 								end
@@ -967,7 +986,7 @@ ScreenOptions = {
 						numPlayers = GameInfo.Worlds[wb.MapSize].DefaultPlayers	
 					end
 					
-					for i = numPlayers, GameDefines.MAX_MAJOR_CIVS - 1 do
+					for i = numPlayers, MAX_SETUP_CIVS - 1 do
 						if( PreGame.GetSlotStatus(i) == SlotStatus.SS_COMPUTER) then
 							PreGame.SetSlotStatus(i, SlotStatus.SS_OPEN);
 						end
@@ -1086,7 +1105,7 @@ ScreenOptions = {
 	FullSync = function()
 		function OnMinorCivsSlider( fValue )
 		
-			local maxMinorCivs = math.min((GameDefines.MAX_CIV_PLAYERS - GameDefines.MAX_MAJOR_CIVS), #GameInfo.MinorCivilizations);
+			local maxMinorCivs = GetMaxMinorCivs();
 			PreGame.SetNumMinorCivs( math.floor( fValue * maxMinorCivs ) );
 			Controls.MinorCivsLabel:LocalizeAndSetText("TXT_KEY_AD_SETUP_CITY_STATES", math.floor(fValue * maxMinorCivs));
 		end
@@ -1094,7 +1113,10 @@ ScreenOptions = {
 	end,
 	
 	PartialSync = function()
-		local maxMinorCivs = math.min((GameDefines.MAX_CIV_PLAYERS - GameDefines.MAX_MAJOR_CIVS), #GameInfo.MinorCivilizations);
+		local maxMinorCivs = GetMaxMinorCivs();
+		if (PreGame.GetNumMinorCivs() > maxMinorCivs) then
+			PreGame.SetNumMinorCivs(maxMinorCivs);
+		end
 	
 		if ( not PreGame.IsRandomWorldSize() ) then
 			Controls.MinorCivsSlider:SetHide(false);
@@ -1136,7 +1158,7 @@ ScreenOptions = {
 			controlTable.Button:LocalizeAndSetText("TXT_KEY_MULTIPLAYER_DEFAULT_TEAM_NAME", 1);
 			controlTable.Button:SetVoids( playerID, 0 );
 			
-			for i = 1, GameDefines.MAX_MAJOR_CIVS-1, 1 do
+			for i = 1, MAX_SETUP_CIVS-1, 1 do
 				if( PreGame.GetSlotStatus( i ) == SlotStatus.SS_COMPUTER ) then
 					local controlTable = {};
 					pullDown:BuildEntry( "InstanceOne", controlTable );
@@ -1174,14 +1196,14 @@ ScreenOptions = {
 		end
 	
 		PopulateTeamPulldown( Controls.TeamPullDown, 0);
-		for i = 1, GameDefines.MAX_MAJOR_CIVS-1, 1 do
+		for i = 1, MAX_SETUP_CIVS-1, 1 do
 			PopulateTeamPulldown( g_SlotInstances[i].TeamPullDown, i);
 		end		
 	end,
 	
 	PartialSync = function()
 		Controls.TeamLabel:LocalizeAndSetText( "TXT_KEY_MULTIPLAYER_DEFAULT_TEAM_NAME", PreGame.GetTeam(0) + 1 );
-		for i = 1, GameDefines.MAX_MAJOR_CIVS-1, 1 do
+		for i = 1, MAX_SETUP_CIVS-1, 1 do
 			local team = PreGame.GetTeam(i);
 			g_SlotInstances[i].TeamLabel:LocalizeAndSetText( "TXT_KEY_MULTIPLAYER_DEFAULT_TEAM_NAME", team + 1 );
 		end		
@@ -1190,7 +1212,7 @@ ScreenOptions = {
 	Validate = function(args)
 		local playerTeam = PreGame.GetTeam(0);
 	    
-		for i = 1, GameDefines.MAX_MAJOR_CIVS-1 do
+		for i = 1, MAX_SETUP_CIVS-1 do
 			if( PreGame.GetSlotStatus(i) == SlotStatus.SS_COMPUTER ) then
         		if( PreGame.GetTeam(i) ~= playerTeam ) then
         			return;
@@ -1310,7 +1332,7 @@ Controls.RemoveButton:RegisterCallback( Mouse.eLClick, OnCancelEditPlayerDetails
 ---------------------------------------------------------------- 
 function OnAdAIClicked()
     -- skip player 0 
-    for i = 1, GameDefines.MAX_MAJOR_CIVS-1, 1 do
+    for i = 1, GetNumSetupSlots()-1, 1 do
         if( PreGame.GetSlotStatus(i) ~= SlotStatus.SS_COMPUTER) then
             PreGame.SetSlotStatus(i, SlotStatus.SS_COMPUTER);
             PreGame.SetCivilization(i, -1);
@@ -1356,7 +1378,7 @@ function OnDefaultsClicked()
 	PreGame.SetCivilizationShortDescription( 0, "");
 	PreGame.SetCivilizationAdjective( 0, "");
 	
-	for i = 0, GameDefines.MAX_MAJOR_CIVS - 1, 1 do
+	for i = 0, MAX_SETUP_CIVS - 1, 1 do
 		PreGame.SetCivilization(i, -1);
 		PreGame.SetTeam(i, i);
 	end
@@ -1487,7 +1509,7 @@ end);
 -- This is a one time initialization function for UI elements.
 -- It should NEVER be called more than once.
 function CreateSlotInstances()
-	for i = 1, GameDefines.MAX_MAJOR_CIVS-1, 1 do
+	for i = 1, MAX_SETUP_CIVS-1, 1 do
 		g_SlotInstances[i] = {};
 		ContextPtr:BuildInstanceForControl( "PlayerSlot", g_SlotInstances[i], Controls.SlotStack );
 		g_SlotInstances[i].Root:SetHide( true );	

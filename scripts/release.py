@@ -10,8 +10,8 @@ Phase 1 - Preparation (Steps 1-8):
   3. Update version numbers based on savegame compatibility
   4. Update displayed version numbers in all relevant files
   5. Create release commit and annotated tag
-  6. Build standard Release and Debug DLLs
-  7. Build 43 Civ Release and Debug DLLs
+  6. Build Release and Debug DLLs
+  7. Finish the Debug folder
   8. Undo commit and tag (to be recreated after modinfo generation)
 
 Phase 2 - Mod Building (Steps 9-10):
@@ -54,14 +54,12 @@ MODS = {
     "(1) Community Patch": "Community Patch.civ5proj",
     "(2) Vox Populi": "Vox Populi.civ5proj",
     "(3a) VP - EUI Compatibility Files": "VP EUI Compatibility.civ5proj",
-    "(3b) 43 Civs Community Patch": "43 Civs Community Patch.civ5proj",
     "(4a) Squads for VP": "Squads.civ5proj",
     "(5) Modpack Maker for VP": "Modpack Maker.civ5proj",
 }
 
 # Files to update
 CUSTOM_MODS_H = PROJECT_DIR / "CvGameCoreDLL_Expansion2" / "CustomMods.h"
-CUSTOM_MODS_GLOBAL_H = PROJECT_DIR / "CvGameCoreDLLUtil" / "include" / "CustomModsGlobal.h"
 VP_SETUP_ISS = PROJECT_DIR / "VPSetupData.iss"
 BUG_REPORT_YML = PROJECT_DIR / ".github" / "ISSUE_TEMPLATE" / "bug_report_v5.yml"
 BUILD_DIR = PROJECT_DIR / "Build"
@@ -157,25 +155,13 @@ def check_git_status():
 # Step 2: Debug Folder Creation
 # =============================================================================
 
-def create_debug_folder(debug_folder: Path) -> Tuple[Path, Path]:
-    """Create Debug folder with Standard and 43 Civ subfolders.
-
-    Each variant gets Release/ and Debug/ subfolders so the layout is:
-        Debug/Standard/Release/{dll,pdb}
-        Debug/Standard/Debug/{dll,pdb}
-        Debug/43 Civ/Release/{dll,pdb}
-        Debug/43 Civ/Debug/{dll,pdb}
+def create_debug_folder(debug_folder: Path):
+    """Create Debug folder. The DLL builds are copied to:
+        Debug/Release/{dll,pdb}
+        Debug/Debug/{dll,pdb}
     """
-    print(f"Creating debug folder structure at: {debug_folder}")
-    standard_folder = debug_folder / "Standard"
-    civ43_folder = debug_folder / "43 Civ"
-
-    standard_folder.mkdir(parents=True, exist_ok=True)
-    civ43_folder.mkdir(parents=True, exist_ok=True)
-
-    print(f"  Created: {standard_folder}")
-    print(f"  Created: {civ43_folder}")
-    return standard_folder, civ43_folder
+    debug_folder.mkdir(parents=True, exist_ok=True)
+    print(f"  Created: {debug_folder}")
 
 
 # =============================================================================
@@ -253,7 +239,6 @@ def update_dependency_min_versions(old_mod_version: int, new_mod_version: int):
     dependent_mods = [
         "(2) Vox Populi",
         "(3a) VP - EUI Compatibility Files",
-        "(3b) 43 Civs Community Patch",
         "(4a) Squads for VP",
         "(5) Modpack Maker for VP",
     ]
@@ -396,44 +381,8 @@ def create_release_commit_and_tag(version: str):
 
 
 # =============================================================================
-# Steps 6-7: DLL Building
+# Step 6: DLL Building
 # =============================================================================
-
-def enable_43_civ_build():
-    """Uncomment the 43 Civ define in CustomModsGlobal.h."""
-    with open(CUSTOM_MODS_GLOBAL_H, 'r', encoding='utf-8') as f:
-        content = f.read()
-
-    # Uncomment the 43 civ line
-    content = content.replace(
-        '// #define MOD_GLOBAL_MAX_MAJOR_CIVS (43)',
-        '#define MOD_GLOBAL_MAX_MAJOR_CIVS (43)'
-    )
-
-    with open(CUSTOM_MODS_GLOBAL_H, 'w', encoding='utf-8') as f:
-        f.write(content)
-
-    print("  Enabled 43 Civ build in CustomModsGlobal.h")
-
-
-def disable_43_civ_build():
-    """Re-comment the 43 Civ define in CustomModsGlobal.h."""
-    with open(CUSTOM_MODS_GLOBAL_H, 'r', encoding='utf-8') as f:
-        content = f.read()
-
-    # Re-comment the 43 civ line (only if it's not already commented)
-    content = re.sub(
-        r'^#define MOD_GLOBAL_MAX_MAJOR_CIVS \(43\)',
-        '// #define MOD_GLOBAL_MAX_MAJOR_CIVS (43)',
-        content,
-        flags=re.MULTILINE
-    )
-
-    with open(CUSTOM_MODS_GLOBAL_H, 'w', encoding='utf-8') as f:
-        f.write(content)
-
-    print("  Disabled 43 Civ build in CustomModsGlobal.h")
-
 
 def build_dll(config: str) -> bool:
     """Build the DLL using the clang build script."""
@@ -481,15 +430,12 @@ def copy_dll_and_pdb(config: str, destination: Path):
         print(f"  WARNING: PDB not found at {pdb_path}")
 
 
-def copy_release_dll_to_mod(is_43_civ: bool = False):
-    """Copy the release DLL to the appropriate mod folder."""
+def copy_release_dll_to_mod():
+    """Copy the release DLL to the Community Patch mod folder."""
     output_dir = PROJECT_DIR / "clang-output" / "Release"
     dll_path = output_dir / "CvGameCore_Expansion2.dll"
 
-    if is_43_civ:
-        destination = PROJECT_DIR / "(3b) 43 Civs Community Patch" / "CvGameCore_Expansion2.dll"
-    else:
-        destination = PROJECT_DIR / "(1) Community Patch" / "CvGameCore_Expansion2.dll"
+    destination = PROJECT_DIR / "(1) Community Patch" / "CvGameCore_Expansion2.dll"
 
     if dll_path.exists():
         shutil.copy2(dll_path, destination)
@@ -830,7 +776,7 @@ def main():
         debug_folder = args.debug_folder
     else:
         debug_folder = PROJECT_DIR.parent / "Release_Debug"
-    standard_folder, civ43_folder = create_debug_folder(debug_folder)
+    create_debug_folder(debug_folder)
 
     # Step 3: Update version numbers if savegame incompatible
     print("\n[STEP 3] Updating version numbers...")
@@ -853,44 +799,24 @@ def main():
         print("\n[STEP 5] Creating release commit and tag...")
         create_release_commit_and_tag(new_version)
 
-        # Step 6: Build standard DLLs
-        print("\n[STEP 6] Building standard DLLs...")
+        # Step 6: Build DLLs
+        print("\n[STEP 6] Building DLLs...")
         print("  Building Release configuration...")
         if not build_dll('release'):
             raise RuntimeError("Release build failed")
-        copy_release_dll_to_mod(is_43_civ=False)
-        copy_dll_and_pdb('release', standard_folder / "Release")
+        copy_release_dll_to_mod()
+        copy_dll_and_pdb('release', debug_folder / "Release")
 
         print("\n  Building Debug configuration...")
         if not build_dll('debug'):
             raise RuntimeError("Debug build failed")
-        copy_dll_and_pdb('debug', standard_folder / "Debug")
+        copy_dll_and_pdb('debug', debug_folder / "Debug")
 
         print("\n  Cleaning up build folders...")
         cleanup_build_folders()
 
-        # Step 7: Build 43 Civ DLLs
-        print("\n[STEP 7] Building 43 Civ DLLs...")
-        enable_43_civ_build()
-        undo_commit_and_tag(new_version)
-        create_release_commit_and_tag(new_version)
-
-        print("  Building Release configuration (43 Civ)...")
-        if not build_dll('release'):
-            raise RuntimeError("43 Civ Release build failed")
-        copy_release_dll_to_mod(is_43_civ=True)
-        copy_dll_and_pdb('release', civ43_folder / "Release")
-
-        print("\n  Building Debug configuration (43 Civ)...")
-        if not build_dll('debug'):
-            raise RuntimeError("43 Civ Debug build failed")
-        copy_dll_and_pdb('debug', civ43_folder / "Debug")
-
-        disable_43_civ_build()
-
-        print("\n  Cleaning up build folders...")
-        cleanup_build_folders()
-
+        # Step 7: Debug folder
+        print("\n[STEP 7] Finishing Debug folder...")
         print(f"\n  Debug folder ready at: {debug_folder}")
         print("  Please compress this folder to a .zip file manually")
 

@@ -7,6 +7,7 @@ include( "InstanceManager" );
 include( "UniqueBonuses" );
 include( "MPGameOptions" );
 include( "TurnStatusBehavior" ); -- for turn status button behavior
+include( "ModdedMultiplayer" );
 
 -------------------------------------------------
 -- Globals
@@ -262,8 +263,11 @@ function LaunchGame()
 	if (PreGame.IsHotSeatGame()) then
 		-- In case they changed the DLC.  This won't do anything if it is already setup properly.
 		local prevCursor = UIManager:SetUICursor( 1 );
-		Modding.ActivateAllowedDLC();
+		ModdedMP.ActivateAllowedDLC();
 		UIManager:SetUICursor( prevCursor );
+	end
+	if (not ModdedMP.CanLaunch()) then
+		return;
 	end
 	Matchmaking.LaunchMultiplayerGame();
 
@@ -410,14 +414,14 @@ function DoCheckTeams()
     local teamTest = -1;
     
     -- Find the team of the first valid player.  We can't simply use the host's team because they could be an observer.
-    for i = 0, GameDefines.MAX_MAJOR_CIVS do
+    for i = 0, GameDefines.MAX_MAJOR_CIVS_CAPACITY - 1 do
 			if( PreGame.GetSlotStatus( i ) == SlotStatus.SS_COMPUTER or PreGame.GetSlotStatus( i ) == SlotStatus.SS_TAKEN ) then
 				teamTest = PreGame.GetTeam( i );
         break;
     	end
     end
     
-    for i = 0, GameDefines.MAX_MAJOR_CIVS do
+    for i = 0, GameDefines.MAX_MAJOR_CIVS_CAPACITY - 1 do
         if( PreGame.GetSlotStatus( i ) == SlotStatus.SS_COMPUTER or PreGame.GetSlotStatus( i ) == SlotStatus.SS_TAKEN ) then
         	if( PreGame.GetTeam( i ) ~= teamTest ) then
         	    m_bTeamsValid = true;
@@ -1192,6 +1196,7 @@ Events.MultiplayerGamePlayerUpdated.Add( OnDisconnectOrPossiblyUpdate );
 ----------------------------------------------------------------
 ----------------------------------------------------------------
 function OnDisconnect( playerID )
+	ModdedMP.OnPlayerDisconnected( playerID );
     if( ContextPtr:IsHidden() == false ) then
 			if(Network.IsPlayerKicked(playerID)) then
 				OnChat( playerID, -1, Locale.ConvertTextKey( "TXT_KEY_KICKED" ) );
@@ -1251,7 +1256,7 @@ function CheckGameAutoStart()
 
 	-- Check to make sure we don't have too many players for this map.
 	local totalPlayers = 0;
-	for i = 0, GameDefines.MAX_MAJOR_CIVS do
+	for i = 0, GameDefines.MAX_MAJOR_CIVS_CAPACITY - 1 do
 		if( PreGame.GetSlotStatus( i ) == SlotStatus.SS_COMPUTER or PreGame.GetSlotStatus( i ) == SlotStatus.SS_TAKEN ) then
 			if( PreGame.GetSlotClaim( i ) == SlotClaim.SLOTCLAIM_ASSIGNED ) then
 				totalPlayers = totalPlayers + 1;
@@ -1261,7 +1266,16 @@ function CheckGameAutoStart()
 	local maxPlayers = GetMaxPlayersForCurrentMap();
 	local bPlayerCountValid = (totalPlayers <= maxPlayers);
 		
-	if(m_bLaunchReady and m_bTeamsValid and bPlayerCountValid and not PreGame.GameStarted() and Network.IsEveryoneConnected()) then
+	local bModsConfirmed, tWaiting = ModdedMP.CanLaunch();
+	if(m_bLaunchReady and bModsConfirmed ~= true and not PreGame.GameStarted()) then
+		for _, playerID in ipairs(tWaiting) do
+			if( ModdedMP.ShouldWarn( playerID ) ) then
+				OnChat( playerID, -1, Locale.ConvertTextKey( "TXT_KEY_MODMP_WAITING" ) );
+			end
+		end
+	end
+
+	if(m_bLaunchReady and m_bTeamsValid and bPlayerCountValid and bModsConfirmed and not PreGame.GameStarted() and Network.IsEveryoneConnected()) then
 		-- Everyone has readied up and we can start.
 		if(PreGame.IsHotSeatGame()) then
 			-- Hotseat skips the countdown.
@@ -1280,6 +1294,8 @@ end
 -------------------------------------------------
 function OnPreGameDirty()
     if( ContextPtr:IsHidden() == false ) then
+		ModdedMP.HostPublish();
+		ModdedMP.CheckHost();
 	    UpdateDisplay();
 		UpdatePageTabView(true);
 		CheckGameAutoStart();  -- Check for autostart because this event could to due to a ready status changing.
@@ -1313,7 +1329,6 @@ end
 -------------------------------------------------
 function OnPingTimesChanged()
     if( ContextPtr:IsHidden() == false and not PreGame.IsHotSeatGame()) then
-
 		-- Get the Current Player List
 		local playerTable = Matchmaking.GetPlayerList();
 		
@@ -1410,7 +1425,7 @@ function UpdatePageTabView(bUpdateOnly)
 		if (PreGame.IsHotSeatGame()) then
 			-- In case they changed the DLC
 			local prevCursor = UIManager:SetUICursor( 1 );
-			local bChanged = Modding.ActivateAllowedDLC();																		
+			local bChanged = ModdedMP.ActivateAllowedDLC();
 			UIManager:SetUICursor( prevCursor );
 			
 			Events.SystemUpdateUI( SystemUpdateUIType.RestoreUI, "StagingRoom" );
@@ -1472,10 +1487,18 @@ function ShowHideHandler( bIsHide, bIsInit )
 		-- Activate only the DLC allowed for this MP game.  Mods will also deactivated/activate too.
 		if (not ContextPtr:IsHotLoad()) then
 			local prevCursor = UIManager:SetUICursor( 1 );
-			local bChanged = Modding.ActivateAllowedDLC();		
+			local bChanged = ModdedMP.ActivateAllowedDLC();
 			UIManager:SetUICursor( prevCursor );
-		
-			-- Send out an event to continue on, as the ActivateDLC may have swapped out the UI	
+		end
+
+		-- Mods-menu mods: every player must have the host's mods and DLC
+		ModdedMP.OnRoomShown(HandleExitRequest);
+		ModdedMP.HostPublish();
+		ModdedMP.CheckHost();
+
+		-- Send out an event to continue on, as the ActivateDLC may have swapped out the UI.
+		-- Not when leaving: the main menu would queue the room again once it is closed.
+		if (not ContextPtr:IsHotLoad() and not ModdedMP.IsLeaving()) then
 			Events.SystemUpdateUI( SystemUpdateUIType.RestoreUI, "StagingRoom" );
 		end
 				
@@ -1630,7 +1653,7 @@ function UpdateOptions()
     -- When there's 8 or more players connected to us (9 player game), warn that it's an unsupported game.
     
     local totalPlayers = 0;
-    for i = 0, GameDefines.MAX_MAJOR_CIVS do
+    for i = 0, GameDefines.MAX_MAJOR_CIVS_CAPACITY - 1 do
         if( PreGame.GetSlotStatus( i ) == SlotStatus.SS_COMPUTER or PreGame.GetSlotStatus( i ) == SlotStatus.SS_TAKEN ) then
 			if( PreGame.GetSlotClaim( i ) == SlotClaim.SLOTCLAIM_ASSIGNED ) then
 				totalPlayers = totalPlayers + 1;
@@ -1667,6 +1690,14 @@ function UpdateOptions()
 			end
 		end
 		
+		-- The Mods-menu mods the game runs with
+		for _, strMod in ipairs(ModdedMP.GetModsSummary()) do
+			local controlTable = g_AdvancedOptionIM:GetInstance();
+			g_AdvancedOptionsList[count] = controlTable;
+			controlTable.Text:SetText(strMod);
+			count = count + 1;
+		end
+
 		-- Update scrollable panel
 		Controls.AdvancedOptions:CalculateSize();
 		Controls.GameOptionsSummary:CalculateInternalSize();
@@ -1912,6 +1943,12 @@ end
 -------------------------------------------------
 local bFlipper = false;
 function OnChat( fromPlayer, toPlayer, text, eTargetType )
+	if( ModdedMP.OnChat( fromPlayer, text ) ) then
+		if( Matchmaking.IsHost() and ContextPtr:IsHidden() == false ) then
+			CheckGameAutoStart(); -- A player confirmed the mods.
+		end
+		return;
+	end
 	if( ContextPtr:IsHidden() == false and m_PlayerNames[ fromPlayer ] ~= nil ) then
 		local controlTable = {};
 		ContextPtr:BuildInstanceForControl( "ChatEntry", controlTable, Controls.ChatStack );
@@ -2000,7 +2037,7 @@ end
 -- create the slots
 ----------------------------------------------------------------
 function CreateSlots()
-	for i = 1, GameDefines.MAX_MAJOR_CIVS, 1 do
+	for i = 1, GameDefines.MAX_MAJOR_CIVS_CAPACITY, 1 do
 
 		local instance = {};
 		ContextPtr:BuildInstanceForControl( "PlayerSlot", instance, Controls.SlotStack );
@@ -2025,7 +2062,7 @@ end
 -- build the slots
 ----------------------------------------------------------------
 function BuildSlots()
-	for i = 1, GameDefines.MAX_MAJOR_CIVS, 1 do
+	for i = 1, GameDefines.MAX_MAJOR_CIVS_CAPACITY, 1 do
 
 		local instance = m_SlotInstances[i];
 		instance.Root:SetHide( true );

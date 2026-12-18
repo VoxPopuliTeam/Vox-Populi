@@ -82,6 +82,7 @@ uint FStringHash(LPCSTR pszStr)
 //////////////////////////////////////////////////////////////////////////////////////////////////
 
 CvGlobals gGlobals;
+int g_iNumMajorCivs = STANDARD_MAJOR_CIVS;
 
 //
 // CONSTRUCTOR
@@ -2446,29 +2447,18 @@ extern "C" {
 	__declspec(dllimport) int __stdcall MessageBoxA(void* hWnd, const char* lpText, const char* lpCaption, unsigned int uType);
 }
 
-// The installer's names for the builds: "43 Civ" for 43, no prefix for the standard 22
-static CvString MajorCivBuildName(int iMaxMajorCivs)
-{
-	if (iMaxMajorCivs == 22)
-		return "the standard version (22 major civilizations)";
-	if (iMaxMajorCivs == 43)
-		return "the 43 Civ version (43 major civilizations)";
-	return CvString::format("a version for %d major civilizations", iMaxMajorCivs);
-}
-
 void ReportMajorCivCountMismatch(bool bSave, int iOtherMaxMajorCivs)
 {
-	const CvString strThis = MajorCivBuildName(MAX_MAJOR_CIVS);
 	CvString strText;
 	if (!bSave)
-		strText = CvString::format("The host plays %s, but this game runs %s, so it cannot join this game.\n\n"
-			"Join with the same version as the host.", MajorCivBuildName(iOtherMaxMajorCivs).c_str(), strThis.c_str());
+		strText = CvString::format("The host's game has slots for %d major civilizations, but this version supports %d to %d, so it cannot join this game.\n\n"
+			"Join with the same version of the mod as the host.", iOtherMaxMajorCivs, STANDARD_MAJOR_CIVS, MAX_MAJOR_CIVS_CAPACITY);
 	else if (iOtherMaxMajorCivs < 0)
-		strText = CvString::format("This save was made with an older version of the mod, which this game, running %s, cannot load.\n\n"
-			"Load the save with the version that made it. The game will now close.", strThis.c_str());
+		strText = "This save was made with an older version of the mod, which this version cannot load.\n\n"
+			"Load the save with the version that made it. The game will now close.";
 	else
-		strText = CvString::format("This save was made with %s, but this game runs %s, which cannot load it.\n\n"
-			"Load the save with the version that made it. The game will now close.", MajorCivBuildName(iOtherMaxMajorCivs).c_str(), strThis.c_str());
+		strText = CvString::format("This save has slots for %d major civilizations, but this version supports %d to %d, so it cannot load the save.\n\n"
+			"Load the save with the version that made it. The game will now close.", iOtherMaxMajorCivs, STANDARD_MAJOR_CIVS, MAX_MAJOR_CIVS_CAPACITY);
 
 	CUSTOMLOG("%s", strText.c_str());
 	if (!AreErrorPopupsSuppressed())

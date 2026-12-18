@@ -93,7 +93,7 @@ CvGameCulture::~CvGameCulture(void)
 /// Run the turn culture computations for all the players
 void CvGameCulture::DoTurn()
 {
-	for (uint uiPlayer = 0; uiPlayer < MAX_MAJOR_CIVS; uiPlayer++)
+	for (int uiPlayer = 0; uiPlayer < MAX_MAJOR_CIVS; uiPlayer++)
 	{
 		PlayerTypes ePlayer = (PlayerTypes)uiPlayer;
 		CvPlayer &kPlayer = GET_PLAYER(ePlayer);
@@ -395,7 +395,7 @@ PlayerTypes CvGameCulture::GetGreatWorkController(int iIndex) const
 	//     for each slot
 	//       check to see if it holds this work
 
-	for (uint uiPlayer = 0; uiPlayer < MAX_MAJOR_CIVS; uiPlayer++)
+	for (int uiPlayer = 0; uiPlayer < MAX_MAJOR_CIVS; uiPlayer++)
 	{
 		PlayerTypes ePlayer = (PlayerTypes)uiPlayer;
 
@@ -455,7 +455,7 @@ CvCity* CvGameCulture::GetGreatWorkCity(int iIndex, BuildingTypes& eBuilding) co
 	//     for each slot
 	//       check to see if it holds this work
 
-	for (uint uiPlayer = 0; uiPlayer < MAX_MAJOR_CIVS; uiPlayer++)
+	for (int uiPlayer = 0; uiPlayer < MAX_MAJOR_CIVS; uiPlayer++)
 	{
 		PlayerTypes ePlayer = (PlayerTypes)uiPlayer;
 
@@ -499,7 +499,7 @@ int CvGameCulture::GetGreatWorkCurrentThemingBonus(int iIndex) const
 	//     for each slot
 	//       check to see if it holds this work
 
-	for (uint uiPlayer = 0; uiPlayer < MAX_MAJOR_CIVS; uiPlayer++)
+	for (int uiPlayer = 0; uiPlayer < MAX_MAJOR_CIVS; uiPlayer++)
 	{
 		PlayerTypes ePlayer = (PlayerTypes)uiPlayer;
 
@@ -931,7 +931,7 @@ void CvPlayerCulture::Init(CvPlayer* pPlayer)
 	m_iBoredomCache = 0;
 	m_iBoredomCacheTurn = 0;
 
-	for (int iI = 0; iI < MAX_MAJOR_CIVS; iI++)
+	for (int iI = 0; iI < MAX_MAJOR_CIVS_CAPACITY; iI++)
 	{
 		m_aiCulturalInfluenceTimes100[iI] = 0;
 		m_aiLastTurnCulturalInfluenceTimes100[iI] = 0;
@@ -5405,7 +5405,7 @@ int CvPlayerCulture::GetNumCivsFollowingIdeology(PolicyBranchTypes ePolicyBranch
 {
 	int iFollowers = 0;
 	// determine which civs have run out of techs to steal
-	for (uint ui = 0; ui < MAX_MAJOR_CIVS; ui++)
+	for (int ui = 0; ui < MAX_MAJOR_CIVS; ui++)
 	{
 		PlayerTypes eOtherPlayer = (PlayerTypes)ui;
 
@@ -5419,7 +5419,7 @@ int CvPlayerCulture::GetNumCivsFollowingAnyIdeology()
 {
 	int iFollowers = 0;
 	// determine which civs have run out of techs to steal
-	for (uint ui = 0; ui < MAX_MAJOR_CIVS; ui++)
+	for (int ui = 0; ui < MAX_MAJOR_CIVS; ui++)
 	{
 		PlayerTypes eOtherPlayer = (PlayerTypes)ui;
 
@@ -5435,7 +5435,7 @@ int CvPlayerCulture::GetMaxPropagandaDiplomatsWanted() const
 	int iRtnValue = 0;
 
 	// determine which civs have run out of techs to steal
-	for(uint ui = 0; ui < MAX_MAJOR_CIVS; ui++)
+	for(int ui = 0; ui < MAX_MAJOR_CIVS; ui++)
 	{
 		PlayerTypes eOtherPlayer = (PlayerTypes)ui;
 

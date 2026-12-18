@@ -4218,7 +4218,7 @@ int CvLuaPlayer::lChangeInfluenceOnAllPlayers(lua_State* L)
 	bool bModifyForGameSpeed = luaL_optbool(L, 4, false);
 
 	PlayerTypes eActivePlayer = GC.getGame().getActivePlayer();
-	for (uint uiPlayer = 0; uiPlayer < MAX_MAJOR_CIVS; uiPlayer++)
+	for (int uiPlayer = 0; uiPlayer < MAX_MAJOR_CIVS; uiPlayer++)
 	{
 		PlayerTypes eOtherPlayer = (PlayerTypes)uiPlayer;
 		if (eOtherPlayer != eActivePlayer) {
@@ -7098,7 +7098,7 @@ int CvLuaPlayer::lGetOthersGreatWorks(lua_State* L)
 	lua_createtable(L, 0, 0);
 	int index = 1;
 
-	for (uint uiPlayer = 0; uiPlayer < MAX_MAJOR_CIVS; uiPlayer++)
+	for (int uiPlayer = 0; uiPlayer < MAX_MAJOR_CIVS; uiPlayer++)
 	{
 		PlayerTypes eOtherPlayer = (PlayerTypes)uiPlayer;
 

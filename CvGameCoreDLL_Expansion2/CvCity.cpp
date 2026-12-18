@@ -14036,7 +14036,7 @@ void CvCity::processBuilding(BuildingTypes eBuilding, int iChange, bool bFirst, 
 
 		if (pBuildingInfo->AffectSpiesNow() && iChange > 0)
 		{
-			for (uint ui = 0; ui < MAX_MAJOR_CIVS; ui++)
+			for (int ui = 0; ui < MAX_MAJOR_CIVS; ui++)
 			{
 				PlayerTypes ePlayer = (PlayerTypes)ui;
 				GET_PLAYER(ePlayer).GetEspionage()->UpdateCity(this);
@@ -26089,7 +26089,7 @@ int CvCity::CalculateCitySecurity(CvString* toolTipSink) const
 	if (/*0*/ GD_INT_GET(ESPIONAGE_SECURITY_NOT_ALL_HAVE_SPIES) != 0)
 	{
 		bool bAllPlayersHaveSpies = true;
-		for (uint ui = 0; ui < MAX_MAJOR_CIVS; ui++)
+		for (int ui = 0; ui < MAX_MAJOR_CIVS; ui++)
 		{
 			PlayerTypes ePlayer = (PlayerTypes)ui;
 			if (GET_PLAYER(ePlayer).isAlive() && GET_PLAYER(ePlayer).GetEspionage()->GetNumSpies() == 0)

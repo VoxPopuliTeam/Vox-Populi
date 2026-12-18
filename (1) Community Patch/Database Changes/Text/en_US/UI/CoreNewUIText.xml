@@ -4410,5 +4410,64 @@
 		<Row Tag="TXT_KEY_MP_FILL_AI_BUTTON_TT">
 			<Text>Turn every open slot nobody has joined into an AI player, up to the player limit of the map.</Text>
 		</Row>
+		<!-- Multiplayer with Mods-menu mods (ModdedMultiplayer.lua) -->
+		<Row Tag="TXT_KEY_MODMP_MISMATCH">
+			<Text>You cannot join this game: every player needs the same mods and DLC as the host. Yours differ:</Text>
+		</Row>
+		<Row Tag="TXT_KEY_MODMP_MORE">
+			<Text>[ICON_BULLET] {1_Num} more</Text>
+		</Row>
+		<Row Tag="TXT_KEY_MODMP_MISSING_MOD">
+			<Text>[ICON_BULLET] Missing mod: {1_Name} (v. {2_Num})</Text>
+		</Row>
+		<Row Tag="TXT_KEY_MODMP_EXTRA_MOD">
+			<Text>[ICON_BULLET] Mod the host does not use: {1_Name} (v. {2_Num})</Text>
+		</Row>
+		<Row Tag="TXT_KEY_MODMP_OTHER_VERSION">
+			<Text>[ICON_BULLET] {1_Name}: the host has version {2_Num}, you have version {3_Num}</Text>
+		</Row>
+		<Row Tag="TXT_KEY_MODMP_MISSING_DLC">
+			<Text>[ICON_BULLET] Missing DLC: {1_Name}</Text>
+		</Row>
+		<Row Tag="TXT_KEY_MODMP_EXTRA_DLC">
+			<Text>[ICON_BULLET] DLC the host does not use: {1_Name}</Text>
+		</Row>
+		<Row Tag="TXT_KEY_MODMP_HOST_UNMODDED">
+			<Text>You cannot join this game with mods active: the host does not use mods from the Mods menu, or does not check them. To join a game without mods, use Multiplayer in the main menu.</Text>
+		</Row>
+		<Row Tag="TXT_KEY_MODMP_CANNOT_KEEP">
+			<Text>This game cannot keep the mods activated in the Mods menu when a multiplayer game starts: the Community Patch's BIN_HOOKS option is off, or this version of Civilization V is not supported. To play without mods, use Multiplayer in the main menu.</Text>
+		</Row>
+		<Row Tag="TXT_KEY_MODMP_WAITING">
+			<Text>[COLOR_NEGATIVE_TEXT]has not confirmed that they run the host's mods and DLC. The game cannot start until every player has.[ENDCOLOR]</Text>
+		</Row>
+		<Row Tag="TXT_KEY_MODMP_NO_CHECK">
+			<Text>{1_Name} cannot play in this game: it uses the mods activated in the Mods menu, and their game does not check them (an older version, or no Mods-menu mods). {1_Name} is removed from the room.</Text>
+		</Row>
+		<!-- Game browser Mods column (ModdedMultiplayer.lua, Lobby.lua) -->
+		<Row Tag="TXT_KEY_MODMP_LOBBY_MATCH">
+			<Text>Match</Text>
+		</Row>
+		<Row Tag="TXT_KEY_MODMP_LOBBY_MATCH_TT">
+			<Text>This game uses the same mods ({1_Num}) and DLC as you.</Text>
+		</Row>
+		<Row Tag="TXT_KEY_MODMP_LOBBY_DIFFER">
+			<Text>Differ</Text>
+		</Row>
+		<Row Tag="TXT_KEY_MODMP_LOBBY_DIFFER_TT">
+			<Text>You cannot join this game: every player needs the same mods (same versions) and DLC as the host. Yours differ:</Text>
+		</Row>
+		<Row Tag="TXT_KEY_MODMP_LOBBY_MISSING_MODS">
+			<Text>[ICON_BULLET] Mods the host uses that you do not have: {1_Num}</Text>
+		</Row>
+		<Row Tag="TXT_KEY_MODMP_LOBBY_DLC">
+			<Text>[ICON_BULLET] DLC: yours differ from the host's (see the DLC column)</Text>
+		</Row>
+		<Row Tag="TXT_KEY_MODMP_LOBBY_HOST_MODS">
+			<Text>[ICON_BULLET] The host uses {1_Num} mods; the list is too long to compare here.</Text>
+		</Row>
+		<Row Tag="TXT_KEY_MODMP_LOBBY_UNKNOWN">
+			<Text>The mods of this game cannot be compared here. The room checks them after you join.</Text>
+		</Row>
 	</Language_en_US>
 </GameData>

@@ -100,8 +100,8 @@ private:
 	// Stuff relating to guessing what other Players are up to
 	// **********
 
-	int m_eGuessOtherPlayerActiveGrandStrategy[MAX_MAJOR_CIVS];
-	int m_eGuessOtherPlayerActiveGrandStrategyConfidence[MAX_MAJOR_CIVS];
+	int m_eGuessOtherPlayerActiveGrandStrategy[MAX_MAJOR_CIVS_CAPACITY];
+	int m_eGuessOtherPlayerActiveGrandStrategyConfidence[MAX_MAJOR_CIVS_CAPACITY];
 
 	// caching for faster accesss without a hash lookup
 	int m_iFlavorGold;

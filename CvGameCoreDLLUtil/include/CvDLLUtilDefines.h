@@ -24,13 +24,16 @@
 #define MAX_CIV_PLAYERS										(63)
 #define MAX_CIV_TEAMS										(MAX_CIV_PLAYERS)
 
-#if defined(MOD_GLOBAL_MAX_MAJOR_CIVS)
-#define MAX_PREGAME_MAJOR_CIVS                              (22)
-#define MAX_MAJOR_CIVS										MOD_GLOBAL_MAX_MAJOR_CIVS
-#else
-#define MAX_MAJOR_CIVS										(22)
-#endif
+// The number of major civs of the standard version
+#define STANDARD_MAJOR_CIVS									(22)
+// Room in the per-civ arrays: MAX_MAJOR_CIVS can be set from STANDARD_MAJOR_CIVS up to MAX_MAJOR_CIVS_CAPACITY
+#define MAX_MAJOR_CIVS_CAPACITY								(43)
+#define MAX_MINOR_CIVS_CAPACITY								(MAX_CIV_PLAYERS - STANDARD_MAJOR_CIVS)
+// The number of major civs of this game, set when it starts, loads or is joined (CvPreGame::setNumMajorCivs)
+extern int g_iNumMajorCivs;
+#define MAX_MAJOR_CIVS										(g_iNumMajorCivs)
 #define MAX_MINOR_CIVS										(MAX_CIV_PLAYERS - MAX_MAJOR_CIVS)
+inline bool IsStandardMajorCivCount() { return MAX_MAJOR_CIVS == STANDARD_MAJOR_CIVS; }
 
 #define MAX_PLAYERS											(MAX_CIV_PLAYERS + 1)
 #define MAX_TEAMS											(MAX_PLAYERS)

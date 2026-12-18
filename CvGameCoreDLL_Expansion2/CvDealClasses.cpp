@@ -4232,9 +4232,9 @@ void CvGameDeals::Init()
 	m_HistoricalDeals.clear();
 	m_iNextDealID = 0;
 
-	for (int i = 0; i < MAX_MAJOR_CIVS; i++)
+	for (int i = 0; i < MAX_MAJOR_CIVS_CAPACITY; i++)
 	{
-		for (int j = 0; j < MAX_MAJOR_CIVS; j++)
+		for (int j = 0; j < MAX_MAJOR_CIVS_CAPACITY; j++)
 		{
 			m_aaiRenewDeal[i][j] = -1;
 		}
@@ -4285,9 +4285,9 @@ CvDeal* CvGameDeals::GetRenewDeal(PlayerTypes ePlayer1, PlayerTypes ePlayer2)
 
 void CvGameDeals::ClearAllRenewDealIDs()
 {
-	for (int i = 0; i < MAX_MAJOR_CIVS; i++)
+	for (int i = 0; i < MAX_MAJOR_CIVS_CAPACITY; i++)
 	{
-		for (int j = 0; j < MAX_MAJOR_CIVS; j++)
+		for (int j = 0; j < MAX_MAJOR_CIVS_CAPACITY; j++)
 		{
 			m_aaiRenewDeal[i][j] = -1;
 		}

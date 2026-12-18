@@ -5033,7 +5033,7 @@ bool EconomicAIHelpers::IsTestStrategy_TechLeader(CvPlayer* pPlayer)
 
 	int iNumOtherPlayers = 0;
 	int iNumPlayersAheadInTech = 0;
-	for(uint ui = 0; ui < MAX_MAJOR_CIVS; ui++)
+	for(int ui = 0; ui < MAX_MAJOR_CIVS; ui++)
 	{
 		PlayerTypes ePlayer = (PlayerTypes)ui;
 		if(!GET_PLAYER(ePlayer).isAlive())

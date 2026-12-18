@@ -1746,7 +1746,7 @@ void CvGameTrade::DoAutoWarPlundering(TeamTypes eTeam1, TeamTypes eTeam2)
 		}
 
 		// walk through each player on the team
-		for (uint uiPlayer = 0; uiPlayer < MAX_MAJOR_CIVS; uiPlayer++)
+		for (int uiPlayer = 0; uiPlayer < MAX_MAJOR_CIVS; uiPlayer++)
 		{
 			PlayerTypes eTRPlayer = (PlayerTypes)uiPlayer;
 			if (GET_PLAYER(eTRPlayer).getTeam() != eTRTeam)
@@ -1885,9 +1885,9 @@ CvCity* CvGameTrade::GetDestCity(const TradeConnection& kTradeConnection)
 //	--------------------------------------------------------------------------------
 void CvGameTrade::ResetTechDifference ()
 {
-	for (uint ui = 0; ui < MAX_MAJOR_CIVS; ui++)
+	for (int ui = 0; ui < MAX_MAJOR_CIVS_CAPACITY; ui++)
 	{
-		for (uint ui2 = 0; ui2 < MAX_MAJOR_CIVS; ui2++)
+		for (int ui2 = 0; ui2 < MAX_MAJOR_CIVS_CAPACITY; ui2++)
 		{
 			m_aaiTechDifference[ui][ui2] = -1; // undefined
 		}
@@ -1903,12 +1903,12 @@ void CvGameTrade::BuildTechDifference ()
 	}
 
 	// for each major civ
-	for (uint uiPlayer1 = 0; uiPlayer1 < MAX_MAJOR_CIVS; uiPlayer1++)
+	for (int uiPlayer1 = 0; uiPlayer1 < MAX_MAJOR_CIVS; uiPlayer1++)
 	{
 		PlayerTypes ePlayer1 = (PlayerTypes)uiPlayer1;
 		TeamTypes eTeam1 = GET_PLAYER(ePlayer1).getTeam();
 
-		for (uint uiPlayer2 = 0; uiPlayer2 < MAX_MAJOR_CIVS; uiPlayer2++)
+		for (int uiPlayer2 = 0; uiPlayer2 < MAX_MAJOR_CIVS; uiPlayer2++)
 		{	
 			PlayerTypes ePlayer2 = (PlayerTypes)uiPlayer2;
 			TeamTypes eTeam2 = GET_PLAYER(ePlayer2).getTeam();
@@ -1980,9 +1980,9 @@ int CvGameTrade::GetTechDifference(PlayerTypes ePlayer, PlayerTypes ePlayer2)
 //	--------------------------------------------------------------------------------
 void CvGameTrade::ResetPolicyDifference()
 {
-	for (uint ui = 0; ui < MAX_MAJOR_CIVS; ui++)
+	for (int ui = 0; ui < MAX_MAJOR_CIVS_CAPACITY; ui++)
 	{
-		for (uint ui2 = 0; ui2 < MAX_MAJOR_CIVS; ui2++)
+		for (int ui2 = 0; ui2 < MAX_MAJOR_CIVS_CAPACITY; ui2++)
 		{
 			m_aaiPolicyDifference[ui][ui2] = -1; // undefined
 		}
@@ -1998,12 +1998,12 @@ void CvGameTrade::BuildPolicyDifference()
 	}
 
 	// for each major civ
-	for (uint uiPlayer1 = 0; uiPlayer1 < MAX_MAJOR_CIVS; uiPlayer1++)
+	for (int uiPlayer1 = 0; uiPlayer1 < MAX_MAJOR_CIVS; uiPlayer1++)
 	{
 		PlayerTypes ePlayer1 = (PlayerTypes)uiPlayer1;
 		TeamTypes eTeam1 = GET_PLAYER(ePlayer1).getTeam();
 
-		for (uint uiPlayer2 = 0; uiPlayer2 < MAX_MAJOR_CIVS; uiPlayer2++)
+		for (int uiPlayer2 = 0; uiPlayer2 < MAX_MAJOR_CIVS; uiPlayer2++)
 		{
 			PlayerTypes ePlayer2 = (PlayerTypes)uiPlayer2;
 			TeamTypes eTeam2 = GET_PLAYER(ePlayer2).getTeam();
