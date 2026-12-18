@@ -33,6 +33,8 @@ local GameInfoCache = VP.GameInfoCache;
 local GetCivsFromTrait = VP.GetCivsFromTrait;
 local GetGreatPersonInfoFromSpecialist = VP.GetGreatPersonInfoFromSpecialist;
 local CustomModOptionEnabled = CPK.Misc.CustomModOptionEnabled;
+local StringBuilder = CPK.Util.StringBuilder;
+local Color = CPK.Text.Color;
 
 -- Mod options
 local MOD_BALANCE_VP = CustomModOptionEnabled("BALANCE_VP");
@@ -58,60 +60,11 @@ local EMPTY_SLOT_STRING = L("TXT_KEY_CITYVIEW_EMPTY_SLOT");
 
 -- Helper functions
 
---- @param strColor string The open tag of the color, e.g. `[COLOR_POSITIVE_TEXT]`
---- @param strText string The text to be colored
---- @return string
-local function TextColor(strColor, strText)
-	return strColor .. strText .."[ENDCOLOR]";
-end
-
---- Surround a unit name with `[COLOR_YELLOW]`
---- @param strText string
---- @return string
-local function UnitColor(strText)
-	return TextColor("[COLOR_YELLOW]", strText);
-end
-
---- Surround a building name with `[COLOR_YIELD_FOOD]`
---- @param strText string
---- @return string
-local function BuildingColor(strText)
-	return TextColor("[COLOR_YIELD_FOOD]", strText);
-end
-
---- Surround a project name with `[COLOR_CITY_BLUE]`
---- @param strText string
---- @return string
-local function ProjectColor(strText)
-	return TextColor("[COLOR_CITY_BLUE]", strText);
-end
-
---- Surround a policy name with `[COLOR_MAGENTA]`
---- @param strText string
---- @return string
-local function PolicyColor(strText)
-	return TextColor("[COLOR_MAGENTA]", strText);
-end
-
---- Surround a tech name with `[COLOR_CYAN]`
---- @param strText string
---- @return string
-local function TechColor(strText)
-	return TextColor("[COLOR_CYAN]", strText);
-end
-
---- Surround a belief name with `[COLOR_WHITE]`
---- @param strText string
---- @return string
-local function BeliefColor(strText)
-	return TextColor("[COLOR_WHITE]", strText);
-end
-
 --- Return something like ` (<Tech name>)`, or empty string if `kTechInfo` is `nil`
 --- @param kTechInfo table|nil The row in Technologies table
 --- @return string
 local function AppendTech(kTechInfo)
-	return kTechInfo and TechColor(string.format(" (%s)", L(kTechInfo.Description))) or "";
+	return kTechInfo and Color.Tech(string.format(" (%s)", L(kTechInfo.Description))) or "";
 end
 
 --- Append `in all Cities` (or localized version) to the input string
@@ -362,14 +315,14 @@ local function AddTooltipIfTrue(tTooltipList, strTextKey, bCondition, ...)
 end
 
 local tGroupableTypeColors = {
-	Resources = "",
-	Features = "[COLOR_PLAYER_DARK_GREEN_TEXT]",
-	Terrains = "[COLOR_PLAYER_DARK_GREEN_TEXT]",
-	Plots = "[COLOR_PLAYER_DARK_GREEN_TEXT]",
-	Specialists = "[COLOR_POSITIVE_TEXT]",
-	BuildingClasses = "[COLOR_YIELD_FOOD]",
-	Buildings = "[COLOR_YIELD_FOOD]",
-	Improvements = "[COLOR_POSITIVE_TEXT]",
+	Resources = true, -- no color, but groupable
+	Features = Color.Feature,
+	Terrains = Color.Terrain,
+	Plots = Color.Plot,
+	Specialists = Color.Positive,
+	BuildingClasses = Color.Building,
+	Buildings = Color.Building,
+	Improvements = Color.Positive,
 };
 
 --- Generic version of the AddTooltipsYieldTable functions, not supposed to be called directly.
@@ -388,8 +341,8 @@ local function AddTooltipsYieldTableGeneric(tTooltipList, strTextKey, tYieldTabl
 	local GetStringFunc = bModifier and GetYieldModifierString or GetYieldBoostString;
 	local AddTooltipFunc = bGlobal and (bEraScaling and AddTooltipGlobalEraScaling or AddTooltipGlobal) or (bEraScaling and AddTooltipEraScaling or AddTooltip);
 	if strOtherTypeTable then
-		local strColor = tGroupableTypeColors[strOtherTypeTable];
-		if strColor then
+		local color = tGroupableTypeColors[strOtherTypeTable];
+		if color then
 			-- Group items by their yield boost string for merging
 			local tItemsByYields = {};
 			local tYieldsOrder = {};
@@ -412,7 +365,7 @@ local function AddTooltipsYieldTableGeneric(tTooltipList, strTextKey, tYieldTabl
 						if strOtherTypeTable == "Resources" then
 							strName = kOtherTypeInfo.IconString .. " " .. L(kOtherTypeInfo.Description);
 						else
-							strName = strColor .. L(kOtherTypeInfo.Description) .. "[ENDCOLOR]";
+							strName = color(L(kOtherTypeInfo.Description));
 						end
 						table.insert(tItemsByYields[strYields], strName);
 					end
@@ -581,8 +534,8 @@ local function AddTooltipsYieldFractionTableGeneric(tTooltipList, strTextKey, tY
 	end
 	local AddTooltipFunc = bGlobal and AddTooltipGlobal or AddTooltip;
 	if strOtherTypeTable then
-		local strColor = tGroupableTypeColors[strOtherTypeTable];
-		if strColor then
+		local color = tGroupableTypeColors[strOtherTypeTable];
+		if color then
 			-- Group items by their yield boost string for merging
 			local tItemsByYields = {};
 			local tYieldsOrder = {};
@@ -605,7 +558,7 @@ local function AddTooltipsYieldFractionTableGeneric(tTooltipList, strTextKey, tY
 						if strOtherTypeTable == "Resources" then
 							strName = kOtherTypeInfo.IconString .. " " .. L(kOtherTypeInfo.Description);
 						else
-							strName = strColor .. L(kOtherTypeInfo.Description) .. "[ENDCOLOR]";
+							strName = color(L(kOtherTypeInfo.Description));
 						end
 						table.insert(tItemsByYields[strYields], strName);
 					end
@@ -806,7 +759,7 @@ function GetHelpTextForUnit(eUnit, bIncludeRequirementsInfo, pCity, bExcludeName
 
 	-- Name
 	if not bExcludeName then
-		local strName = UnitColor(Locale.ToUpper(L(kUnitInfo.Description)));
+		local strName = Color.Unit(Locale.ToUpper(L(kUnitInfo.Description)));
 		local strUnitCombatType = strCurrentEraCombatType or kUnitInfo.CombatClass;
 		if strUnitCombatType then
 			if strUnitCombatType == "UNITCOMBAT_ARCHER" and kUnitInfo.IsMounted then
@@ -1713,7 +1666,7 @@ function GetHelpTextForBuilding(eBuilding, bExcludeName, _, bNoMaintenance, pCit
 
 	-- Name
 	if not bExcludeName then
-		local strName = BuildingColor(Locale.ToUpper(L(kBuildingInfo.Description)));
+		local strName = Color.Building(Locale.ToUpper(L(kBuildingInfo.Description)));
 		if pCity and MOD_BALANCE_BUILDING_INVESTMENTS then
 			if iInvestedCost > 0 then
 				strName = strName .. L("TXT_KEY_INVESTED");
@@ -4631,4 +4584,158 @@ function GetReligionTooltip(pCity)
 	end
 
 	return table.concat(tLines, "[NEWLINE]");
+end
+
+----------------------------------------------------------------
+-- City banner tooltips
+----------------------------------------------------------------
+
+--- @param pCity City
+--- @return string
+function GetCityBannerButtonTooltip(pCity)
+	local eActivePlayer = Game.GetActivePlayer();
+	local eActiveTeam = Game.GetActiveTeam();
+	local pActiveTeam = Teams[eActiveTeam];
+	local ePlayer = pCity:GetOwner();
+	local pPlayer = Players[ePlayer];
+	local sbTooltip = StringBuilder:New();
+
+	-- Resources
+	local sbResources = StringBuilder:New();
+	local tResourceCount = {}; --- @type table<ResourceType, table<string, integer>>
+	for pPlot in pCity:Plots() do
+		if pPlot:IsRevealed(eActiveTeam, true) then
+			local eResource = pPlot:GetResourceType(eActiveTeam);
+			local iQuantity = pPlot:GetNumResource();
+
+			-- Ignore bonus resources
+			if eResource ~= -1 and Game.GetResourceUsageType(eResource) ~= ResourceUsageTypes.RESOURCEUSAGE_BONUS then
+				tResourceCount[eResource] = tResourceCount[eResource] or {Connected = 0, NotConnected = 0};
+				local eImprovement = pPlot:GetImprovementType();
+				if pPlot:IsCity() or (eImprovement ~= -1 and pPlot:IsResourceConnectedByImprovement(eImprovement) and
+				not pPlot:IsImprovementPillaged()) then
+					tResourceCount[eResource].Connected = tResourceCount[eResource].Connected + iQuantity;
+				else
+					tResourceCount[eResource].NotConnected = tResourceCount[eResource].NotConnected + iQuantity;
+				end
+			end
+		end
+	end
+
+	for eResource, tCount in pairs(tResourceCount) do
+		local kResourceInfo = GameInfo.Resources[eResource];
+		if tCount.Connected > 0 then
+			sbResources:Append(Color.Positive(tCount.Connected .. kResourceInfo.IconString));
+		end
+		if tCount.NotConnected > 0 then
+			sbResources:Append(Color.Warning(tCount.NotConnected .. kResourceInfo.IconString));
+		end
+	end
+
+	-- City name: on the same line as resources
+	local strCityName = pCity:GetName();
+	if ePlayer == Game.GetActivePlayer() or (pPlayer:IsMinorCiv() and strCityName == pPlayer:GetCivilizationDescription()) then
+		sbTooltip:Append(strCityName .. " " .. sbResources:Concat());
+	else
+		sbTooltip:Append(L("TXT_KEY_CITY_OF", pPlayer:GetCivilizationAdjectiveKey(), strCityName) .. " " .. sbResources:Concat());
+	end
+
+	-- Border growth
+	if pCity:GetTeam() == eActiveTeam then
+		local fCultureStored = pCity:GetJONSCultureStoredTimes100() / 100;
+		local iCultureNeeded = pCity:GetJONSCultureThreshold();
+		local fBorderGrowth = pCity:GetYieldRateTimes100(YieldTypes.YIELD_CULTURE_LOCAL) / 100;
+		if fBorderGrowth > 0 then
+			local iTurnsToExpand = math.max(1, math.ceil((iCultureNeeded - fCultureStored) / fBorderGrowth));
+			sbTooltip:Append(Color.Culture(L("TXT_KEY_CITYVIEW_TURNS_TILL_TILE_TEXT", iTurnsToExpand)));
+		end
+	end
+
+	-- Religion (only if no majority)
+	if pCity:GetReligiousMajority() == ReligionTypes.NO_RELIGION then
+		sbTooltip:Append(GetReligionTooltip(pCity));
+	end
+
+	-- World Wonders
+	local sbWonders = StringBuilder:New();
+	for eBuilding, kBuildingInfo in GameInfoCache("Buildings") do
+		if Game.IsWorldWonderClass(GameInfoTypes[kBuildingInfo.BuildingClass]) and pCity:HasBuilding(eBuilding) then
+			sbWonders:Append(Color.Building(L(kBuildingInfo.Description)));
+		end
+	end
+
+	sbTooltip:Append(L("TXT_KEY_CITY_BANNER_WORLD_WONDERS", sbWonders:Concat(", ")));
+
+	-- Warmonger penalty
+	if pPlayer:IsAtWarWith(eActivePlayer) then
+		sbTooltip:Append(pPlayer:GetWarmongerPreviewString(ePlayer, pCity, eActivePlayer));
+		if pCity:GetOriginalOwner() ~= ePlayer then
+			sbTooltip:Append(pPlayer:GetLiberationPreviewString(pCity:GetOriginalOwner(), pCity, eActivePlayer));
+		end
+		if Game.IsOption(GameOptionTypes.GAMEOPTION_ALWAYS_WAR) then
+			sbTooltip:Append(L("TXT_KEY_ALWAYS_AT_WAR_WITH_CITY"));
+		end
+	end
+
+	-- The actual "tooltip": what clicking on this button does
+	if ePlayer == eActivePlayer then
+		sbTooltip:Append(L("TXT_KEY_CITY_ENTER_CITY_SCREEN"));
+	elseif pCity:GetTeam() == eActiveTeam then
+		sbTooltip:Append(L("TXT_KEY_CITY_TEAMMATE"));
+	elseif pActiveTeam:IsHasMet(pCity:GetTeam()) then
+		sbTooltip:Append(L("TXT_KEY_TALK_TO_PLAYER"));
+	else
+		sbTooltip:Append(L("TXT_KEY_HAVENT_MET"));
+	end
+
+	return sbTooltip:Concat("[NEWLINE]" .. SEPARATOR_STRING .. "[NEWLINE]");
+end
+
+--- @param pCity City
+--- @return string
+function GetCityConnectionTooltip(pCity)
+	return string.format("%s (%+g[ICON_GOLD])", L("TXT_KEY_CITY_CONNECTED"), pCity:GetConnectionGoldTimes100() / 100);
+end
+
+--- @param pCity City
+--- @return string
+function GetCityIndustrialConnectionTooltip(pCity)
+	return string.format("%s (%+g[ICON_GOLD]/[ICON_PRODUCTION])", L("TXT_KEY_CITY_INDUSTRIAL_CONNECTED"), pCity:GetConnectionGoldTimes100() / 100);
+end
+
+--- @param pCity City
+--- @return string
+function GetCityFranchiseTooltip(pCity)
+	if Game.GetNumCorporationsFounded() < 1 then
+		return "";
+	end
+
+	local sbFranchise = StringBuilder:New();
+	for eCorporation, kCorporationInfo in GameInfoCache("Corporations") do
+		local eFounder = Game.GetCorporationFounder(eCorporation);
+		if eFounder ~= -1 and pCity:IsFranchised(eFounder) then
+			local eFranchise = GetUniqueBuildingFromBuildingClass(GameInfoTypes[kCorporationInfo.FranchiseBuildingClass], Players[eFounder]);
+			if eFranchise ~= -1 then
+				local kFranchiseInfo = GameInfo.Buildings[eFranchise];
+				sbFranchise:Append(L("TXT_KEY_CORPORATION_FRANCHISE_TT", kFranchiseInfo.Description, kFranchiseInfo.Help));
+			end
+		end
+	end
+
+	return sbFranchise:Concat("[NEWLINE]");
+end
+
+--- @param pCity City
+--- @return string
+function GetCityUnhappinessTooltip(pCity)
+	local iDelta = pCity:getHappinessDelta();
+	if iDelta < 0 then
+		return L("TXT_KEY_CITY_UNHAPPY", iDelta * -1) .. "[NEWLINE][NEWLINE]" .. pCity:GetCityUnhappinessBreakdown(false, true);
+	end
+
+	if iDelta == 0 then
+		return pCity:GetCityUnhappinessBreakdown(false, true);
+	end
+
+	return "";
 end

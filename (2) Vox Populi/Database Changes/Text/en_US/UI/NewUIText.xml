@@ -1144,51 +1144,6 @@
 		<Row Tag="TXT_KEY_CITYVIEW_NOFREESPECIALIST_TEXT">
 			<Text>[ICON_URBANIZATION] Urbanization per new Specialist</Text>
 		</Row>
-		<Row Tag="TXT_KEY_CITY_MINED">
-			<Text>Enemy Naval Units and Embarked Units expend all [ICON_MOVES] Movement when entering water territory owned by this City. Units ending their turn in Ocean tiles owned by this City take [COLOR_NEGATIVE_TEXT]5 Damage[ENDCOLOR].</Text>
-		</Row>
-		<Row Tag="TXT_KEY_CITY_HAS_OBSTACLE">
-			<Text>Enemy Land Units expend all [ICON_MOVES] Movement when entering land territory owned by this City.</Text>
-		</Row>
-		<Row Tag="TXT_KEY_CITY_HAS_OBSTACLE_WATER">
-			<Text>Enemy Naval Units and Embarked Units expend all [ICON_MOVES] Movement when entering water territory owned by this City.</Text>
-		</Row>
-		<Row Tag="TXT_KEY_CITY_HAS_AIRLIFT">
-			<Text>Allows [COLOR_POSITIVE_TEXT]Airlifts[ENDCOLOR] to or from this City.</Text>
-		</Row>
-		<Row Tag="TXT_KEY_CITY_HAS_SEALIFT">
-			<Text>Allows [COLOR_POSITIVE_TEXT]Transportation[ENDCOLOR] to or from this City.</Text>
-		</Row>
-		<Row Tag="TXT_KEY_CORPORATION_OFFICEHQ_TT">
-			<Text>[ICON_CAPITAL] Headquarters of [COLOR_POSITIVE_TEXT]{1_Name}[ENDCOLOR]</Text>
-		</Row>
-		<Row Tag="TXT_KEY_CORPORATION_OFFICEHQ_TT2">
-			<Text>Capturing [COLOR_POSITIVE_TEXT]{1_Name}[ENDCOLOR] will always result in the destruction of the Headquarters, closing all active Offices and Franchises but permits others to rebuild its Headquarters once more.</Text>
-		</Row>
-		<Row Tag="TXT_KEY_CORPORATION_OFFICE_TT">
-			<Text>Office of [COLOR_POSITIVE_TEXT]{1_Name}[ENDCOLOR]</Text>
-		</Row>
-		<Row Tag="TXT_KEY_CORPORATION_OFFICE_TT2">
-			<Text>A completed [ICON_INTERNATIONAL_TRADE] Trade Route from or to [COLOR_POSITIVE_TEXT]{1_Name}[ENDCOLOR] will attempt to establish a [ICON_FRANCHISE] [COLOR_POSITIVE_TEXT]Franchise[ENDCOLOR] in foreign cities.</Text>
-		</Row>
-		<Row Tag="TXT_KEY_CITY_STATE_CULTURED_TT_ANNEXED">
-			<Text>A conquered [COLOR_POSITIVE_TEXT]Cultured[ENDCOLOR] City-State will provide you gifts of [ICON_CULTURE] Culture, allowing you to obtain Social Policies more quickly.</Text>
-		</Row>
-		<Row Tag="TXT_KEY_CITY_STATE_MILITARISTIC_NO_UU_TT_ANNEXED">
-			<Text>A conquered [COLOR_POSITIVE_TEXT]Militaristic[ENDCOLOR] City-State will provide you occasional gifts of advanced military units.</Text>
-		</Row>
-		<Row Tag="TXT_KEY_CITY_STATE_MILITARISTIC_TT_ANNEXED">
-			<Text>A conquered [COLOR_POSITIVE_TEXT]Militaristic[ENDCOLOR] City-State will provide you occasional gifts of advanced military units.[NEWLINE][NEWLINE]They know the secrets of the [COLOR_POSITIVE_TEXT]{@1_UniqueUnitName}[ENDCOLOR]. If you have researched [COLOR_CYAN]{@2_PrereqTech}[ENDCOLOR], they will provide that unit as their gift.</Text>
-		</Row>
-		<Row Tag="TXT_KEY_CITY_STATE_MARITIME_TT_ANNEXED">
-			<Text>A conquered [COLOR_POSITIVE_TEXT]Maritime[ENDCOLOR] City-State will boost the [ICON_FOOD] Food of your [ICON_CAPITAL] Capital greatly, and all of your cities.</Text>
-		</Row>
-		<Row Tag="TXT_KEY_CITY_STATE_MERCANTILE_TT_ANNEXED">
-			<Text>A conquered [COLOR_POSITIVE_TEXT]Mercantile[ENDCOLOR] City-State will provide extra [ICON_HAPPINESS_1] Happiness in your empire, and manufactures special luxury resources which cannot be acquired any other way.</Text>
-		</Row>
-		<Row Tag="TXT_KEY_CITY_STATE_RELIGIOUS_TT_ANNEXED">
-			<Text>A conquered [COLOR_POSITIVE_TEXT]Religious[ENDCOLOR] City-State will increase your [ICON_PEACE] Faith, allowing you to empower your religion with new beliefs and units.</Text>
-		</Row>
 		<Row Tag="TXT_KEY_CITY_PRODUCTION_AUTOMATED">
 			<Text>[ICON_AUTOMATED] Production automated</Text>
 		</Row>
