@@ -11,3 +11,7 @@ WHERE BuildType IN (
 	'BUILD_REMOVE_MARSH',
 	'BUILD_SCRUB_FALLOUT'
 );
+
+UPDATE BuildFeatures
+SET Production = 20
+WHERE FeatureType = 'FEATURE_JUNGLE' AND Remove = 1;
