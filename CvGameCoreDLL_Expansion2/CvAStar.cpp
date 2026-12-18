@@ -264,10 +264,8 @@ void CvAStar::Reset()
 
 	//will be set multiple times but who cares
 	g_bPathFinderLogging = false;
-#if defined(MOD_CORE_DEBUGGING)
 	g_svPathLog.clear();
 	g_svPathLog.reserve(10000);
-#endif
 }
 
 
@@ -380,7 +378,6 @@ bool CvAStar::FindPathWithCurrentConfiguration(int iXstart, int iYstart, int iXd
 	//set up first node
 	NodeAddedToPath(NULL, GetNodeMutable(iXstart,iYstart), 0, ASNC_INITIALADD);
 
-#if defined(MOD_CORE_DEBUGGING)
 	cvStopWatch timer("pathfinder",NULL,0,true);
 	timer.StartPerfTest();
 
@@ -390,7 +387,6 @@ bool CvAStar::FindPathWithCurrentConfiguration(int iXstart, int iYstart, int iXd
 		g_svPathLog.push_back( SLogNode( NS_INITIAL_FINAL, 0, m_iXstart, m_iYstart, 0, 0, 0, 0 ) );
 		g_svPathLog.push_back( SLogNode( NS_INITIAL_FINAL, 0, m_iXdest, m_iYdest, 0, 0, 0, 0 ) );
 	}
-#endif
 
 	//here the magic happens
 	bool bSuccess = false;
@@ -421,7 +417,6 @@ bool CvAStar::FindPathWithCurrentConfiguration(int iXstart, int iYstart, int iXd
 		CreateChildren(m_pBest);
 	}
 
-#if defined(MOD_CORE_DEBUGGING)
 	//debugging!
 	timer.EndPerfTest();
 
@@ -477,7 +472,6 @@ bool CvAStar::FindPathWithCurrentConfiguration(int iXstart, int iYstart, int iXd
 					g_svPathLog[i].kc, g_svPathLog[i].hc, g_svPathLog[i].t, g_svPathLog[i].m).c_str());
 		}
 	}
-#endif
 
 	if (udUninitializeFunc)
 		udUninitializeFunc(m_sData, this);

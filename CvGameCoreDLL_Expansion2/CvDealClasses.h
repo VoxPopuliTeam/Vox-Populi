@@ -195,9 +195,7 @@ public:
 
 	int GetGoldAvailable(PlayerTypes ePlayer, TradeableItems eItemToBeChanged);
 
-#if defined(MOD_ACTIVE_DIPLOMACY)
 	bool AreAllTradeItemsValid();
-#endif
 
 	bool IsPossibleToTradeItem(PlayerTypes ePlayer, PlayerTypes eToPlayer, TradeableItems eItem, int iData1 = -1, int iData2 = -1, int iData3 = -1, bool bFlag1 = false, bool bFinalizing = false);
 	bool ContainsPermanentItems(PlayerTypes eFromPlayer);

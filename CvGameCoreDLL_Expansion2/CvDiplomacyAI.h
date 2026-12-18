@@ -1158,9 +1158,7 @@ public:
 	void DoUpdateOpinions();
 	void DoUpdateOnePlayerOpinion(PlayerTypes ePlayer);
 	int CalculateCivOpinionWeight(PlayerTypes ePlayer);
-#if defined(MOD_ACTIVE_DIPLOMACY)
 	void DoUpdateHumanTradePriority(PlayerTypes ePlayer, int iOpinionWeight); // <= JdH
-#endif
 
 	//void DoUpdateApproachTowardsUsGuesses();
 

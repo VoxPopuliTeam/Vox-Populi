@@ -783,9 +783,7 @@ public:
 
 	bool isCargo() const;
 	void setTransportUnit(CvUnit* pTransportUnit);
-#if defined(MOD_CARGO_SHIPS)
 	SpecialUnitTypes specialUnitCargoLoad() const;
-#endif
 	SpecialUnitTypes specialCargo() const;
 	DomainTypes domainCargo() const;
 	int cargoSpace() const;
@@ -1063,7 +1061,6 @@ public:
 	bool hasMoved() const;
 
 	// VP - Linked & Group Movement 
-#if defined(MOD_LINKED_MOVEMENT)
 	bool IsLinked() const;
 	void SetIsLinked(bool bValue);
 	bool IsLinkedLeader() const;
@@ -1081,7 +1078,6 @@ public:
 	void UnlinkUnits();
 	void MoveLinkedLeader(CvPlot* pDestPlot);
 	void DoGroupMovement(CvPlot* pDestPlot);
-#endif
 
 	// VP - Squads control groups modmod
 	int  GetSquadNumber() const;
@@ -2326,11 +2322,9 @@ public:
 	bool canEverRangeStrikeAt(int iX, int iY) const;
 	bool canRangeStrikeAt(int iX, int iY, bool bNeedWar = true, bool bNoncombatAllowed = true) const;
 
-#if defined(MOD_GLOBAL_STACKING_RULES)
 	int getNumberStackingUnits() const;
 	bool IsStackingUnit() const;
 	bool IsCargoCombatUnit() const;
-#endif
 
 	bool IsAirSweepCapable() const;
 	int GetAirSweepCapableCount() const;
@@ -3002,10 +2996,8 @@ protected:
 	bool canAdvance(const CvPlot& pPlot, int iThreshold) const;
 
 	void DoPlagueTransfer(CvUnit& defender, bool bAttacking);
-#if defined(MOD_CARGO_SHIPS)
 	void DoCargoPromotions(CvUnit& cargounit);
 	void RemoveCargoPromotions(CvUnit& cargounit);
-#endif
 
 	int  GetNumFallBackPlotsAvailable(const CvUnit& pAttacker) const;
 	int  GetWithdrawChance(const CvUnit& pAttacker, int iAttackerMoves = -1) const;

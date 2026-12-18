@@ -257,16 +257,13 @@ CvPlayer::CvPlayer() :
 	, m_iFreeGreatPeopleCreated()
 	, m_iFreeGreatGeneralsCreated()
 	, m_iFreeGreatAdmiralsCreated()
-#if defined(MOD_GLOBAL_SEPARATE_GP_COUNTERS)
 	, m_iFreeGreatMerchantsCreated()
 	, m_iFreeGreatScientistsCreated()
 	, m_iFreeGreatEngineersCreated()
-#endif
 	, m_iFreeGreatWritersCreated()
 	, m_iFreeGreatArtistsCreated()
 	, m_iFreeGreatMusiciansCreated()
 	, m_iFreeGreatDiplomatsCreated()
-#if defined(MOD_GLOBAL_SEPARATE_GP_COUNTERS)
 	, m_iGPExtra1Created()
 	, m_iGPExtra2Created()
 	, m_iGPExtra3Created()
@@ -277,27 +274,22 @@ CvPlayer::CvPlayer() :
 	, m_iFreeGPExtra3Created()
 	, m_iFreeGPExtra4Created()
 	, m_iFreeGPExtra5Created()
-#endif
 	, m_iGreatPeopleCreated()
 	, m_iGreatGeneralsCreated()
 	, m_iGreatAdmiralsCreated()
-#if defined(MOD_GLOBAL_SEPARATE_GP_COUNTERS)
 	, m_iGreatMerchantsCreated()
 	, m_iGreatScientistsCreated()
 	, m_iGreatEngineersCreated()
-#endif
 	, m_iGreatWritersCreated()
 	, m_iGreatArtistsCreated()
 	, m_iGreatMusiciansCreated()
 	, m_iGreatDiplomatsCreated()
 	, m_iDiplomatsFromFaith()
-#if defined(MOD_GLOBAL_SEPARATE_GP_COUNTERS)
 	, m_iGPExtra1FromFaith()
 	, m_iGPExtra2FromFaith()
 	, m_iGPExtra3FromFaith()
 	, m_iGPExtra4FromFaith()
 	, m_iGPExtra5FromFaith()
-#endif
 	, m_iMerchantsFromFaith()
 	, m_iScientistsFromFaith()
 	, m_iWritersFromFaith()
@@ -684,10 +676,6 @@ CvPlayer::CvPlayer() :
 	, m_paiResourcesSiphoned()
 	, m_paiHighestResourceQuantity()
 	, m_aiNumResourceFromGP()
-#if defined(MOD_GLOBAL_SEPARATE_GP_COUNTERS)
-#endif
-#if defined(MOD_GLOBAL_SEPARATE_GP_COUNTERS)
-#endif
 	, m_paiImprovementCount()
 	, m_paiImprovementBuiltCount()
 	, m_paiTotalImprovementsBuilt()
@@ -1314,11 +1302,9 @@ void CvPlayer::uninit()
 	m_iFreeGreatPeopleCreated = 0;
 	m_iFreeGreatGeneralsCreated = 0;
 	m_iFreeGreatAdmiralsCreated = 0;
-#if defined(MOD_GLOBAL_SEPARATE_GP_COUNTERS)
 	m_iFreeGreatMerchantsCreated = 0;
 	m_iFreeGreatScientistsCreated = 0;
 	m_iFreeGreatEngineersCreated = 0;
-#endif
 	m_iFreeGreatWritersCreated = 0;
 	m_iFreeGreatArtistsCreated = 0;
 	m_iFreeGreatMusiciansCreated = 0;
@@ -1326,7 +1312,6 @@ void CvPlayer::uninit()
 	m_iGreatPeopleCreated = 0;
 	m_iGreatGeneralsCreated = 0;
 	m_iGreatAdmiralsCreated = 0;
-#if defined(MOD_GLOBAL_SEPARATE_GP_COUNTERS)
 	m_iGPExtra1Created = 0;
 	m_iGPExtra2Created = 0;
 	m_iGPExtra3Created = 0;
@@ -1345,7 +1330,6 @@ void CvPlayer::uninit()
 	m_iGreatMerchantsCreated = 0;
 	m_iGreatScientistsCreated = 0;
 	m_iGreatEngineersCreated = 0;
-#endif
 	m_iGreatWritersCreated = 0;
 	m_iGreatArtistsCreated = 0;
 	m_iGreatMusiciansCreated = 0;

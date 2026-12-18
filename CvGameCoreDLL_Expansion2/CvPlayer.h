@@ -3230,11 +3230,9 @@ protected:
 	int m_iFreeGreatPeopleCreated;
 	int m_iFreeGreatGeneralsCreated;
 	int m_iFreeGreatAdmiralsCreated;
-#if defined(MOD_GLOBAL_SEPARATE_GP_COUNTERS)
 	int m_iFreeGreatMerchantsCreated;
 	int m_iFreeGreatScientistsCreated;
 	int m_iFreeGreatEngineersCreated;
-#endif
 	int m_iFreeGreatWritersCreated;
 	int m_iFreeGreatArtistsCreated;
 	int m_iFreeGreatMusiciansCreated;
@@ -3252,11 +3250,9 @@ protected:
 	int m_iGreatPeopleCreated;
 	int m_iGreatGeneralsCreated;
 	int m_iGreatAdmiralsCreated;
-#if defined(MOD_GLOBAL_SEPARATE_GP_COUNTERS)
 	int m_iGreatMerchantsCreated;
 	int m_iGreatScientistsCreated;
 	int m_iGreatEngineersCreated;
-#endif
 	int m_iGreatWritersCreated;
 	int m_iGreatArtistsCreated;
 	int m_iGreatMusiciansCreated;

@@ -78,13 +78,9 @@ public:
 	bool IsCanRepairFleet() const;
 	bool IsCanChangePort() const;
 	int GetCombat() const;
-#if defined(MOD_GLOBAL_STACKING_RULES)
 	int StackCombat() const;
-#endif
-#if defined(MOD_CARGO_SHIPS)
 	int CargoCombat() const;
 	int GetSpecialUnitCargoLoad() const;
-#endif
 	void SetCombat(int iNum);
 	int GetRangedCombat() const;
 	bool IsNoSupply() const;
@@ -166,9 +162,7 @@ public:
 	GreatWorkType GetGreatWorks(int i) const;
 	bool IsGreatWorkUnit() const;
 
-#if defined(MOD_GLOBAL_STACKING_RULES)
 	int GetNumberStackingUnits() const;
-#endif
 
 	EraTypes GetGreatPersonEra(int i) const;
 	int GetResourceType() const;
@@ -281,13 +275,9 @@ private:
 	bool m_bCanRepairFleet;
 	bool m_bCanChangePort;
 	int m_iCombat;
-#if defined(MOD_GLOBAL_STACKING_RULES)
 	int m_iStackCombat;
-#endif
-#if defined(MOD_CARGO_SHIPS)
 	int m_iCargoCombat;
 	int m_iSpecialUnitCargoLoad;
-#endif
 	int m_iRangedCombat;
 	bool m_bNoSupply;
 	int m_iMaxHitPoints;
@@ -377,9 +367,7 @@ private:
 	int m_iNumExoticGoods;
 	int m_iXPFromExploration;
 
-#if defined(MOD_GLOBAL_STACKING_RULES)
 	int m_iNumberStackingUnits;
-#endif
 
 	// This is not loaded from XML, but cached so we don't have to recalculate every time
 	int m_iCachedPower;

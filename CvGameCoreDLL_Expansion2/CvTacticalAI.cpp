@@ -248,7 +248,6 @@ void CvTacticalAI::RecruitUnits()
 		}
 	}
 
-#if defined(MOD_CORE_DEBUGGING)
 	if (MOD_CORE_DEBUGGING)
 	{
 		for(list<int>::const_iterator it = m_CurrentTurnUnits.begin(); it != m_CurrentTurnUnits.end(); ++it)
@@ -260,7 +259,6 @@ void CvTacticalAI::RecruitUnits()
 			LogTacticalMessage( msg );
 		}
 	}
-#endif
 }
 
 /// Update the AI for units
@@ -3383,10 +3381,8 @@ bool CvTacticalAI::ExecuteAttackWithUnits(CvPlot* pTargetPlot, eAggressionLevel 
 	if (pTargetPlot->getBestDefender(NO_PLAYER, m_pPlayer->GetID(), NULL, true, true) == NULL && !pTargetPlot->isCity())
 		return true;
 
-#if defined(MOD_CORE_DEBUGGING)
 	if (MOD_CORE_DEBUGGING)
 		LogTacticalMessage(CvString::format("trying attack on %d:%d, agg level %d", pTargetPlot->getX(), pTargetPlot->getY(), eAggLvl));
-#endif
 
 	return TacticalAIHelpers::FindAndExecuteBestUnitAssignments(m_pPlayer->GetID(), vUnits, pTargetPlot, eAggLvl);
 }
@@ -10718,7 +10714,6 @@ pair<int,int> CvTacticalPosition::doVisibilityUpdate(const STacticalAssignment& 
 				if (pPlot->isEnemyUnit(ePlayer, true, false))
 					nNewEnemies++;
 
-#if defined(MOD_CORE_DEBUGGING)
 				if (MOD_CORE_DEBUGGING)
 				{
 					//make sure that the adjacent unit count is correct
@@ -10739,7 +10734,6 @@ pair<int,int> CvTacticalPosition::doVisibilityUpdate(const STacticalAssignment& 
 						}
 					}
 				}
-#endif
 			}
 		}
 	}
@@ -11170,7 +11164,6 @@ bool CvTacticalPosition::addTacticalPlot(const CvPlot* pPlot, const vector<const
 		tactPlotLookup_w.insert(upper_bound(tactPlotLookup_w.begin(), tactPlotLookup_w.end(), newEntry, TacticalPosition_PairCompareFirst()), newEntry);
 		tactPlots_w.push_back(newPlot);
 
-#if defined(MOD_CORE_DEBUGGING)
 		if (GC.getLogging() && GC.getAILogging() && MOD_CORE_DEBUGGING && iID==1) //log only initial position
 		{
 			CvString strMsg;
@@ -11181,7 +11174,6 @@ bool CvTacticalPosition::addTacticalPlot(const CvPlot* pPlot, const vector<const
 			);
 			GET_PLAYER(ePlayer).GetTacticalAI()->LogTacticalMessage(strMsg);
 		}
-#endif
 
 		return true;
 	}
@@ -11301,7 +11293,6 @@ bool CvTacticalPosition::addAvailableUnit(const CvUnit* pUnit)
 	movePlotUpdateFlagA = -1; 
 	movePlotUpdateFlagB = -1;
 
-#if defined(MOD_CORE_DEBUGGING)
 	if (GC.getLogging() && GC.getAILogging() && MOD_CORE_DEBUGGING)
 	{
 		CvString strMsg;
@@ -11316,7 +11307,6 @@ bool CvTacticalPosition::addAvailableUnit(const CvUnit* pUnit)
 		);
 		GET_PLAYER(ePlayer).GetTacticalAI()->LogTacticalMessage(strMsg);
 	}
-#endif
 
 	return true;
 }
@@ -12918,7 +12908,6 @@ vector<STacticalAssignment> TacticalAIHelpers::FindBestUnitAssignments(
 		}
 
 		//debug dump
-#if defined(MOD_CORE_DEBUGGING)
 		if (gCurrentUnitToTrack == -1)
 		{
 			ofstream out("c:\\temp\\positionscores.csv", std::ios::app);
@@ -12934,7 +12923,6 @@ vector<STacticalAssignment> TacticalAIHelpers::FindBestUnitAssignments(
 			}
 			out.close();
 		}
-#endif
 	}
 
 

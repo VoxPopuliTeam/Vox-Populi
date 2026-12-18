@@ -137,14 +137,12 @@ CvUnit::CvUnit() :
 	, m_iID()
 	, m_iDamage()
 	, m_iMoves()
-#if defined(MOD_LINKED_MOVEMENT)
 	, m_bIsLinked()
 	, m_bIsLinkedLeader()
 	, m_bIsGrouped()
 	, m_iLinkedMaxMoves()
 	, m_LinkedUnitIDs()
 	, m_iLinkedLeaderID()
-#endif
 	, m_iArmyId()
 	, m_iBaseCombat()
 	, m_iBaseRangedCombat()
@@ -1299,14 +1297,12 @@ void CvUnit::reset(int iID, UnitTypes eUnit, PlayerTypes eOwner, bool bConstruct
 	m_iTurnSliceCreated = 0;
 	m_iDamage = 0;
 	m_iMoves = 0;
-#if defined(MOD_LINKED_MOVEMENT)
 	m_bIsLinked = false;
 	m_bIsLinkedLeader = false;
 	m_bIsGrouped = false;
 	m_iLinkedMaxMoves = 0;
 	m_LinkedUnitIDs.clear();
 	m_iLinkedLeaderID = -1;
-#endif
 	m_iSquadNumber = -1;
 	m_iSquadDestinationX = -1;
 	m_iSquadDestinationY = -1;
@@ -20233,13 +20229,11 @@ void CvUnit::SetFortificationYieldChange(YieldTypes eYield, int iValue)
 }
 
 //	--------------------------------------------------------------------------------
-#if defined(MOD_CARGO_SHIPS)
 SpecialUnitTypes CvUnit::specialUnitCargoLoad() const
 {
 	VALIDATE_OBJECT();
 	return((SpecialUnitTypes)(m_pUnitInfo->GetSpecialUnitCargoLoad()));
 }
-#endif
 
 //	--------------------------------------------------------------------------------
 SpecialUnitTypes CvUnit::specialCargo() const
@@ -20810,7 +20804,6 @@ void CvUnit::setXY(int iX, int iY, bool bGroup, bool bUpdate, bool bShow, bool b
 				pUnitNode = pNewPlot->nextUnitNode(pUnitNode);
 				if (pLoopUnit != NULL)
 				{
-#if defined(MOD_GLOBAL_STACKING_RULES)
 					if(MOD_GLOBAL_STACKING_RULES)
 					{
 						if(pLoopUnit->IsStackingUnit())
@@ -20825,7 +20818,6 @@ void CvUnit::setXY(int iX, int iY, bool bGroup, bool bUpdate, bool bShow, bool b
 							}
 						}
 					}
-#endif
 				}
 			}
 		}
@@ -20939,7 +20931,6 @@ void CvUnit::setXY(int iX, int iY, bool bGroup, bool bUpdate, bool bShow, bool b
 		{
 			load();
 		}
-#if defined(MOD_CARGO_SHIPS)
 		if(IsCombatUnit())
 		{
 			if(MOD_CARGO_SHIPS)
@@ -20959,7 +20950,6 @@ void CvUnit::setXY(int iX, int iY, bool bGroup, bool bUpdate, bool bShow, bool b
 				}
 			}
 		}
-#endif
 
 		if (IsGainsXPFromScouting() && GetNumTilesRevealedThisTurn() > 0)
 		{
@@ -21247,7 +21237,6 @@ void CvUnit::setXY(int iX, int iY, bool bGroup, bool bUpdate, bool bShow, bool b
 				pUnitNode = pOldPlot->nextUnitNode(pUnitNode);
 				if (pLoopUnit != NULL)
 				{
-#if defined(MOD_GLOBAL_STACKING_RULES)
 					if(MOD_GLOBAL_STACKING_RULES)
 					{
 						if(pLoopUnit->IsStackingUnit())
@@ -21262,8 +21251,6 @@ void CvUnit::setXY(int iX, int iY, bool bGroup, bool bUpdate, bool bShow, bool b
 							}
 						}
 					}
-#endif
-#if defined(MOD_CARGO_SHIPS)
 					if(MOD_CARGO_SHIPS)
 					{
 						if(pLoopUnit->IsCargoCombatUnit())
@@ -21271,7 +21258,6 @@ void CvUnit::setXY(int iX, int iY, bool bGroup, bool bUpdate, bool bShow, bool b
 							RemoveCargoPromotions(*pLoopUnit);
 						}
 					}
-#endif
 				}
 			}
 		}
@@ -34676,7 +34662,6 @@ bool CvUnit::isHighSeaRaiderUnit() const
 	VALIDATE_OBJECT();
 	return getUnitInfo().IsHighSeaRaider();
 }
-#if defined(MOD_GLOBAL_STACKING_RULES)
 int CvUnit::getNumberStackingUnits() const
 {
 	VALIDATE_OBJECT();
@@ -34693,7 +34678,6 @@ bool CvUnit::IsCargoCombatUnit() const
 	return getUnitInfo().CargoCombat()>0;
 }
 //	--------------------------------------------------------------------------------
-#endif
 
 void CvUnit::DoCargoPromotions(CvUnit& cargounit)
 {

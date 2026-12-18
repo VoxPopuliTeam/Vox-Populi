@@ -205,7 +205,6 @@ public:
 	static int GetFlankingBonusFromCounts(const CvUnit* pUnit, const CvUnit* pOtherUnit, int iOurFlankers, int iTheirFlankers, int iSupportModifier = 0);
 	static int GetFlankingBonusAtRangeFromCount(const CvUnit* pAttackingUnit, const CvUnit* pDefendingUnit, int iFlankers, int iSupportModifier = 0);
 
-#if defined(MOD_GLOBAL_STACKING_RULES)
 	inline int getUnitLimit() const 
 	{
 		if(isWater())
@@ -217,7 +216,6 @@ public:
 			return isCity() ? (/*1*/ GD_INT_GET(CITY_UNIT_LIMIT) + getStackingUnits()) : (/*1*/ GD_INT_GET(PLOT_UNIT_LIMIT) + getAdditionalUnitsFromImprovement() + getStackingUnits());
 		}
 	}
-#endif
 
 	inline DomainTypes getDomain() const { return isWater() ? DOMAIN_SEA : DOMAIN_LAND; }
 
@@ -384,11 +382,9 @@ public:
 	int ComputeYieldFromAdjacentResource(CvImprovementEntry& kImprovement, YieldTypes eYield, TeamTypes eTeam) const;
 	int ComputeYieldFromAdjacentFeature(CvImprovementEntry& kImprovement, YieldTypes eYield) const;
 
-#if defined(MOD_GLOBAL_STACKING_RULES)
 	int getAdditionalUnitsFromImprovement() const;
 	void calculateAdditionalUnitsFromImprovement();
 	int getStackingUnits() const;
-#endif
 
 	int getNumMajorCivsRevealed() const;
 	void setNumMajorCivsRevealed(int iNewValue);
@@ -955,9 +951,7 @@ protected:
 	char /*PlayerTypes*/ m_ePlayerThatClearedDigHere;
 	char /*PlayerTypes*/ m_ePlayerThatDestroyedCityHere;
 	char /*RouteTypes*/ m_eRouteType;
-#if defined(MOD_GLOBAL_STACKING_RULES)
 	short m_eUnitIncrement;
-#endif
 	char /*GenericWorldAnchorTypes*/ m_eWorldAnchor;
 	char /*int*/ m_cWorldAnchorData;
 	char /*FlowDirectionTypes*/ m_eRiverEFlowDirection; // flow direction on the E edge (isWofRiver)
