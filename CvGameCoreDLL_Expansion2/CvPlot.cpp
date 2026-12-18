@@ -1643,7 +1643,79 @@ void CvPlot::changeSeeFromSight(TeamTypes eTeam, DirectionTypes eDirection, int 
 }
 
 //	--------------------------------------------------------------------------------
-// while this looks more complex than the previous version, it should run much faster
+namespace
+{
+// Calls kVisit(kPlot, iRing) for every plot that kCenter sees, ring by ring and clockwise from the north-east, kCenter first.
+// A plot within iRange is seen if no plot that the straight line from kCenter to it passes is higher than kCenter or than the plot itself.
+// A plot of the next ring is seen only if it is higher than every plot the line passes. aiLevels is scratch space.
+template<class Visitor>
+void VisitPlotsInSight(const CvPlot& kCenter, int iCenterLevel, int iRange, DirectionTypes eFacingDirection, vector<int>& aiLevels, Visitor& kVisit)
+{
+	const int iHalf = iRange + 1;
+	const int iSide = 2 * iHalf + 1;
+	if (aiLevels.size() < static_cast<size_t>(iSide * iSide))
+		aiLevels.resize(iSide * iSide);
+
+	static const int aiSideX[6] = { 1, 0, -1, -1, 0, 1 };
+	static const int aiSideY[6] = { -1, -1, 0, 1, 1, 0 };
+	const int iX = kCenter.getX();
+	const int iY = kCenter.getY();
+
+	kVisit(const_cast<CvPlot&>(kCenter), 0);
+	aiLevels[iHalf * iSide + iHalf] = 0;
+
+	int iDX = 0;
+	int iDY = 0;
+	for (int iRing = 1; iRing <= iHalf; iRing++)
+	{
+		iDY++;	// the north-east plot of this ring
+		for (int iRingSide = 0; iRingSide < 6; iRingSide++)
+		{
+			for (int iI = 0; iI < iRing; iI++)
+			{
+				CvPlot* pPlot = plotXY(iX, iY, iDX, iDY);
+				int iLevel = INT_MAX;	// no plot: nothing to see, and nothing seen through it
+				if (pPlot)
+				{
+					iLevel = pPlot->seeThroughLevel(iRing != iHalf);
+					if (kCenter.shouldProcessDisplacementPlot(iDX, iDY, iRange, eFacingDirection))
+					{
+						const int iHighestOnWay = CvTargeting::GetHighestLevelOnLine(&aiLevels[0], iHalf, iDX, iDY);
+						if (iHighestOnWay < iLevel || (iCenterLevel >= iHighestOnWay && iRing != iHalf))
+							kVisit(*pPlot, iRing);
+					}
+				}
+				aiLevels[(iDY + iHalf) * iSide + iDX + iHalf] = iLevel;
+				iDX += aiSideX[iRingSide];
+				iDY += aiSideY[iRingSide];
+			}
+		}
+	}
+}
+
+struct ChangeVisibility
+{
+	TeamTypes eTeam;
+	int iChange;
+	InvisibleTypes eSeeInvisible;
+	CvUnit* pUnit;
+	void operator()(CvPlot& kPlot, int iRing) const
+	{
+		kPlot.changeVisibilityCount(eTeam, iChange, eSeeInvisible, true, pUnit != NULL && iRing < 2, pUnit);
+	}
+};
+
+struct IncreaseKnownVisibility
+{
+	TeamTypes eTeam;
+	TeamTypes eMinorCivAlly;
+	void operator()(CvPlot& kPlot, int) const
+	{
+		kPlot.IncreaseKnownVisibilityCount(eTeam, eMinorCivAlly);
+	}
+};
+}
+
 void CvPlot::changeAdjacentSight(TeamTypes eTeam, int iRange, bool bIncrement, InvisibleTypes eSeeInvisible, DirectionTypes eFacingDirection, CvUnit* pUnit)
 {
 	//do nothing if range is negative, this is invalid
@@ -1658,540 +1730,40 @@ void CvPlot::changeAdjacentSight(TeamTypes eTeam, int iRange, bool bIncrement, I
 		return;
 	}
 
-	vector<int>& scratchpad = GC.getMap().GetVisibilityScratchpad();
-
-	bool bBasedOnUnit = (pUnit != NULL);
-
-	//check one extra outer ring
-	int iRangeWithOneExtraRing = iRange + 1;
-
-	// start in the center going NE
-	int thisRing = 0;
-	DirectionTypes eDirectionOfNextTileToCheck = DIRECTION_NORTHWEST;
-	CvPlot* pPlotToCheck = this;
-	int iDX = 0;
-	int iDY = 0;
-	int iCenterLevel = seeFromLevel(eTeam);
-	int iPlotCounter = 0;
-	int iMaxPlotNumberOnThisRing = 0;
-
-	while(thisRing <= iRangeWithOneExtraRing)
+	//always reveal adjacent plots when using line of sight - but then clear it out
+	if (eFacingDirection != NO_DIRECTION)
 	{
-		if(pPlotToCheck)
+		for (int iI = 0; iI < RING1_PLOTS; iI++)
 		{
-			//always reveal adjacent plots when using line of sight - but then clear it out
-			if(thisRing <= 1)
+			CvPlot* pAdjacentPlot = iI == 0 ? this : plotDirection(getX(), getY(), static_cast<DirectionTypes>(iI - 1));
+			if (pAdjacentPlot)
 			{
-				if(eFacingDirection != NO_DIRECTION)
-				{
-					pPlotToCheck->changeVisibilityCount(eTeam, 1, eSeeInvisible, false /*bInformExplorationTracking*/, false, pUnit);
-					pPlotToCheck->changeVisibilityCount(eTeam, -1, eSeeInvisible, false /*bInformExplorationTracking*/, false, pUnit);
-				}
-			}
-
-			// see if this plot is in the visibility wedge
-			if(shouldProcessDisplacementPlot(iDX, iDY, iRange, eFacingDirection))
-			{
-				if(thisRing != 0)
-				{
-					CvPlot* pFirstInwardPlot = NULL;
-					CvPlot* pSecondInwardPlot = NULL;
-					const int INVALID_RING = -1;
-					const int HALF_BLOCKED = 0x01000000;
-					int iRingOfFirstInwardPlot = INVALID_RING;
-					int iRingOfSecondInwardPlot = INVALID_RING;
-					int iFirstInwardLevel = INVALID_RING;
-					int iSecondInwardLevel = INVALID_RING;
-					bool bFirstHalfBlocked = false;
-					bool bSecondHalfBlocked = false;
-
-					// try to look at the two plot inwards
-					switch(eDirectionOfNextTileToCheck)
-					{
-					case NO_DIRECTION:
-						UNREACHABLE();
-					case DIRECTION_NORTHEAST:
-						pFirstInwardPlot = plotDirection(pPlotToCheck->getX(),pPlotToCheck->getY(),DIRECTION_EAST);
-						pSecondInwardPlot = plotDirection(pPlotToCheck->getX(),pPlotToCheck->getY(),DIRECTION_SOUTHEAST);
-						break;
-					case DIRECTION_EAST:
-						pFirstInwardPlot = plotDirection(pPlotToCheck->getX(),pPlotToCheck->getY(),DIRECTION_SOUTHWEST);
-						pSecondInwardPlot = plotDirection(pPlotToCheck->getX(),pPlotToCheck->getY(),DIRECTION_SOUTHEAST);
-						break;
-					case DIRECTION_SOUTHEAST:
-						pFirstInwardPlot = plotDirection(pPlotToCheck->getX(),pPlotToCheck->getY(),DIRECTION_SOUTHWEST);
-						pSecondInwardPlot = plotDirection(pPlotToCheck->getX(),pPlotToCheck->getY(),DIRECTION_WEST);
-						break;
-					case DIRECTION_SOUTHWEST:
-						pFirstInwardPlot = plotDirection(pPlotToCheck->getX(),pPlotToCheck->getY(),DIRECTION_WEST);
-						pSecondInwardPlot = plotDirection(pPlotToCheck->getX(),pPlotToCheck->getY(),DIRECTION_NORTHWEST);
-						break;
-					case DIRECTION_WEST:
-						pFirstInwardPlot = plotDirection(pPlotToCheck->getX(),pPlotToCheck->getY(),DIRECTION_NORTHWEST);
-						pSecondInwardPlot = plotDirection(pPlotToCheck->getX(),pPlotToCheck->getY(),DIRECTION_NORTHEAST);
-						break;
-					case DIRECTION_NORTHWEST:
-						pFirstInwardPlot = plotDirection(pPlotToCheck->getX(),pPlotToCheck->getY(),DIRECTION_EAST);
-						pSecondInwardPlot = plotDirection(pPlotToCheck->getX(),pPlotToCheck->getY(),DIRECTION_NORTHEAST);
-						break;
-					}
-					if(pFirstInwardPlot)
-					{
-						iRingOfFirstInwardPlot = plotDistance(getX(),getY(),pFirstInwardPlot->getX(),pFirstInwardPlot->getY());
-						if(iRingOfFirstInwardPlot == thisRing - 1)
-						{
-							iFirstInwardLevel = scratchpad[ pFirstInwardPlot->GetPlotIndex() ];
-							if(iFirstInwardLevel >= HALF_BLOCKED)
-							{
-								iFirstInwardLevel -= HALF_BLOCKED;
-								bFirstHalfBlocked = true;
-							}
-						}
-					}
-					if(pSecondInwardPlot)
-					{
-						iRingOfSecondInwardPlot = plotDistance(getX(),getY(),pSecondInwardPlot->getX(),pSecondInwardPlot->getY());
-						if(iRingOfSecondInwardPlot == thisRing - 1)
-						{
-							iSecondInwardLevel = scratchpad[ pSecondInwardPlot->GetPlotIndex() ];
-							if(iSecondInwardLevel >= HALF_BLOCKED)
-							{
-								iSecondInwardLevel -= HALF_BLOCKED;
-								bSecondHalfBlocked = true;
-							}
-						}
-					}
-					int iThisPlotLevel = pPlotToCheck->seeThroughLevel(thisRing != iRangeWithOneExtraRing);
-					if(iFirstInwardLevel != INVALID_RING && iSecondInwardLevel != INVALID_RING && iFirstInwardLevel != iSecondInwardLevel && !bFirstHalfBlocked && !bSecondHalfBlocked)
-					{
-						double fP0X = (double) getX();
-						double fP0Y = (double) getY();
-						double fP1X = (double) pPlotToCheck->getX();
-						double fP1Y = (double) pPlotToCheck->getY();
-						if(getY() & 1)
-						{
-							fP0X += 0.5;
-						}
-						if(pPlotToCheck->getY() & 1)
-						{
-							fP1X += 0.5;
-						}
-
-						double a = fP1Y - fP0Y;
-						double b = fP0X - fP1X;
-						double c = fP0Y * fP1X - fP1Y * fP0X;
-
-						double fFirstInwardX = (double) pFirstInwardPlot->getX();
-						double fFirstInwardY = (double) pFirstInwardPlot->getY();
-						if(pFirstInwardPlot->getY() & 1)
-						{
-							fFirstInwardX += 0.5;
-						}
-						double fFirstDist = a * fFirstInwardX + b * fFirstInwardY + c;
-						fFirstDist = abs(fFirstDist);
-						// skip the extra distance since it is the same for both equations
-
-						double fSecondInwardX = (double) pSecondInwardPlot->getX();
-						double fSecondInwardY = (double) pSecondInwardPlot->getY();
-						if(pSecondInwardPlot->getY() & 1)
-						{
-							fSecondInwardX += 0.5;
-						}
-						double fSecondDist = a * fSecondInwardX + b * fSecondInwardY + c;
-						fSecondDist = abs(fSecondDist);
-						// skip the extra distance since it is the same for both equations
-
-						if(fFirstDist - fSecondDist > 0.05)  // we are closer to the second point
-						{
-							int iHighestLevel = (iSecondInwardLevel > iThisPlotLevel) ? iSecondInwardLevel : iThisPlotLevel;
-							scratchpad[ pPlotToCheck->GetPlotIndex() ] = iHighestLevel;
-							if(iSecondInwardLevel < iThisPlotLevel || ((iCenterLevel >= iSecondInwardLevel) && (thisRing < iRangeWithOneExtraRing)))
-							{
-								pPlotToCheck->changeVisibilityCount(eTeam, ((bIncrement) ? 1 : -1), eSeeInvisible, true, bBasedOnUnit && thisRing < 2, pUnit);
-							}
-						}
-						else if(fSecondDist - fFirstDist > 0.05)   // we are closer to the first point
-						{
-							int iHighestLevel = (iFirstInwardLevel > iThisPlotLevel) ? iFirstInwardLevel : iThisPlotLevel;
-							scratchpad[ pPlotToCheck->GetPlotIndex() ] = iHighestLevel;
-							if(iFirstInwardLevel < iThisPlotLevel || ((iCenterLevel >= iFirstInwardLevel) && (thisRing < iRangeWithOneExtraRing)))
-							{
-								pPlotToCheck->changeVisibilityCount(eTeam, ((bIncrement) ? 1 : -1), eSeeInvisible, true, bBasedOnUnit && thisRing < 2, pUnit);
-							}
-						}
-						else
-						{
-							int iHighestInwardLevel = (iFirstInwardLevel > iSecondInwardLevel) ? iFirstInwardLevel : iSecondInwardLevel;
-							int iLowestInwardLevel = (iFirstInwardLevel > iSecondInwardLevel) ? iSecondInwardLevel : iFirstInwardLevel;
-							int iHighestLevel = (iHighestInwardLevel > iThisPlotLevel) ? iHighestInwardLevel : iThisPlotLevel;
-							int iHighestLowestLevel = (iLowestInwardLevel > iThisPlotLevel) ? iLowestInwardLevel : iThisPlotLevel;
-							if(iHighestInwardLevel > iThisPlotLevel)
-							{
-								scratchpad[ pPlotToCheck->GetPlotIndex() ] = iHighestLowestLevel + HALF_BLOCKED;
-							}
-							else
-							{
-								scratchpad[ pPlotToCheck->GetPlotIndex() ] = iHighestLevel;
-							}
-							if(iLowestInwardLevel < iThisPlotLevel || ((iCenterLevel >= iLowestInwardLevel) && (thisRing < iRangeWithOneExtraRing)))
-							{
-								pPlotToCheck->changeVisibilityCount(eTeam, ((bIncrement) ? 1 : -1), eSeeInvisible, true, bBasedOnUnit && thisRing < 2, pUnit);
-							}
-						}
-					}
-					else if(iFirstInwardLevel != INVALID_RING && !bFirstHalfBlocked)
-					{
-						int iHighestLevel = (iFirstInwardLevel > iThisPlotLevel) ? iFirstInwardLevel : iThisPlotLevel;
-						scratchpad[ pPlotToCheck->GetPlotIndex() ] = iHighestLevel;
-						if(iFirstInwardLevel < iThisPlotLevel || ((iCenterLevel >= iFirstInwardLevel) && (thisRing < iRangeWithOneExtraRing)))
-						{
-							pPlotToCheck->changeVisibilityCount(eTeam, ((bIncrement) ? 1 : -1), eSeeInvisible, true, bBasedOnUnit && thisRing < 2, pUnit);
-						}
-					}
-					else if(iSecondInwardLevel != INVALID_RING && !bSecondHalfBlocked)
-					{
-						int iHighestLevel = (iSecondInwardLevel > iThisPlotLevel) ? iSecondInwardLevel : iThisPlotLevel;
-						scratchpad[ pPlotToCheck->GetPlotIndex() ] = iHighestLevel;
-						if(iSecondInwardLevel < iThisPlotLevel || ((iCenterLevel >= iSecondInwardLevel) && (thisRing < iRangeWithOneExtraRing)))
-						{
-							pPlotToCheck->changeVisibilityCount(eTeam, ((bIncrement) ? 1 : -1), eSeeInvisible, true, bBasedOnUnit && thisRing < 2, pUnit);
-						}
-					}
-					else if(iFirstInwardLevel != INVALID_RING)
-					{
-						int iHighestLevel = (iFirstInwardLevel > iThisPlotLevel) ? iFirstInwardLevel : iThisPlotLevel;
-						scratchpad[ pPlotToCheck->GetPlotIndex() ] = iHighestLevel;
-						if(iFirstInwardLevel < iThisPlotLevel || ((iCenterLevel >= iFirstInwardLevel) && (thisRing < iRangeWithOneExtraRing)))
-						{
-							pPlotToCheck->changeVisibilityCount(eTeam, ((bIncrement) ? 1 : -1), eSeeInvisible, true, bBasedOnUnit && thisRing < 2, pUnit);
-						}
-					}
-					else if(iSecondInwardLevel != INVALID_RING)
-					{
-						int iHighestLevel = (iSecondInwardLevel > iThisPlotLevel) ? iSecondInwardLevel : iThisPlotLevel;
-						scratchpad[ pPlotToCheck->GetPlotIndex() ] = iHighestLevel;
-						if(iSecondInwardLevel < iThisPlotLevel || ((iCenterLevel >= iSecondInwardLevel) && (thisRing < iRangeWithOneExtraRing)))
-						{
-							pPlotToCheck->changeVisibilityCount(eTeam, ((bIncrement) ? 1 : -1), eSeeInvisible, true, bBasedOnUnit && thisRing < 2, pUnit);
-						}
-					}
-					else // I have no idea how this can happen, but...
-					{
-						scratchpad[ pPlotToCheck->GetPlotIndex() ] = iThisPlotLevel;
-					}
-				}
-				else // this is the center point
-				{
-					pPlotToCheck->changeVisibilityCount(eTeam, ((bIncrement) ? 1 : -1), eSeeInvisible, true, bBasedOnUnit && thisRing < 2, pUnit);
-					scratchpad[ pPlotToCheck->GetPlotIndex() ] = 0;
-				}
-			}
-
-		}
-
-		int iNextDX = 0;
-		int iNextDY = 0;
-		if(iPlotCounter >= iMaxPlotNumberOnThisRing)  // we have processed all of the plots in this ring
-		{
-			// if that fails go out one ring in the NE direction traveling E
-			eDirectionOfNextTileToCheck = DIRECTION_NORTHEAST;
-			iNextDX = iDX + GC.getPlotDirectionX()[eDirectionOfNextTileToCheck];
-			iNextDY = iDY + GC.getPlotDirectionY()[eDirectionOfNextTileToCheck];
-			thisRing++;
-			iMaxPlotNumberOnThisRing += thisRing * 6;
-			eDirectionOfNextTileToCheck = DIRECTION_EAST;
-			// (if that is further out than the extended range, we are done)
-		}
-		else
-		{
-			iNextDX = iDX + GC.getPlotDirectionX()[eDirectionOfNextTileToCheck];
-			iNextDY = iDY + GC.getPlotDirectionY()[eDirectionOfNextTileToCheck];
-			if(hexDistance(iNextDX,iNextDY) > thisRing)
-			{
-				// try to turn right
-				eDirectionOfNextTileToCheck = GC.getTurnRightDirection(eDirectionOfNextTileToCheck);
-				iNextDX = iDX + GC.getPlotDirectionX()[eDirectionOfNextTileToCheck];
-				iNextDY = iDY + GC.getPlotDirectionY()[eDirectionOfNextTileToCheck];
+				pAdjacentPlot->changeVisibilityCount(eTeam, 1, eSeeInvisible, false /*bInformExplorationTracking*/, false, pUnit);
+				pAdjacentPlot->changeVisibilityCount(eTeam, -1, eSeeInvisible, false /*bInformExplorationTracking*/, false, pUnit);
 			}
 		}
-
-		iPlotCounter++;
-
-		iDX = iNextDX;
-		iDY = iNextDY;
-		pPlotToCheck = plotXYWithRangeCheck(getX(),getY(),iDX,iDY,iRangeWithOneExtraRing);
 	}
 
+	ChangeVisibility kChange = { eTeam, bIncrement ? 1 : -1, eSeeInvisible, pUnit };
+	VisitPlotsInSight(*this, seeFromLevel(eTeam), iRange, eFacingDirection, GC.getMap().GetVisibilityScratchpad(), kChange);
 }
 
 //	--------------------------------------------------------------------------------
-// Implementation based on changeAdjacentSight
+// Same plots as changeAdjacentSight
 void CvPlot::ChangeKnownAdjacentSight(TeamTypes eTeam, TeamTypes eMinorCivAlly, int iRange, DirectionTypes eFacingDirection)
 {
 	//do nothing if range is negative, this is invalid
 	if (iRange < 0)
 		return;
 
-	//range zero is dangerous, it can lead to unit stacking problems, should happen only with trade units
 	if (iRange == 0)
 	{
-		//change the visibility of this plot only
 		IncreaseKnownVisibilityCount(eTeam, eMinorCivAlly);
 		return;
 	}
 
-	vector<int>& scratchpad = GC.getMap().GetKnownVisibilityScratchpad();
-
-	//check one extra outer ring
-	int iRangeWithOneExtraRing = iRange + 1;
-
-	// start in the center going NE
-	int thisRing = 0;
-	DirectionTypes eDirectionOfNextTileToCheck = DIRECTION_NORTHWEST;
-	CvPlot* pPlotToCheck = this;
-	int iDX = 0;
-	int iDY = 0;
-	int iCenterLevel = seeFromLevel(eTeam);
-	int iPlotCounter = 0;
-	int iMaxPlotNumberOnThisRing = 0;
-
-	while (thisRing <= iRangeWithOneExtraRing)
-	{
-		if (pPlotToCheck)
-		{
-			// see if this plot is in the visibility wedge
-			if (shouldProcessDisplacementPlot(iDX, iDY, iRange, eFacingDirection))
-			{
-				if (thisRing != 0)
-				{
-					CvPlot* pFirstInwardPlot = NULL;
-					CvPlot* pSecondInwardPlot = NULL;
-					const int INVALID_RING = -1;
-					const int HALF_BLOCKED = 0x01000000;
-					int iRingOfFirstInwardPlot = INVALID_RING;
-					int iRingOfSecondInwardPlot = INVALID_RING;
-					int iFirstInwardLevel = INVALID_RING;
-					int iSecondInwardLevel = INVALID_RING;
-					bool bFirstHalfBlocked = false;
-					bool bSecondHalfBlocked = false;
-
-					// try to look at the two plot inwards
-					switch (eDirectionOfNextTileToCheck)
-					{
-					case NO_DIRECTION:
-						UNREACHABLE();
-					case DIRECTION_NORTHEAST:
-						pFirstInwardPlot = plotDirection(pPlotToCheck->getX(), pPlotToCheck->getY(), DIRECTION_EAST);
-						pSecondInwardPlot = plotDirection(pPlotToCheck->getX(), pPlotToCheck->getY(), DIRECTION_SOUTHEAST);
-						break;
-					case DIRECTION_EAST:
-						pFirstInwardPlot = plotDirection(pPlotToCheck->getX(), pPlotToCheck->getY(), DIRECTION_SOUTHWEST);
-						pSecondInwardPlot = plotDirection(pPlotToCheck->getX(), pPlotToCheck->getY(), DIRECTION_SOUTHEAST);
-						break;
-					case DIRECTION_SOUTHEAST:
-						pFirstInwardPlot = plotDirection(pPlotToCheck->getX(), pPlotToCheck->getY(), DIRECTION_SOUTHWEST);
-						pSecondInwardPlot = plotDirection(pPlotToCheck->getX(), pPlotToCheck->getY(), DIRECTION_WEST);
-						break;
-					case DIRECTION_SOUTHWEST:
-						pFirstInwardPlot = plotDirection(pPlotToCheck->getX(), pPlotToCheck->getY(), DIRECTION_WEST);
-						pSecondInwardPlot = plotDirection(pPlotToCheck->getX(), pPlotToCheck->getY(), DIRECTION_NORTHWEST);
-						break;
-					case DIRECTION_WEST:
-						pFirstInwardPlot = plotDirection(pPlotToCheck->getX(), pPlotToCheck->getY(), DIRECTION_NORTHWEST);
-						pSecondInwardPlot = plotDirection(pPlotToCheck->getX(), pPlotToCheck->getY(), DIRECTION_NORTHEAST);
-						break;
-					case DIRECTION_NORTHWEST:
-						pFirstInwardPlot = plotDirection(pPlotToCheck->getX(), pPlotToCheck->getY(), DIRECTION_EAST);
-						pSecondInwardPlot = plotDirection(pPlotToCheck->getX(), pPlotToCheck->getY(), DIRECTION_NORTHEAST);
-						break;
-					}
-					if (pFirstInwardPlot)
-					{
-						iRingOfFirstInwardPlot = plotDistance(getX(), getY(), pFirstInwardPlot->getX(), pFirstInwardPlot->getY());
-						if (iRingOfFirstInwardPlot == thisRing - 1)
-						{
-							iFirstInwardLevel = scratchpad[pFirstInwardPlot->GetPlotIndex()];
-							if (iFirstInwardLevel >= HALF_BLOCKED)
-							{
-								iFirstInwardLevel -= HALF_BLOCKED;
-								bFirstHalfBlocked = true;
-							}
-						}
-					}
-					if (pSecondInwardPlot)
-					{
-						iRingOfSecondInwardPlot = plotDistance(getX(), getY(), pSecondInwardPlot->getX(), pSecondInwardPlot->getY());
-						if (iRingOfSecondInwardPlot == thisRing - 1)
-						{
-							iSecondInwardLevel = scratchpad[pSecondInwardPlot->GetPlotIndex()];
-							if (iSecondInwardLevel >= HALF_BLOCKED)
-							{
-								iSecondInwardLevel -= HALF_BLOCKED;
-								bSecondHalfBlocked = true;
-							}
-						}
-					}
-					int iThisPlotLevel = pPlotToCheck->seeThroughLevel(thisRing != iRangeWithOneExtraRing);
-					if (iFirstInwardLevel != INVALID_RING && iSecondInwardLevel != INVALID_RING && iFirstInwardLevel != iSecondInwardLevel && !bFirstHalfBlocked && !bSecondHalfBlocked)
-					{
-						double fP0X = (double)getX();
-						double fP0Y = (double)getY();
-						double fP1X = (double)pPlotToCheck->getX();
-						double fP1Y = (double)pPlotToCheck->getY();
-						if (getY() & 1)
-						{
-							fP0X += 0.5;
-						}
-						if (pPlotToCheck->getY() & 1)
-						{
-							fP1X += 0.5;
-						}
-
-						double a = fP1Y - fP0Y;
-						double b = fP0X - fP1X;
-						double c = fP0Y * fP1X - fP1Y * fP0X;
-
-						double fFirstInwardX = (double)pFirstInwardPlot->getX();
-						double fFirstInwardY = (double)pFirstInwardPlot->getY();
-						if (pFirstInwardPlot->getY() & 1)
-						{
-							fFirstInwardX += 0.5;
-						}
-						double fFirstDist = a * fFirstInwardX + b * fFirstInwardY + c;
-						fFirstDist = abs(fFirstDist);
-						// skip the extra distance since it is the same for both equations
-
-						double fSecondInwardX = (double)pSecondInwardPlot->getX();
-						double fSecondInwardY = (double)pSecondInwardPlot->getY();
-						if (pSecondInwardPlot->getY() & 1)
-						{
-							fSecondInwardX += 0.5;
-						}
-						double fSecondDist = a * fSecondInwardX + b * fSecondInwardY + c;
-						fSecondDist = abs(fSecondDist);
-						// skip the extra distance since it is the same for both equations
-
-						if (fFirstDist - fSecondDist > 0.05)  // we are closer to the second point
-						{
-							int iHighestLevel = (iSecondInwardLevel > iThisPlotLevel) ? iSecondInwardLevel : iThisPlotLevel;
-							scratchpad[pPlotToCheck->GetPlotIndex()] = iHighestLevel;
-							if (iSecondInwardLevel < iThisPlotLevel || ((iCenterLevel >= iSecondInwardLevel) && (thisRing < iRangeWithOneExtraRing)))
-							{
-								pPlotToCheck->IncreaseKnownVisibilityCount(eTeam, eMinorCivAlly);
-							}
-						}
-						else if (fSecondDist - fFirstDist > 0.05)   // we are closer to the first point
-						{
-							int iHighestLevel = (iFirstInwardLevel > iThisPlotLevel) ? iFirstInwardLevel : iThisPlotLevel;
-							scratchpad[pPlotToCheck->GetPlotIndex()] = iHighestLevel;
-							if (iFirstInwardLevel < iThisPlotLevel || ((iCenterLevel >= iFirstInwardLevel) && (thisRing < iRangeWithOneExtraRing)))
-							{
-								pPlotToCheck->IncreaseKnownVisibilityCount(eTeam, eMinorCivAlly);
-							}
-						}
-						else
-						{
-							int iHighestInwardLevel = (iFirstInwardLevel > iSecondInwardLevel) ? iFirstInwardLevel : iSecondInwardLevel;
-							int iLowestInwardLevel = (iFirstInwardLevel > iSecondInwardLevel) ? iSecondInwardLevel : iFirstInwardLevel;
-							int iHighestLevel = (iHighestInwardLevel > iThisPlotLevel) ? iHighestInwardLevel : iThisPlotLevel;
-							int iHighestLowestLevel = (iLowestInwardLevel > iThisPlotLevel) ? iLowestInwardLevel : iThisPlotLevel;
-							if (iHighestInwardLevel > iThisPlotLevel)
-							{
-								scratchpad[pPlotToCheck->GetPlotIndex()] = iHighestLowestLevel + HALF_BLOCKED;
-							}
-							else
-							{
-								scratchpad[pPlotToCheck->GetPlotIndex()] = iHighestLevel;
-							}
-							if (iLowestInwardLevel < iThisPlotLevel || ((iCenterLevel >= iLowestInwardLevel) && (thisRing < iRangeWithOneExtraRing)))
-							{
-								pPlotToCheck->IncreaseKnownVisibilityCount(eTeam, eMinorCivAlly);
-							}
-						}
-					}
-					else if (iFirstInwardLevel != INVALID_RING && !bFirstHalfBlocked)
-					{
-						int iHighestLevel = (iFirstInwardLevel > iThisPlotLevel) ? iFirstInwardLevel : iThisPlotLevel;
-						scratchpad[pPlotToCheck->GetPlotIndex()] = iHighestLevel;
-						if (iFirstInwardLevel < iThisPlotLevel || ((iCenterLevel >= iFirstInwardLevel) && (thisRing < iRangeWithOneExtraRing)))
-						{
-							pPlotToCheck->IncreaseKnownVisibilityCount(eTeam, eMinorCivAlly);
-						}
-					}
-					else if (iSecondInwardLevel != INVALID_RING && !bSecondHalfBlocked)
-					{
-						int iHighestLevel = (iSecondInwardLevel > iThisPlotLevel) ? iSecondInwardLevel : iThisPlotLevel;
-						scratchpad[pPlotToCheck->GetPlotIndex()] = iHighestLevel;
-						if (iSecondInwardLevel < iThisPlotLevel || ((iCenterLevel >= iSecondInwardLevel) && (thisRing < iRangeWithOneExtraRing)))
-						{
-							pPlotToCheck->IncreaseKnownVisibilityCount(eTeam, eMinorCivAlly);
-						}
-					}
-					else if (iFirstInwardLevel != INVALID_RING)
-					{
-						int iHighestLevel = (iFirstInwardLevel > iThisPlotLevel) ? iFirstInwardLevel : iThisPlotLevel;
-						scratchpad[pPlotToCheck->GetPlotIndex()] = iHighestLevel;
-						if (iFirstInwardLevel < iThisPlotLevel || ((iCenterLevel >= iFirstInwardLevel) && (thisRing < iRangeWithOneExtraRing)))
-						{
-							pPlotToCheck->IncreaseKnownVisibilityCount(eTeam, eMinorCivAlly);
-						}
-					}
-					else if (iSecondInwardLevel != INVALID_RING)
-					{
-						int iHighestLevel = (iSecondInwardLevel > iThisPlotLevel) ? iSecondInwardLevel : iThisPlotLevel;
-						scratchpad[pPlotToCheck->GetPlotIndex()] = iHighestLevel;
-						if (iSecondInwardLevel < iThisPlotLevel || ((iCenterLevel >= iSecondInwardLevel) && (thisRing < iRangeWithOneExtraRing)))
-						{
-							pPlotToCheck->IncreaseKnownVisibilityCount(eTeam, eMinorCivAlly);
-						}
-					}
-					else // I have no idea how this can happen, but...
-					{
-						scratchpad[pPlotToCheck->GetPlotIndex()] = iThisPlotLevel;
-					}
-				}
-				else // this is the center point
-				{
-					pPlotToCheck->IncreaseKnownVisibilityCount(eTeam, eMinorCivAlly);
-					scratchpad[pPlotToCheck->GetPlotIndex()] = 0;
-				}
-			}
-
-		}
-
-		int iNextDX = 0;
-		int iNextDY = 0;
-		if (iPlotCounter >= iMaxPlotNumberOnThisRing)  // we have processed all of the plots in this ring
-		{
-			// if that fails go out one ring in the NE direction traveling E
-			eDirectionOfNextTileToCheck = DIRECTION_NORTHEAST;
-			iNextDX = iDX + GC.getPlotDirectionX()[eDirectionOfNextTileToCheck];
-			iNextDY = iDY + GC.getPlotDirectionY()[eDirectionOfNextTileToCheck];
-			thisRing++;
-			iMaxPlotNumberOnThisRing += thisRing * 6;
-			eDirectionOfNextTileToCheck = DIRECTION_EAST;
-			// (if that is further out than the extended range, we are done)
-		}
-		else
-		{
-			iNextDX = iDX + GC.getPlotDirectionX()[eDirectionOfNextTileToCheck];
-			iNextDY = iDY + GC.getPlotDirectionY()[eDirectionOfNextTileToCheck];
-			if (hexDistance(iNextDX, iNextDY) > thisRing)
-			{
-				// try to turn right
-				eDirectionOfNextTileToCheck = GC.getTurnRightDirection(eDirectionOfNextTileToCheck);
-				iNextDX = iDX + GC.getPlotDirectionX()[eDirectionOfNextTileToCheck];
-				iNextDY = iDY + GC.getPlotDirectionY()[eDirectionOfNextTileToCheck];
-			}
-		}
-
-		iPlotCounter++;
-
-		iDX = iNextDX;
-		iDY = iNextDY;
-		pPlotToCheck = plotXYWithRangeCheck(getX(), getY(), iDX, iDY, iRangeWithOneExtraRing);
-	}
-
+	IncreaseKnownVisibility kIncrease = { eTeam, eMinorCivAlly };
+	VisitPlotsInSight(*this, seeFromLevel(eTeam), iRange, eFacingDirection, GC.getMap().GetKnownVisibilityScratchpad(), kIncrease);
 }
 
 void CvPlot::changeEspionageSight(TeamTypes eTeam, CvCity* pCity, int iRange, bool bIncrement)
