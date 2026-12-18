@@ -61,6 +61,9 @@
 		<Row Tag="TXT_KEY_TECH_HELP_CHOP_BOOST">
 			<Text>Chopping Forests/Jungles: {2_Sign}{1_Num} [ICON_PRODUCTION] Production</Text>
 		</Row>
+		<Row Tag="TXT_KEY_TECH_HELP_CHOP_BOOST_FOREST">
+			<Text>Chopping Forests: {2_Sign}{1_Num} [ICON_PRODUCTION] Production</Text>
+		</Row>
 		<Row Tag="TXT_KEY_TECH_HELP_BUILD_COST_REDUCTION">
 			<Text>{1: number "'+'##.##;'-'##.##"}% Turns to {2_Build}</Text>
 		</Row>

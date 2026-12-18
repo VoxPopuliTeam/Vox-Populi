@@ -297,18 +297,17 @@ local WriteAbilities = (function()
 		local speedType = hasGame and Game.GetGameSpeedType() or 'GAMESPEED_STANDARD'
 
 		local speed = GameInfo.GameSpeeds[speedType]
-		local feature = GameInfo.BuildFeatures({
-			BuildType = 'BUILD_REMOVE_FOREST'
-		})()
-		local percent = speed.BuildPercent
+		local forest = GameInfo.BuildFeatures{BuildType = 'BUILD_REMOVE_FOREST', FeatureType = 'FEATURE_FOREST'}()
+		local jungle = GameInfo.BuildFeatures{BuildType = 'BUILD_REMOVE_JUNGLE', FeatureType = 'FEATURE_JUNGLE'}()
+		local baseChopYield = forest and forest.Production or 0
+		if baseChopYield <= 0 then
+			return
+		end
 
-		local baseChopYield = feature and feature.Production or 0
-		local gameChopYield = baseChopYield * percent / 100
-
-		local bonusChopYield = lua_math_floor(gameChopYield * prop / 100)
-
-		local str = ICON_BULLET
-				.. L('TXT_KEY_ABLTY_TECH_BOOST_CHOP', bonusChopYield)
+		local bonusChopYield = lua_math_floor(baseChopYield * speed.FeatureProductionPercent * prop / 10000)
+		local textKey = jungle and jungle.Production == baseChopYield
+			and 'TXT_KEY_TECH_HELP_CHOP_BOOST' or 'TXT_KEY_TECH_HELP_CHOP_BOOST_FOREST'
+		local str = ICON_BULLET .. L(textKey, bonusChopYield, '+')
 
 		-- If there is no Game
 		-- Indicate that bonus is on standard speed
