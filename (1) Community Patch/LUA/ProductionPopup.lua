@@ -30,15 +30,6 @@ local Show = CPK.UI.Control.Show;
 local Refresh = CPK.UI.Control.Refresh;
 local CustomModOptionEnabled = CPK.Misc.CustomModOptionEnabled;
 
--- World Congress projects finish; only continuous processes must end the queue.
-local function IsContinuousProcess(eOrder, eItem)
-	if eOrder ~= OrderTypes.ORDER_MAINTAIN then
-		return false;
-	end
-	local kProcessInfo = GameInfo.Processes[eItem];
-	return not GameInfo.LeagueProjects{Process = kProcessInfo.Type}();
-end
-
 local MOD_BALANCE_VP = CustomModOptionEnabled("BALANCE_VP");
 
 local INFINITE_TURNS_STRING = L("TXT_KEY_PRODUCTION_HELP_INFINITE_TURNS");
@@ -274,6 +265,15 @@ Controls.Backdrop:SetSizeY(iScreenSizeY - 300);
 local function SetTooltip(tooltip, strTooltip)
 	tooltip.CityViewTooltipText:SetText(strTooltip);
 	tooltip.CityViewTooltipGrid:DoAutoSize();
+end
+
+-- World Congress projects finish; only continuous processes must end the queue.
+local function IsContinuousProcess(eOrder, eItem)
+	if eOrder ~= OrderTypes.ORDER_MAINTAIN then
+		return false;
+	end
+	local kProcessInfo = GameInfo.Processes[eItem];
+	return not GameInfo.LeagueProjects{Process = kProcessInfo.Type}();
 end
 
 ----------------------------------------------------------------
