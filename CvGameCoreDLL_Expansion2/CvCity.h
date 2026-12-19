@@ -126,8 +126,6 @@ public:
 	int GetLongestPotentialTradeRoute(DomainTypes eDomain) const;
 	void SetLongestPotentialTradeRoute(int iValue, DomainTypes eDomain);
 
-	bool AreOurBordersTouching(PlayerTypes ePlayer);
-
 	void UpdateCachedYieldMedians();
 	void SetCachedBasicNeedsMedian(int iValue);
 	void SetCachedGoldMedian(int iValue);
@@ -245,11 +243,9 @@ public:
 
 	void clearWorkingOverride(int iIndex);
 	int countNumImprovedPlots(ImprovementTypes eImprovement = NO_IMPROVEMENT) const;
-	int countNumImprovablePlots(ImprovementTypes eImprovement = NO_IMPROVEMENT, DomainTypes eDomain = DOMAIN_LAND) const;
 	int countNumWaterPlots() const;
 	int countNumLakePlots() const;
 	int countNumRiverPlots() const;
-	int countNumForestPlots() const;
 
 	int findPopulationRank();
 	int findBaseYieldRateRank(YieldTypes eYield);
@@ -360,7 +356,6 @@ public:
 	bool IsHasImprovementLocal(ImprovementTypes eImprovement, bool bTestVisible) const;
 	bool IsHasResourceLocal(ResourceTypes eResource, bool bTestVisible) const;
 	int GetNumResourceLocal(ResourceTypes eResource, bool bImproved = false);
-	int GetNumTotalResource(ResourceTypes eResource) const;
 	void ChangeNumResourceLocal(ResourceTypes eResource, int iChange, bool bUnimproved = false);
 
 	bool IsBuildingLocalResourceValid(BuildingTypes eBuilding, bool bTestVisible, CvString* toolTipSink = NULL) const;
@@ -406,7 +401,6 @@ public:
 	BuildingTypes getProductionBuilding() const;
 	ProjectTypes getProductionProject() const;
 	ProcessTypes getProductionProcess() const;
-	const char* getProductionName() const;
 	const char* getProductionNameKey() const;
 	int getGeneralProductionTurnsLeft() const;
 
@@ -452,7 +446,6 @@ public:
 	int getProductionTurnsLeft(int iProductionNeeded, int iProduction, int iProductionDifference, bool bIncludeOverflow) const;
 	void setProduction(int iNewValue);
 	void changeProduction(int iChange);
-	void setProductionTimes100(int iNewValue);
 	void changeProductionTimes100(int iChange);
 
 	int getCurrentProductionModifier(_In_opt_ CvString* toolTipSink = NULL) const;
@@ -518,7 +511,6 @@ public:
 	int GetUnitPurchaseCooldownMod(bool bCivilian = false) const;
 	void ChangeUnitPurchaseCooldownMod(bool bCivilian = false, int iValue = 0);
 	int GetUnitFaithPurchaseCooldown(bool bCivilian = false) const;
-	void SetUnitFaithPurchaseCooldown(bool bCivilian = false, int iValue = 0);
 	void ChangeUnitFaithPurchaseCooldown(bool bCivilian = false, int iValue = 0);
 	int GetBuildingPurchaseCooldown() const;
 	void SetBuildingPurchaseCooldown(int iValue);
@@ -538,8 +530,6 @@ public:
 	int GetNumFreeSpecialists();
 
 	int productionLeft() const;
-
-	bool hasActiveWorldWonder() const;
 
 	inline int GetID() const
 	{
@@ -823,7 +813,6 @@ public:
 	int GetReducedEmpireSizeModifier(bool bForceRecalc, bool bCityOnly) const;
 	int GetNeedModifierForYield(YieldTypes eYield) const;
 	int GetTotalNeedModifierForYield(YieldTypes eYield, bool bForceRecalc) const;
-	int GetCityNeedModifierForYield(YieldTypes eYield) const;
 
 	CvString GetCityUnhappinessBreakdown(bool bIncludeMedian = false, bool bCityBanner = false);
 	CvString GetCityHappinessBreakdown();
@@ -858,7 +847,6 @@ public:
 	int getPotentialUnhappinessWithGrowthVal() const;
 
 	int GetNumPillagedPlots() const;
-	void SetNumPillagedPlots(int iValue);
 	void ChangeNumPillagedPlots(int iValue);
 
 	int GetGrowthFromEvent() const;
@@ -928,11 +916,8 @@ public:
 	void ChangeDeepWaterTileDamage(int iChange);
 	int GetDeepWaterTileDamage() const;
 
-	void ChangeNearbyMountains(int iChange);
 	int GetNearbyMountains() const;
 	void SetNearbyMountains(int iValue);
-	bool IsOwedChosenBuilding(BuildingClassTypes eBuildingClass) const;
-	void SetOwedChosenBuilding(BuildingClassTypes eBuildingClass, bool bNewValue);
 
 	//check both water and land
 	bool IsBlockadedWaterAndLand() const;
@@ -947,7 +932,6 @@ public:
 	void SetWeLoveTheKingDayCounter(int iValue);
 	void ChangeWeLoveTheKingDayCounter(int iChange, bool bUATrigger = false);
 
-	int GetLastTurnGarrisonAssigned() const;
 	int GetNumThingsProduced() const;
 
 	bool isProductionAutomated() const;
@@ -970,7 +954,6 @@ public:
 	void setOriginalOwner(PlayerTypes eNewValue);
 
 	PlayerTypes GetPlayersReligion() const;
-	void SetPlayersReligion(PlayerTypes eNewValue);
 
 	void SetNoWarmonger(bool bValue);
 	bool IsNoWarmongerYet();
@@ -1047,7 +1030,6 @@ public:
 
 	int GetBaseYieldRateFromTerrain(YieldTypes eIndex) const;
 	void ChangeBaseYieldRateFromTerrain(YieldTypes eIndex, int iChange);
-	void SetBaseYieldRateFromTerrain(YieldTypes eIndex, int iValue);
 
 	int GetBaseYieldRateFromBuildings(YieldTypes eIndex) const;
 	void ChangeBaseYieldRateFromBuildings(YieldTypes eIndex, int iChange);
@@ -1288,10 +1270,6 @@ public:
 	void ChangeCityAirStrikeDefense(int iChange);
 	void SetCityAirStrikeDefense(int iValue);
 
-	int GetFreeBuildingTradeTargetCity() const;
-	void ChangeFreeBuildingTradeTargetCity(int iChange);
-	void SetFreeBuildingTradeTargetCity(int iValue);
-
 	int GetTradeRouteCityMod(YieldTypes eIndex) const;
 
 	int GetGPRateModifierPerXFranchises() const;
@@ -1315,14 +1293,9 @@ public:
 
 	int GetLandTourismBonus() const;
 	void ChangeLandTourismBonus(int iChange);
-	void SetLandTourismBonus(int iChange);
 
 	int GetSeaTourismBonus() const;
 	void ChangeSeaTourismBonus(int iChange);
-	void SetSeaTourismBonus(int iChange);
-
-	int GetSeaTourismFromEvent();
-	int GetLandTourismFromEvent();
 
 	void ChangeNumPreviousSpyMissions(int iChange);
 	int GetNumPreviousSpyMissions() const;
@@ -1331,7 +1304,6 @@ public:
 
 	int GetAlwaysHeal() const;
 	void ChangeAlwaysHeal(int iChange);
-	void SetAlwaysHeal(int iChange);
 
 	void ChangeResourceDiversityModifier(int iChange);
 	int GetResourceDiversityModifier() const;
@@ -1418,8 +1390,6 @@ public:
 
 	int getProductionToYieldModifier(YieldTypes eIndex) const;
 	void changeProductionToYieldModifier(YieldTypes eIndex, int iChange);
-
-	int GetTradeYieldModifier(YieldTypes eIndex, CvString* toolTipSink = NULL) const;
 
 	// END Yield
 
@@ -1597,7 +1567,6 @@ public:
 	OrderData* nextOrderQueueNode(OrderData* pNode);
 	const OrderData* headOrderQueueNode() const;
 	OrderData* headOrderQueueNode();
-	const OrderData* tailOrderQueueNode() const;
 	bool CleanUpQueue(void);  // remove items in the queue that are no longer valid
 
 	void produce(UnitTypes eTrainUnit, UnitAITypes eTrainAIUnit = NO_UNITAI, bool bCanOverflow = true);
@@ -1622,7 +1591,6 @@ public:
 	CvCityStrategyAI* GetCityStrategyAI() const;
 	CvCityCitizens* GetCityCitizens() const;
 	CvCityReligions* GetCityReligions() const;
-	CvCityEmphases* GetCityEmphases() const;
 	CvCityEspionage* GetCityEspionage() const;
 	CvCityCulture* GetCityCulture() const;
 

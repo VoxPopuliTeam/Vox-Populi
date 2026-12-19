@@ -210,7 +210,6 @@ public:
 	void DoTurn();
 
 	// Public logging functions
-	void LogHurry(HurryTypes iHurryType, int iHurryAmount, int iHurryAmountAvailable, int iTurnsSaved);
 	void LogCityProduction(CvCityBuildable Buildable, bool bRush);
 	void LogInvalidItem(CvCityBuildable Buildable, int iVal);
 

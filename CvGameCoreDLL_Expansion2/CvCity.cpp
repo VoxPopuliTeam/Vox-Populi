@@ -2850,22 +2850,6 @@ void CvCity::SetLongestPotentialTradeRoute(int iValue, DomainTypes eDomain)
 	GC.getGame().GetGameTrade()->SetLongestPotentialTradeRoute(iValue, GetID(), eDomain);
 }
 
-bool CvCity::AreOurBordersTouching(PlayerTypes ePlayer)
-{
-	for (std::set<int>::const_iterator it = m_siPlots.begin(); it != m_siPlots.end(); ++it)
-	{
-		CvPlot* pLoopPlot = GC.getMap().plotByIndex(*it);
-
-		for (int jJ = 0; jJ < NUM_DIRECTION_TYPES; jJ++)
-		{
-			CvPlot* pAdjacentPlot = plotDirection(pLoopPlot->getX(), pLoopPlot->getY(), ((DirectionTypes)jJ));
-			if (pAdjacentPlot != NULL && pAdjacentPlot->getOwner() == ePlayer)
-				return true;
-		}
-	}
-	return false;
-}
-
 //	--------------------------------------------------------------------------------
 void CvCity::UpdateCachedYieldMedians()
 {
@@ -8200,41 +8184,6 @@ int CvCity::countNumImprovedPlots(ImprovementTypes eImprovement) const
 }
 
 //	--------------------------------------------------------------------------------
-int CvCity::countNumImprovablePlots(ImprovementTypes eImprovement, DomainTypes eDomain) const
-{
-	VALIDATE_OBJECT();
-	int iCount = 0;
-
-	CvCityCitizens* pCityCitizens = GetCityCitizens();
-	for (int iI = 0; iI < GetNumWorkablePlots(); iI++)
-	{
-		CvPlot* pLoopPlot = pCityCitizens->GetCityPlotFromIndex(iI);
-		if (pLoopPlot != NULL && !pLoopPlot->isCity() && (eDomain == NO_DOMAIN || pLoopPlot->getDomain() == eDomain))
-		{
-			if (GetCityCitizens()->IsCanWork(pLoopPlot))
-			{
-				if (pLoopPlot->getImprovementType() == NO_IMPROVEMENT || pLoopPlot->IsImprovementPillaged())
-				{
-					if (eImprovement != NO_IMPROVEMENT)
-					{
-						if (pLoopPlot->canHaveImprovement(eImprovement, getOwner()))
-						{
-							++iCount;
-						}
-					}
-					else if (pLoopPlot->getDomain() == DOMAIN_LAND || (pLoopPlot->getDomain() == DOMAIN_SEA && pLoopPlot->getResourceType(getTeam()) != NO_RESOURCE))
-					{
-						++iCount;
-					}
-				}
-			}
-		}
-	}
-
-	return iCount;
-}
-
-//	--------------------------------------------------------------------------------
 int CvCity::countNumWaterPlots() const
 {
 	VALIDATE_OBJECT();
@@ -8298,30 +8247,6 @@ int CvCity::countNumRiverPlots() const
 		if (pLoopPlot != NULL)
 		{
 			if (pLoopPlot->isRiver())
-			{
-				if (GetCityCitizens()->IsCanWork(pLoopPlot))
-				{
-					++iCount;
-				}
-			}
-		}
-	}
-
-	return iCount;
-}
-
-//	--------------------------------------------------------------------------------
-int CvCity::countNumForestPlots() const
-{
-	VALIDATE_OBJECT();
-	int iCount = 0;
-	for (int iI = 0; iI < GetNumWorkablePlots(); iI++)
-	{
-		CvPlot* pLoopPlot = GetCityCitizens()->GetCityPlotFromIndex(iI);
-
-		if (pLoopPlot != NULL)
-		{
-			if (pLoopPlot->getFeatureType() == FEATURE_FOREST)
 			{
 				if (GetCityCitizens()->IsCanWork(pLoopPlot))
 				{
@@ -9715,11 +9640,6 @@ int CvCity::GetNumResourceLocal(ResourceTypes eResource, bool bImproved)
 	return bImproved ? m_paiNumResourcesLocal[eResource] : m_paiNumUnimprovedResourcesLocal[eResource];
 }
 
-int CvCity::GetNumTotalResource(ResourceTypes eResource) const
-{
-	return m_paiNumUnimprovedResourcesLocal[eResource] + m_paiNumResourcesLocal[eResource];
-}
-
 //	--------------------------------------------------------------------------------
 void CvCity::ChangeNumResourceLocal(ResourceTypes eResource, int iChange, bool bUnimproved)
 {
@@ -11071,47 +10991,6 @@ ProcessTypes CvCity::getProductionProcess() const
 	}
 
 	return NO_PROCESS;
-}
-
-//	--------------------------------------------------------------------------------
-const char* CvCity::getProductionName() const
-{
-	VALIDATE_OBJECT();
-	const OrderData* pOrderNode = headOrderQueueNode();
-	if (pOrderNode)
-	{
-		switch (pOrderNode->eOrderType)
-		{
-		case ORDER_TRAIN:
-		{
-			CvUnitEntry* pkUnitInfo = GC.getUnitInfo(static_cast<UnitTypes>(pOrderNode->iData1));
-			return pkUnitInfo->GetDescription();
-		}
-
-		case ORDER_CONSTRUCT:
-		{
-			CvBuildingEntry* pkBuildingInfo = GC.getBuildingInfo(static_cast<BuildingTypes>(pOrderNode->iData1));
-			return pkBuildingInfo->GetDescription();
-		}
-
-		case ORDER_CREATE:
-		{
-			CvProjectEntry* pkProjectInfo = GC.getProjectInfo(static_cast<ProjectTypes>(pOrderNode->iData1));
-			return pkProjectInfo->GetDescription();
-		}
-
-		case ORDER_MAINTAIN:
-		{
-			CvProcessInfo* pkProcessInfo = GC.getProcessInfo(static_cast<ProcessTypes>(pOrderNode->iData1));
-			return pkProcessInfo->GetDescription();
-		}
-
-		default:
-			UNREACHABLE();
-		}
-	}
-
-	return "";
 }
 
 
@@ -12483,24 +12362,6 @@ void CvCity::changeProduction(int iChange)
 				iChange, getName().GetCString());
 			GET_PLAYER(getOwner()).GetHomelandAI()->LogHomelandMessage(strLogString);
 		}
-	}
-}
-
-//	--------------------------------------------------------------------------------
-void CvCity::setProductionTimes100(int iNewValue)
-{
-	VALIDATE_OBJECT();
-	if (isProductionUnit())
-	{
-		setUnitProductionTimes100(getProductionUnit(), iNewValue);
-	}
-	else if (isProductionBuilding())
-	{
-		m_pCityBuildings->SetBuildingProductionTimes100(getProductionBuilding(), iNewValue);
-	}
-	else if (isProductionProject())
-	{
-		setProjectProductionTimes100(getProductionProject(), iNewValue);
 	}
 }
 
@@ -15542,15 +15403,6 @@ int CvCity::GetUnitFaithPurchaseCooldown(bool bCivilian) const
 	return m_iUnitFaithPurchaseCooldown;
 }
 //	--------------------------------------------------------------------------------
-void CvCity::SetUnitFaithPurchaseCooldown(bool bCivilian, int iValue)
-{
-	VALIDATE_OBJECT();
-	if (bCivilian)
-		m_iUnitFaithPurchaseCooldownCivilian = iValue;
-	else
-		m_iUnitFaithPurchaseCooldown = iValue;
-}
-//	--------------------------------------------------------------------------------
 void CvCity::ChangeUnitFaithPurchaseCooldown(bool bCivilian, int iValue)
 {
 	VALIDATE_OBJECT();
@@ -16224,32 +16076,6 @@ int CvCity::productionLeft() const
 {
 	VALIDATE_OBJECT();
 	return (getProductionNeeded() - getProduction());
-}
-
-//	--------------------------------------------------------------------------------
-bool CvCity::hasActiveWorldWonder() const
-{
-	VALIDATE_OBJECT();
-	CvTeam& kTeam = GET_TEAM(getTeam());
-
-	for (int iI = 0; iI < GC.getNumBuildingInfos(); iI++)
-	{
-		const BuildingTypes eBuilding = static_cast<BuildingTypes>(iI);
-
-		CvBuildingEntry* pkBuildingInfo = GC.getBuildingInfo(eBuilding);
-		if (pkBuildingInfo)
-		{
-			if (isWorldWonderClass(pkBuildingInfo->GetBuildingClassInfo()))
-			{
-				if (m_pCityBuildings->GetNumRealBuilding(eBuilding) > 0 && !(kTeam.isObsoleteBuilding(eBuilding)))
-				{
-					return true;
-				}
-			}
-		}
-	}
-
-	return false;
 }
 
 //	--------------------------------------------------------------------------------
@@ -20288,17 +20114,6 @@ int CvCity::GetNumPillagedPlots() const
 {
 	return m_iPillagedPlots;
 }
-void CvCity::SetNumPillagedPlots(int iValue)
-{
-	if (m_iPillagedPlots != iValue)
-	{
-		m_iPillagedPlots = iValue;
-		if (m_iPillagedPlots <= 0)
-		{
-			m_iPillagedPlots = 0;
-		}
-	}
-}
 void CvCity::ChangeNumPillagedPlots(int iValue)
 {
 	if (iValue != 0)
@@ -20574,66 +20389,6 @@ int CvCity::GetNeedModifierForYield(YieldTypes eYield) const
 int CvCity::GetTotalNeedModifierForYield(YieldTypes eYield, bool bForceRecalc) const
 {
 	return GetAllNeedsModifier(bForceRecalc) + GetNeedModifierForYield(eYield);
-}
-
-/// Sum up modifier increases/decreases that are local to this city
-int CvCity::GetCityNeedModifierForYield(YieldTypes eYield) const
-{
-	CvPlayer& kPlayer = GET_PLAYER(getOwner());
-
-	// Increase from being the capital
-	int iModifier = isCapital() ? /*25*/ GD_INT_GET(CAPITAL_NEED_MODIFIER) : 0;
-
-	// Decrease from city size
-	iModifier += GetCitySizeModifier();
-
-	// Local decrease of empire size modifier
-	iModifier -= GetEmpireSizeModifier() - GetReducedEmpireSizeModifier(false, true);
-
-	// Decrease from Carnival (Brazil UA)
-	if (GetWeLoveTheKingDayCounter() > 0)
-		iModifier += kPlayer.GetPlayerTraits()->GetWLTKDUnhappinessNeedsMod();
-
-	// Decrease from air units that are based here (policy)
-	if (kPlayer.GetNeedsModifierFromAirUnits() != 0)
-		iModifier += plot()->countNumAirUnits(getTeam(), true) * kPlayer.GetNeedsModifierFromAirUnits() * -1;
-
-	// Distress = Production + Food, but because Food has a process (Farming), change eYield here for compatibility below
-	if (eYield == YIELD_PRODUCTION)
-		eYield = YIELD_FOOD;
-
-	switch (eYield) // Get the local modifier for this yield
-	{
-	case YIELD_FOOD:
-		iModifier += GetBasicNeedsMedianModifier();
-		break;
-	case YIELD_GOLD:
-		iModifier += GetGoldMedianModifier();
-		break;
-	case YIELD_SCIENCE:
-		iModifier += GetScienceMedianModifier();
-		break;
-	case YIELD_CULTURE:
-		iModifier += GetCultureMedianModifier();
-		break;
-	case YIELD_FAITH:
-		iModifier += GetReligiousUnrestModifier();
-		break;
-	default:
-		return 0;
-	}
-
-	// Is there a process running which reduces unhappiness for this need?
-	if (getProductionProcess() != NO_PROCESS)
-	{
-		CvProcessInfo* pkProcessInfo = GC.getProcessInfo(getProductionProcess());
-		if (pkProcessInfo)
-		{
-			iModifier += (pkProcessInfo->getProductionToYieldModifier(eYield) + GetYieldFromProcessModifier(eYield)) * -1;
-		}
-	}
-
-	return iModifier;
 }
 
 CvString CvCity::GetCityUnhappinessBreakdown(bool bIncludeMedian, bool bCityBanner)
@@ -21969,33 +21724,10 @@ int CvCity::GetNearbyMountains() const
 }
 
 //	--------------------------------------------------------------------------------
-void CvCity::ChangeNearbyMountains(int iChange)
-{
-	VALIDATE_OBJECT();
-	SetNearbyMountains(GetNearbyMountains() + iChange);
-}
-//	--------------------------------------------------------------------------------
 void CvCity::SetNearbyMountains(int iValue)
 {
 	VALIDATE_OBJECT();
 	m_iNumNearbyMountains = iValue;
-}
-
-//	--------------------------------------------------------------------------------
-bool CvCity::IsOwedChosenBuilding(BuildingClassTypes eBuildingClass) const
-{
-	ASSERT(eBuildingClass >= 0);
-	PRECONDITION(eBuildingClass < GC.getNumBuildingClassInfos());
-
-	return m_abOwedChosenBuilding[eBuildingClass];
-}
-//	--------------------------------------------------------------------------------
-void CvCity::SetOwedChosenBuilding(BuildingClassTypes eBuildingClass, bool bNewValue)
-{
-	ASSERT(eBuildingClass >= 0);
-	PRECONDITION(eBuildingClass < GC.getNumBuildingClassInfos());
-
-	m_abOwedChosenBuilding[eBuildingClass] = bNewValue;
 }
 
 //	--------------------------------------------------------------------------------
@@ -22106,14 +21838,6 @@ void CvCity::ChangeWeLoveTheKingDayCounter(int iChange, bool bUATrigger)
 }
 
 //	--------------------------------------------------------------------------------
-/// Turn number when AI placed a garrison here
-int CvCity::GetLastTurnGarrisonAssigned() const
-{
-	VALIDATE_OBJECT();
-	return m_iLastTurnGarrisonAssigned;
-}
-
-//	--------------------------------------------------------------------------------
 int CvCity::GetNumThingsProduced() const
 {
 	VALIDATE_OBJECT();
@@ -22208,13 +21932,6 @@ PlayerTypes CvCity::GetPlayersReligion() const
 	return m_ePlayersReligion;
 }
 
-
-//	--------------------------------------------------------------------------------
-void CvCity::SetPlayersReligion(PlayerTypes eNewValue)
-{
-	VALIDATE_OBJECT();
-	m_ePlayersReligion = eNewValue;
-}
 
 void CvCity::SetNoWarmonger(bool bValue)
 {
@@ -23721,27 +23438,6 @@ void CvCity::ChangeBaseYieldRateFromTerrain(YieldTypes eIndex, int iChange)
 		ASSERT(m_aiBaseYieldRateFromTerrain[eIndex] + iChange >= 0, "houston, we have a problem! inconsistent yield in %s", getNameKey());
 
 		m_aiBaseYieldRateFromTerrain[eIndex] += iChange;
-
-		if (getTeam() == GC.getGame().getActiveTeam())
-		{
-			if (isCitySelected())
-			{
-				DLLUI->setDirty(CityScreen_DIRTY_BIT, true);
-			}
-		}
-	}
-}
-
-/// Base yield rate from Terrain
-void CvCity::SetBaseYieldRateFromTerrain(YieldTypes eIndex, int iValue)
-{
-	VALIDATE_OBJECT();
-	PRECONDITION(eIndex >= 0, "eIndex expected to be >= 0");
-	PRECONDITION(eIndex < NUM_YIELD_TYPES, "eIndex expected to be < NUM_YIELD_TYPES");
-
-	if (iValue != m_aiBaseYieldRateFromTerrain[eIndex])
-	{
-		m_aiBaseYieldRateFromTerrain[eIndex] = iValue;
 
 		if (getTeam() == GC.getGame().getActiveTeam())
 		{
@@ -25964,27 +25660,6 @@ void CvCity::SetCityAirStrikeDefense(int iValue)
 	m_iCityAirStrikeDefense = iValue;
 }
 
-//	--------------------------------------------------------------------------------
-/// Free building built in target trade city (foreign)
-int CvCity::GetFreeBuildingTradeTargetCity() const
-{
-	VALIDATE_OBJECT();
-	return m_iFreeBuildingTradeTargetCity;
-}
-void CvCity::ChangeFreeBuildingTradeTargetCity(int iChange)
-{
-	VALIDATE_OBJECT();
-	if (iChange != 0)
-	{
-		SetFreeBuildingTradeTargetCity(GetFreeBuildingTradeTargetCity() + iChange);
-	}
-}
-void CvCity::SetFreeBuildingTradeTargetCity(int iValue)
-{
-	VALIDATE_OBJECT();
-	m_iFreeBuildingTradeTargetCity = iValue;
-}
-
 
 //	--------------------------------------------------------------------------------
 int CvCity::GetLandTourismBonus() const
@@ -25998,12 +25673,6 @@ void CvCity::ChangeLandTourismBonus(int iChange)
 {
 	VALIDATE_OBJECT();
 	m_iLandTourismBonus = (m_iLandTourismBonus + iChange);
-}
-//	--------------------------------------------------------------------------------
-void CvCity::SetLandTourismBonus(int iChange)
-{
-	VALIDATE_OBJECT();
-	m_iLandTourismBonus = iChange;
 }
 
 
@@ -26019,33 +25688,6 @@ void CvCity::ChangeSeaTourismBonus(int iChange)
 {
 	VALIDATE_OBJECT();
 	m_iSeaTourismBonus = (m_iSeaTourismBonus + iChange);
-}
-//	--------------------------------------------------------------------------------
-void CvCity::SetSeaTourismBonus(int iChange)
-{
-	VALIDATE_OBJECT();
-	m_iSeaTourismBonus = iChange;
-}
-
-int CvCity::GetSeaTourismFromEvent()
-{
-	int iBonus = GetSeaTourismBonus();
-	int iPreviousTurnsToCount = 7;
-	// Calculate boost
-	iBonus *= (GET_PLAYER(getOwner()).getYieldPerTurnHistory(YIELD_CULTURE, iPreviousTurnsToCount) + GET_PLAYER(getOwner()).getYieldPerTurnHistory(YIELD_TOURISM, iPreviousTurnsToCount) / 2);
-	iBonus /= 100;
-
-	return iBonus;
-}
-int CvCity::GetLandTourismFromEvent()
-{
-	int iBonus = GetLandTourismBonus();
-	int iPreviousTurnsToCount = 7;
-	// Calculate boost
-	iBonus *= (GET_PLAYER(getOwner()).getYieldPerTurnHistory(YIELD_CULTURE, iPreviousTurnsToCount) + GET_PLAYER(getOwner()).getYieldPerTurnHistory(YIELD_TOURISM, iPreviousTurnsToCount) / 2);
-	iBonus /= 100;
-
-	return iBonus;
 }
 
 //	--------------------------------------------------------------------------------
@@ -26170,12 +25812,6 @@ void CvCity::ChangeAlwaysHeal(int iChange)
 {
 	VALIDATE_OBJECT();
 	m_iAlwaysHeal = (m_iAlwaysHeal + iChange);
-}
-//	--------------------------------------------------------------------------------
-void CvCity::SetAlwaysHeal(int iChange)
-{
-	VALIDATE_OBJECT();
-	m_iAlwaysHeal = iChange;
 }
 
 void CvCity::ChangeResourceDiversityModifier(int iChange)
@@ -26866,17 +26502,6 @@ void CvCity::changeProductionToYieldModifier(YieldTypes eIndex, int iChange)
 	{
 		m_aiProductionToYieldModifier[eIndex] = m_aiProductionToYieldModifier[eIndex] + iChange;
 	}
-}
-
-//	--------------------------------------------------------------------------------
-int CvCity::GetTradeYieldModifier(YieldTypes eIndex, CvString* toolTipSink) const
-{
-	int iReturnValue = GET_PLAYER(m_eOwner).GetTrade()->GetTradeValuesAtCityTimes100(this, eIndex);
-	const char* szIconString = GC.getYieldInfo(eIndex)->getIconString();
-	if (toolTipSink && iReturnValue != 0)
-		*toolTipSink += GetLocalizedText("TXT_KEY_YIELD_FROM_TRADE_ROUTES", iReturnValue / 100.0f, szIconString);
-
-	return iReturnValue;
 }
 
 //	--------------------------------------------------------------------------------
@@ -29902,13 +29527,6 @@ OrderData* CvCity::headOrderQueueNode()
 
 
 //	--------------------------------------------------------------------------------
-const OrderData* CvCity::tailOrderQueueNode() const
-{
-	VALIDATE_OBJECT();
-	return m_orderQueue.tail();
-}
-
-//	--------------------------------------------------------------------------------
 /// remove items in the queue that are no longer valid
 bool CvCity::CleanUpQueue(void)
 {
@@ -32254,13 +31872,6 @@ CvCityReligions* CvCity::GetCityReligions() const
 {
 	VALIDATE_OBJECT();
 	return m_pCityReligions;
-}
-
-//	--------------------------------------------------------------------------------
-CvCityEmphases* CvCity::GetCityEmphases() const
-{
-	VALIDATE_OBJECT();
-	return m_pEmphases;
 }
 
 //	--------------------------------------------------------------------------------
