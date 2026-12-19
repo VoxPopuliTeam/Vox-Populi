@@ -225,13 +225,26 @@ SET Text = '+2 Operational Range.'
 WHERE Tag = 'TXT_KEY_PROMOTION_AIR_RANGE_HELP';
 
 -- Siege (Air)
+
+UPDATE Language_en_US
+SET Text = 'Air Siege I'
+WHERE Tag = 'TXT_KEY_PROMOTION_AIR_SIEGE_1';
+
 UPDATE Language_en_US
 SET Text = '+50% [ICON_STRENGTH] Combat Strength when attacking [COLOR_POSITIVE_TEXT]Cities[ENDCOLOR].'
 WHERE Tag = 'TXT_KEY_PROMOTION_AIR_SIEGE_1_HELP';
 
 UPDATE Language_en_US
+SET Text = 'Air Siege II'
+WHERE Tag = 'TXT_KEY_PROMOTION_AIR_SIEGE_2';
+
+UPDATE Language_en_US
 SET Text = '+50% [ICON_STRENGTH] Combat Strength when attacking [COLOR_POSITIVE_TEXT]Cities[ENDCOLOR].'
 WHERE Tag = 'TXT_KEY_PROMOTION_AIR_SIEGE_2_HELP';
+
+UPDATE Language_en_US
+SET Text = 'Air Siege III'
+WHERE Tag = 'TXT_KEY_PROMOTION_AIR_SIEGE_3';
 
 UPDATE Language_en_US
 SET Text = '+50% [ICON_STRENGTH] Combat Strength when attacking [COLOR_POSITIVE_TEXT]Cities[ENDCOLOR].'
