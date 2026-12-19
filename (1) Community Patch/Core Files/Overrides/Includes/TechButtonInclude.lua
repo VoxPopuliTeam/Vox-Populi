@@ -21,12 +21,10 @@ local MOD_EVENTS_CITY_BOMBARD = CustomModOptionEnabled("EVENTS_CITY_BOMBARD")
 	and not CustomModOptionEnabled("BALANCE_NO_CITY_RANGED_ATTACK")
 	and not CustomModOptionEnabled("BALANCE_BOMBARD_RANGE_BUILDINGS");
 
-local iFeatureProductionPercent = GameInfo.GameSpeeds[Game.GetGameSpeedType()].FeatureProductionPercent;
-local forestChop = GameInfo.BuildFeatures{BuildType = "BUILD_REMOVE_FOREST", FeatureType = "FEATURE_FOREST"}();
-local jungleChop = GameInfo.BuildFeatures{BuildType = "BUILD_REMOVE_JUNGLE", FeatureType = "FEATURE_JUNGLE"}();
-local iBaseChopYield = forestChop and forestChop.Production or 0;
-local strChopBoostKey = jungleChop and jungleChop.Production == iBaseChopYield
-	and "TXT_KEY_TECH_HELP_CHOP_BOOST" or "TXT_KEY_TECH_HELP_CHOP_BOOST_FOREST";
+-- VP/bal: gamespeed is currently only used to calculate chop yields, possibly can be applied in other places too
+-- Assume forest and jungle have the same base chop production
+local iBuildPercent = GameInfo.GameSpeeds[Game.GetGameSpeedType()].BuildPercent;
+local iBaseChopYield = GameInfo.BuildFeatures{BuildType = 'BUILD_REMOVE_FOREST'}().Production;
 
 local tooltipInstance = {};
 TTManager:GetTypeControlTable("TechTreeTooltip", tooltipInstance);
@@ -492,9 +490,9 @@ function AddSmallButtonsToTechButton(buttonStack, kTechInfo, iButtonCount, iText
 		end
 	end
 
-	if kTechInfo.FeatureProductionModifier ~= 0 and iBaseChopYield > 0 then
-		local iAdjChopYield = math.floor(iBaseChopYield * kTechInfo.FeatureProductionModifier / 100 * iFeatureProductionPercent / 100);
-		GenerateNextButtonCustom(GetSignedTooltip(strChopBoostKey, iAdjChopYield), "UNIT_ACTION_GOLD_ATLAS", 31, "[ICON_PRODUCTION]");
+	if kTechInfo.FeatureProductionModifier ~= 0 then
+		local iAdjChopYield = math.floor(iBaseChopYield * kTechInfo.FeatureProductionModifier / 100 * iBuildPercent / 100);
+		GenerateNextButtonCustom(GetSignedTooltip("TXT_KEY_TECH_HELP_CHOP_BOOST", iAdjChopYield), "UNIT_ACTION_GOLD_ATLAS", 31, "[ICON_PRODUCTION]");
 		if iButtonIndex > iButtonCount then return iButtonCount end
 	end
 
