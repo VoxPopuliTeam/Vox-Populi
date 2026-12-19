@@ -802,7 +802,7 @@
 			<Text></Text>
 		</Row>
 		<Row Tag="TXT_KEY_BUILDING_STEPWELL_STRATEGY">
-			<Text>Unique Indian replacement for the {TXT_KEY_BUILDING_AQUEDUCT}. In addition to the {TXT_KEY_BUILDING_AQUEDUCT}'s bonuses, {TXT_KEY_BUILDING_STEPWELL} keeps more [ICON_FOOD] Food on [ICON_CITIZEN] population growth; boosts Farms; and increases the city's [ICON_FOOD] Food generation depending on the number of followers of this city's majority [ICON_RELIGION] religion.</Text>
+			<Text>In addition to the Aqueduct's bonuses, Stepwell keeps more [ICON_FOOD] Food on [ICON_CITIZEN] Population Growth; boosts Farms; and increases the City's [ICON_FOOD] Food generation depending on the number of followers of this City's majority [ICON_RELIGION] Religion.</Text>
 		</Row>
 
 		<Row Tag="TXT_KEY_UNIT_DHANURDHARA">
@@ -815,7 +815,7 @@
 			<Text>Archery was the most highly revered martial art of ancient India. Many of the culture heroes and gods of the Vedic texts describe archers of unparalleled skill, including Arjuna, Rama, Karna, and even Shiva himself. Traditional Indian bows are described as long, matching the height of their users, but without the tremendous strength of the Welsh longbow.</Text>
 		</Row>
 		<Row Tag="TXT_KEY_UNIT_DHANURDHARA_STRATEGY">
-			<Text></Text>
+			<Text>The Dhanurdhara gains Experience when defeating Enemy Units and generates [ICON_CULTURE] Culture and [ICON_PEACE] Faith for each XP gained through Combat. It should be used aggressively against Barbarians and Enemy Civilizations as they are quite strong for Ancient Era and you want to get them as much Experience as possible to generate those bonus Yields. They can be used to rush a nearby Enemy Civilization if you spawn close to them otherwise just looking for opportunities to fight and try to position them to fire every turn to continuously gain Experience.</Text>
 		</Row>
 
 		<!-- Indonesia -->

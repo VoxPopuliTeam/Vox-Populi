@@ -423,7 +423,7 @@ SET Text = 'Naga-Malla'
 WHERE Tag = 'TXT_KEY_UNIT_INDIAN_WARELEPHANT';
 
 UPDATE Language_en_US
-SET Text = 'The {TXT_KEY_UNIT_INDIAN_WARELEPHANT} is the Indian unique unit, replacing the {TXT_KEY_UNIT_CUIRASSIER}. As an elephant unit, it strikes fear into nearby enemy units and weakens them, has vastly superior [ICON_RANGE_STRENGTH] Ranged Combat Strength, but moves slower. It does not require [ICON_RES_HORSE] {TXT_KEY_RESOURCE_HORSES} to be trained, and is available with the discovery of [COLOR_CYAN]{TXT_KEY_TECH_GUNPOWDER_TITLE}[ENDCOLOR], earlier than the {TXT_KEY_UNIT_CUIRASSIER}. Does not start with the {TXT_KEY_PROMOTION_SKIRMISHER_DOCTRINE} promotion, but starts with [COLOR_POSITIVE_TEXT]{TXT_KEY_PROMOTION_STALWART}[ENDCOLOR] and [COLOR_POSITIVE_TEXT]{TXT_KEY_PROMOTION_RETALIATION}[ENDCOLOR].'
+SET Text = 'As an elephant unit, the Naga-Malla strikes fear into nearby enemy units and weakens them, has vastly superior [ICON_RANGE_STRENGTH] Ranged Combat Strength, but moves slower. It does not require [ICON_RES_HORSE] Horses to be trained, and is available with the discovery of [COLOR_CYAN]Gunpowder[ENDCOLOR], earlier than the Cuirassier. It does not start with the [COLOR_POSITIVE_TEXT]Skirmisher Doctrine[ENDCOLOR] Promotion, but starts with [COLOR_POSITIVE_TEXT]{TXT_KEY_PROMOTION_STALWART}[ENDCOLOR] and [COLOR_POSITIVE_TEXT]{TXT_KEY_PROMOTION_RETALIATION}[ENDCOLOR].'
 WHERE Tag = 'TXT_KEY_UNIT_INDIAN_WARELEPHANT_STRATEGY';
 
 UPDATE Language_en_US
@@ -435,7 +435,7 @@ SET Text = 'Qila'
 WHERE Tag = 'TXT_KEY_BUILDING_MUGHAL_FORT_DESC';
 
 UPDATE Language_en_US
-SET Text = 'The Qila is the unique Indian replacement for the Castle. In addition to the normal bonuses of the Castle, the Qila generates Culture and Great Artist Points. 10% of City Defense is converted into Culture every turn and the city gains more defense for wonders built in the city. Your most magnificent cities also become more difficult to capture.'
+SET Text = 'In addition to the normal bonuses of the Castle, the Qila generates [ICON_CULTURE] Culture and Great Artist Points. 10% of City Defense is converted into [ICON_CULTURE] Culture every turn and the City gains more defense for Wonders built in the City. Your most magnificent Cities also become more difficult to capture.'
 WHERE Tag = 'TXT_KEY_BUILDING_MUGHAL_FORT_STRATEGY';
 
 UPDATE Language_en_US
