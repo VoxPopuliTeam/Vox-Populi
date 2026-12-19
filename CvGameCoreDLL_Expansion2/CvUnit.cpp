@@ -29159,6 +29159,7 @@ void CvUnit::Serialize(Unit& unit, Visitor& visitor)
 	visitor(unit.m_iFreeAttackMoves);
 	visitor(unit.m_iCanMoraleBreak);
 	visitor(unit.m_iDamageAoEFortified);
+	visitor(unit.m_iRequiresLeadershipCount);
 	visitor(unit.m_iWorkRateMod);
 	visitor(unit.m_iDamageReductionCityAssault);
 	visitor(unit.m_iGoodyHutYieldBonus);
