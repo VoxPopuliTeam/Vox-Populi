@@ -830,7 +830,7 @@
 			<Text>At the time of their creation in the 1st century CE, the Djong were easily the largest, most capable seagoing vessels anywhere in the world. Averaging at over 400 tons of cargo and capable of withstanding the typhoon winds, these marvels of engineering extended the Javanese trade networks from northern China to Ghana. At the time of the Majapahit Empire, Djong were armed with the earliest breech-loading cannons, the brass cetbang, which helping them conquer the entire Indonsesian Archipelago. Djong were still widely used until the 16th century, and the methods for designing Djong ships spread throughout Asia, influencing the creation of China's iconic junk boats.</Text>
 		</Row>
 		<Row Tag="TXT_KEY_UNIT_DJONG_STRATEGY">
-			<Text></Text>
+			<Text>While the Djong replaces the Galleass, it functions more like a weaker version of its eventual upgrade, the Frigate. This is because it has 2 range but can not move after attacking. With its higher [ICON_STRENGTH] Combat Strength and [COLOR_POSITIVE_TEXT]Retaliation[ENDCOLOR] Promotion which damages Enemy Units ending their turn adjacent to it, it can be used on the frontline in naval battles so your navy can usually avoid needing to build many Melee Ships.</Text>
 		</Row>
 
 		<Row Tag="TXT_KEY_IMPROVEMENT_KAMPONG">
