@@ -454,7 +454,7 @@ SET Text = 'When you gain a City, one of 3 unique Luxuries ([ICON_RES_CLOVES]/[I
 WHERE Tag = 'TXT_KEY_TRAIT_SPICE';
 
 UPDATE Language_en_US
-SET Text = 'Unique Indonesian replacement for the {TXT_KEY_BUILDING_GARDEN}. In addition to the {TXT_KEY_BUILDING_GARDEN}''s bonuses, the {TXT_KEY_BUILDING_CANDI_DESC} spawns a random unique luxury; provides [ICON_CULTURE] Culture and [ICON_PEACE] Faith; and gains an additional boost to these yields during "We Love the King Day."'
+SET Text = 'In addition to the Garden''s bonuses, the Candi spawns a random unique Luxury; provides [ICON_CULTURE] Culture and [ICON_PEACE] Faith; and gains an additional boost to these yields during "We Love the King Day." It synergizes with your Unique Ability to give you lots of extra Luxury Resources. Look to prioritize any bonuses which benefit Luxury Resources and Plantations.'
 WHERE Tag = 'TXT_KEY_BUILDING_CANDI_STRATEGY';
 
 UPDATE Language_en_US
