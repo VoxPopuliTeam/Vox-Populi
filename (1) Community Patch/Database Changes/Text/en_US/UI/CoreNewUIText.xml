@@ -59,7 +59,7 @@
 			<Text>{1_Build}: {2_Turns} {2_Turns: plural 1?Turn; other?Turns;} Required</Text>
 		</Row>
 		<Row Tag="TXT_KEY_TECH_HELP_CHOP_BOOST">
-			<Text>Chopping Forests/Jungles: {2_Sign}{1_Num} [ICON_PRODUCTION] Production</Text>
+			<Text>Chopping Forests: {2_Sign}{1_Num} [ICON_PRODUCTION] Production</Text>
 		</Row>
 		<Row Tag="TXT_KEY_TECH_HELP_BUILD_COST_REDUCTION">
 			<Text>{1: number "'+'##.##;'-'##.##"}% Turns to {2_Build}</Text>
@@ -116,7 +116,7 @@
 			<Text>{2_Sign}{1_Num} [ICON_DIPLOMAT] {1: plural 1?Delegate; other?Delegates;} in the World Congress for every [ICON_DIPLOMAT] Diplomat in foreign [ICON_CAPITAL] Capitals</Text>
 		</Row>
 		<Row Tag="TXT_KEY_ABLTY_TECH_BOOST_CHOP">
-			<Text>+{1_Num}% [ICON_PRODUCTION] Production from Chopping Forests/Jungles (+25 [ICON_PRODUCTION])</Text>
+			<Text>+{1_Num}% [ICON_PRODUCTION] Production from Chopping Forests (+25 [ICON_PRODUCTION])</Text>
 		</Row>
 		<Row Tag="TXT_KEY_ABLTY_ENABLES_CORPORATIONS">
 			<Text>Enables Corporations to be founded</Text>
