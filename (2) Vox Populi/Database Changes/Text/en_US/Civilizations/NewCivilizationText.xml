@@ -802,7 +802,7 @@
 			<Text></Text>
 		</Row>
 		<Row Tag="TXT_KEY_BUILDING_STEPWELL_STRATEGY">
-			<Text>In addition to the Aqueduct's bonuses, Stepwell keeps more [ICON_FOOD] Food on [ICON_CITIZEN] Population Growth; boosts Farms; and increases the City's [ICON_FOOD] Food generation depending on the number of followers of this City's majority [ICON_RELIGION] Religion.</Text>
+			<Text>In addition to the Aqueduct's bonuses, the Stepwell retains even more [ICON_FOOD] Food on [ICON_CITIZEN] Population growth, boosts Farms, and increases the City's [ICON_FOOD] Food output based on the followers of its [ICON_RELIGION] Majority Religion. While any [ICON_RELIGION] Majority Religion triggers this bonus, India's natural path to founding its own makes converting and defending your Cities the ideal play. Use this high [ICON_FOOD] Food efficiency to feed your Cities with fewer Farms, freeing up [ICON_CITIZEN] Citizens to staff Specialist slots or work tiles rich in other yields.</Text>
 		</Row>
 
 		<Row Tag="TXT_KEY_UNIT_DHANURDHARA">
@@ -815,7 +815,7 @@
 			<Text>Archery was the most highly revered martial art of ancient India. Many of the culture heroes and gods of the Vedic texts describe archers of unparalleled skill, including Arjuna, Rama, Karna, and even Shiva himself. Traditional Indian bows are described as long, matching the height of their users, but without the tremendous strength of the Welsh longbow.</Text>
 		</Row>
 		<Row Tag="TXT_KEY_UNIT_DHANURDHARA_STRATEGY">
-			<Text>The Dhanurdhara gains Experience when defeating Enemy Units and generates [ICON_CULTURE] Culture and [ICON_PEACE] Faith for each XP gained through Combat. It should be used aggressively against Barbarians and Enemy Civilizations as they are quite strong for Ancient Era and you want to get them as much Experience as possible to generate those bonus Yields. They can be used to rush a nearby Enemy Civilization if you spawn close to them otherwise just looking for opportunities to fight and try to position them to fire every turn to continuously gain Experience.</Text>
+			<Text>The Dhanurdhara gains bonus Experience when defeating Enemy Units (though this effect is Lost on Upgrade) and generates [ICON_CULTURE] Culture and [ICON_PEACE] Faith whenever it earns Experience through Combat. Since it is exceptionally strong for the Ancient Era, use it aggressively to farm as much Experience and bonus yields as possible before upgrading. You can rush a neighbor if you spawn close to them, or simply keep your Dhanurdharas firing every turn to continuously generate yields.</Text>
 		</Row>
 
 		<!-- Indonesia -->

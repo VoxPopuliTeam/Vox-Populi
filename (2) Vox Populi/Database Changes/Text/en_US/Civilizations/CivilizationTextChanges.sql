@@ -423,7 +423,7 @@ SET Text = 'Naga-Malla'
 WHERE Tag = 'TXT_KEY_UNIT_INDIAN_WARELEPHANT';
 
 UPDATE Language_en_US
-SET Text = 'As an elephant unit, the Naga-Malla strikes fear into nearby enemy units and weakens them, has vastly superior [ICON_RANGE_STRENGTH] Ranged Combat Strength, but moves slower. It does not require [ICON_RES_HORSE] Horses to be trained, and is available with the discovery of [COLOR_CYAN]Gunpowder[ENDCOLOR], earlier than the Cuirassier. It does not start with the [COLOR_POSITIVE_TEXT]Skirmisher Doctrine[ENDCOLOR] Promotion, but starts with [COLOR_POSITIVE_TEXT]{TXT_KEY_PROMOTION_STALWART}[ENDCOLOR] and [COLOR_POSITIVE_TEXT]{TXT_KEY_PROMOTION_RETALIATION}[ENDCOLOR].'
+SET Text = 'As an elephant unit, the Naga-Malla weakens nearby Enemy Units, boasts vastly superior [ICON_RANGE_STRENGTH] Ranged Combat Strength, and moves slower than standard cavalry. It requires no [ICON_RES_HORSE] Horses to train and unlocks earlier than the Cuirassier at [COLOR_CYAN]Gunpowder[ENDCOLOR]. While it lacks the signature [COLOR_POSITIVE_TEXT]Skirmisher Doctrine[ENDCOLOR] Promotion, it compensates with a substantial [ICON_STRENGTH] Combat Strength bonus when defending and automatically damages adjacent Enemy Units every turn.[NEWLINE][NEWLINE]Instead of hit-and-run tactics, use it aggressively on the front lines to hold off melee Units, punish enemies that close in, and support your army with its weakening aura.'
 WHERE Tag = 'TXT_KEY_UNIT_INDIAN_WARELEPHANT_STRATEGY';
 
 UPDATE Language_en_US
@@ -435,7 +435,7 @@ SET Text = 'Qila'
 WHERE Tag = 'TXT_KEY_BUILDING_MUGHAL_FORT_DESC';
 
 UPDATE Language_en_US
-SET Text = 'In addition to the normal bonuses of the Castle, the Qila generates [ICON_CULTURE] Culture and Great Artist Points. 10% of City Defense is converted into [ICON_CULTURE] Culture every turn and the City gains more defense for Wonders built in the City. Your most magnificent Cities also become more difficult to capture.'
+SET Text = 'In addition to the standard bonuses of the Castle, the Qila provides stronger flat damage reduction against attacks, generates flat [ICON_CULTURE] Culture, and grants a very significant amount of bonus [ICON_CULTURE] Culture scaling with the City''s [ICON_STRENGTH] Strength every turn. It also adds [ICON_STRENGTH] City Strength for each [ICON_WONDER] Wonder built in the City, which in turn feeds directly into its [ICON_CULTURE] Culture output while making your most magnificent Cities far harder to capture.'
 WHERE Tag = 'TXT_KEY_BUILDING_MUGHAL_FORT_STRATEGY';
 
 UPDATE Language_en_US
