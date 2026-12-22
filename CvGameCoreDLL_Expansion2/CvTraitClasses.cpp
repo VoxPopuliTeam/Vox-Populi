@@ -6656,8 +6656,8 @@ void CvPlayerTraits::SpawnBestUnitsOnImprovementDOW(CvCity *pCity)
 	if (eUnit == NO_UNIT)
 		return;
 
-	std::set<int> siPlots = pCity->GetPlotList();
-	for (std::set<int>::const_iterator it = siPlots.begin(); it != siPlots.end(); ++it)
+	const std::vector<int>& viPlots = pCity->GetPlotList();
+	for (std::vector<int>::const_iterator it = viPlots.begin(); it != viPlots.end(); ++it)
 	{
 		CvPlot* pLoopPlot = GC.getMap().plotByIndex(*it);
 		// It's possible that the player runs out of supply mid loop

@@ -25078,8 +25078,8 @@ void CvDiplomacyAI::SelectBestApproachTowardsMinorCiv(PlayerTypes ePlayer)
 		int iCityLoop = 0;
 		for (CvCity* pLoopCity = GET_PLAYER(ePlayer).firstCity(&iCityLoop); pLoopCity != NULL; pLoopCity = GET_PLAYER(ePlayer).nextCity(&iCityLoop))
 		{
-			std::set<int> siPlots = pLoopCity->GetPlotList();
-			for (std::set<int>::const_iterator it = siPlots.begin(); it != siPlots.end(); ++it)
+			const std::vector<int>& viPlots = pLoopCity->GetPlotList();
+			for (std::vector<int>::const_iterator it = viPlots.begin(); it != viPlots.end(); ++it)
 			{
 				CvPlot* pLoopPlot = GC.getMap().plotByIndex(*it);
 

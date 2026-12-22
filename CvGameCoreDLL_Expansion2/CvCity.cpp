@@ -276,7 +276,7 @@ CvCity::CvCity() :
 	, m_aiBaseYieldRateFromMisc()
 	, m_aiBaseYieldRatePermanentWLTKDTimes100()
 	, m_aiBaseYieldRateFromLeague()
-	, m_siPlots()
+	, m_viPlots()
 	, m_siAccomplishmentsWithBonuses()
 	, m_aiChangeGrowthExtraYield()
 	, m_aiYieldFromPassingTR()
@@ -1290,7 +1290,7 @@ void CvCity::reset(int iID, PlayerTypes eOwner, int iX, int iY, bool bConstructo
 	m_aiBaseYieldRateFromMisc.resize(NUM_YIELD_TYPES);
 	m_aiBaseYieldRatePermanentWLTKDTimes100.resize(NUM_YIELD_TYPES);
 	m_aiBaseYieldRateFromLeague.resize(NUM_YIELD_TYPES);
-	m_siPlots.clear();
+	m_viPlots.clear();
 	m_siAccomplishmentsWithBonuses.clear();
 	m_iTotalScienceyAid = 0;
 	m_iTotalArtsyAid = 0;
@@ -2852,7 +2852,7 @@ void CvCity::SetLongestPotentialTradeRoute(int iValue, DomainTypes eDomain)
 
 bool CvCity::AreOurBordersTouching(PlayerTypes ePlayer)
 {
-	for (std::set<int>::const_iterator it = m_siPlots.begin(); it != m_siPlots.end(); ++it)
+	for (std::vector<int>::const_iterator it = m_viPlots.begin(); it != m_viPlots.end(); ++it)
 	{
 		CvPlot* pLoopPlot = GC.getMap().plotByIndex(*it);
 
@@ -4228,7 +4228,7 @@ bool CvCity::IsCityEventChoiceValid(CityEventChoiceTypes eChosenEventChoice, Cit
 	if (pkEventInfo->getPillageResourceTilesChance() > 0)
 	{
 		bool bImprovementFound = false;
-		for (std::set<int>::const_iterator it = m_siPlots.begin(); it != m_siPlots.end(); ++it)
+		for (std::vector<int>::const_iterator it = m_viPlots.begin(); it != m_viPlots.end(); ++it)
 		{
 			CvPlot* pLoopPlot = GC.getMap().plotByIndex(*it);
 
@@ -6036,7 +6036,7 @@ CvString CvCity::GetDisabledTooltip(CityEventChoiceTypes eChosenEventChoice, int
 	{
 		int iCityID = GetID();
 		bool bImprovementFound = false;
-		for (std::set<int>::const_iterator it = m_siPlots.begin(); it != m_siPlots.end(); ++it)
+		for (std::vector<int>::const_iterator it = m_viPlots.begin(); it != m_viPlots.end(); ++it)
 		{
 			CvPlot* pLoopPlot = GC.getMap().plotByIndex(*it);
 
@@ -6923,7 +6923,7 @@ void CvCity::DoEventChoice(CityEventChoiceTypes eEventChoice, CityEventTypes eCi
 				{
 					aBestPlots.clear();
 
-					for (std::set<int>::const_iterator it = m_siPlots.begin(); it != m_siPlots.end(); ++it)
+					for (std::vector<int>::const_iterator it = m_viPlots.begin(); it != m_viPlots.end(); ++it)
 					{
 						CvPlot* pLoopPlot = GC.getMap().plotByIndex(*it);
 
@@ -6985,7 +6985,7 @@ void CvCity::DoEventChoice(CityEventChoiceTypes eEventChoice, CityEventTypes eCi
 						{
 							aBestPlots.clear();
 
-							for (std::set<int>::const_iterator it = m_siPlots.begin(); it != m_siPlots.end(); ++it)
+							for (std::vector<int>::const_iterator it = m_viPlots.begin(); it != m_viPlots.end(); ++it)
 							{
 								CvPlot* pLoopPlot = GC.getMap().plotByIndex(*it);
 
@@ -7040,7 +7040,7 @@ void CvCity::DoEventChoice(CityEventChoiceTypes eEventChoice, CityEventTypes eCi
 			if (iPillageResourceTilesChance > 0)
 			{
 				int iCityID = GetID();
-				for (std::set<int>::iterator it = m_siPlots.begin(); it != m_siPlots.end(); ++it)
+				for (std::vector<int>::const_iterator it = m_viPlots.begin(); it != m_viPlots.end(); ++it)
 				{
 					CvPlot* pLoopPlot = GC.getMap().plotByIndex(*it);
 
@@ -7075,7 +7075,7 @@ void CvCity::DoEventChoice(CityEventChoiceTypes eEventChoice, CityEventTypes eCi
 			if (iPillageRoadsChance > 0)
 			{
 				int iCityID = GetID();
-				for (std::set<int>::iterator it = m_siPlots.begin(); it != m_siPlots.end(); ++it)
+				for (std::vector<int>::const_iterator it = m_viPlots.begin(); it != m_viPlots.end(); ++it)
 				{
 					CvPlot* pLoopPlot = GC.getMap().plotByIndex(*it);
 
@@ -7097,7 +7097,7 @@ void CvCity::DoEventChoice(CityEventChoiceTypes eEventChoice, CityEventTypes eCi
 			if (iPillageFortificationsChance > 0)
 			{
 				int iCityID = GetID();
-				for (std::set<int>::iterator it = m_siPlots.begin(); it != m_siPlots.end(); ++it)
+				for (std::vector<int>::const_iterator it = m_viPlots.begin(); it != m_viPlots.end(); ++it)
 				{
 					CvPlot* pLoopPlot = GC.getMap().plotByIndex(*it);
 
@@ -9586,10 +9586,10 @@ void CvCity::AddToAccomplishmentsWithBonuses(AccomplishmentTypes eAccomplishment
 	m_siAccomplishmentsWithBonuses.insert((int)eAccomplishment);
 }
 
-const std::set<int>& CvCity::GetPlotList() const
+const std::vector<int>& CvCity::GetPlotList() const
 {
 	VALIDATE_OBJECT();
-	return m_siPlots;
+	return m_viPlots;
 }
 void CvCity::AddToPlotList(CvPlot* pPlot)
 {
@@ -9597,16 +9597,15 @@ void CvCity::AddToPlotList(CvPlot* pPlot)
 	ASSERT(pPlot);
 	int iPlotIndex = pPlot->GetPlotIndex();
 
-	ASSERT(m_siPlots.find(iPlotIndex) == m_siPlots.end());
-	m_siPlots.insert(iPlotIndex);
+	if (std::find(m_viPlots.begin(), m_viPlots.end(), iPlotIndex) == m_viPlots.end())
+		m_viPlots.push_back(iPlotIndex);
+	else
+		ASSERT(false,"trying to add a city plot which the city already owns");
 
 	for (int iJ = 0; iJ < NUM_YIELD_TYPES; iJ++)
 	{
 		YieldTypes eYield = (YieldTypes)iJ;
-		if (GetYieldPerTile(eYield) > 0)
-		{
-			UpdateCityYields(eYield);
-		}
+		UpdateCityYields(eYield);
 	}
 }
 void CvCity::RemoveFromPlotList(CvPlot* pPlot)
@@ -9615,8 +9614,11 @@ void CvCity::RemoveFromPlotList(CvPlot* pPlot)
 	ASSERT(pPlot);
 	int iPlotIndex = pPlot->GetPlotIndex();
 
-	ASSERT(m_siPlots.find(iPlotIndex) != m_siPlots.end());
-	m_siPlots.erase(iPlotIndex);
+	std::vector<int>::iterator itFind = std::find(m_viPlots.begin(), m_viPlots.end(), iPlotIndex);
+	if (itFind != m_viPlots.end())
+		m_viPlots.erase(itFind);
+	else
+		ASSERT(false,"trying to remove a city plot the city does not own");
 
 	for (int iJ = 0; iJ < NUM_YIELD_TYPES; iJ++)
 	{
@@ -9638,7 +9640,7 @@ bool CvCity::IsHasFeatureLocal(FeatureTypes eFeature) const
 
 	// Loop through all plots near this City to see if we can find eResource
 
-	for (std::set<int>::const_iterator it = m_siPlots.begin(); it != m_siPlots.end(); ++it)
+	for (std::vector<int>::const_iterator it = m_viPlots.begin(); it != m_viPlots.end(); ++it)
 	{
 		CvPlot* pLoopPlot = GC.getMap().plotByIndex(*it);
 
@@ -9670,7 +9672,7 @@ bool CvCity::IsHasImprovementLocal(ImprovementTypes eImprovement, bool bTestVisi
 	VALIDATE_OBJECT();
 	PRECONDITION(eImprovement > -1 && eImprovement < GC.getNumImprovementInfos(), "Invalid improvement index.");
 
-	for (std::set<int>::const_iterator it = m_siPlots.begin(); it != m_siPlots.end(); ++it)
+	for (std::vector<int>::const_iterator it = m_viPlots.begin(); it != m_viPlots.end(); ++it)
 	{
 		const CvPlot* pLoopPlot = GC.getMap().plotByIndex(*it);
 		if (!pLoopPlot)
@@ -13261,7 +13263,7 @@ SPlotStats CvCity::getPlotStats() const
 {
 	SPlotStats result;
 
-	for (std::set<int>::const_iterator it = m_siPlots.begin(); it != m_siPlots.end(); ++it)
+	for (std::vector<int>::const_iterator it = m_viPlots.begin(); it != m_viPlots.end(); ++it)
 	{
 		CvPlot* pLoopPlot = GC.getMap().plotByIndex(*it);
 
@@ -14303,8 +14305,6 @@ void CvCity::processBuilding(BuildingTypes eBuilding, int iChange, bool bFirst, 
 
 		if (pBuildingInfo->IsExtraLuxuries())
 		{
-			CvPlot* pLoopPlot = NULL;
-
 			// When adding: update counter first so the add functions use the new value
 			// When removing: update counter last so the remove functions use the old value
 			if (iChange > 0)
@@ -14313,11 +14313,9 @@ void CvCity::processBuilding(BuildingTypes eBuilding, int iChange, bool bFirst, 
 			}
 
 			// Add/remove extra luxury counts
-
-			std::set<int>::iterator it;
-			for (it = m_siPlots.begin(); it != m_siPlots.end(); ++it)
+			for (std::vector<int>::const_iterator it = m_viPlots.begin(); it != m_viPlots.end(); ++it)
 			{
-				pLoopPlot = GC.getMap().plotByIndex(*it);
+				CvPlot* pLoopPlot = GC.getMap().plotByIndex(*it);
 				ASSERT(pLoopPlot);
 
 				ResourceTypes eLoopResource = pLoopPlot->getResourceType(getTeam());
@@ -18565,7 +18563,7 @@ int CvCity::GetWonderProductionModifierFromUnits() const
 int CvCity::GetWonderProductionModifierFromImprovements() const
 {
 	int iModifier = 0;
-	for (std::set<int>::const_iterator it = m_siPlots.begin(); it != m_siPlots.end(); ++it)
+	for (std::vector<int>::const_iterator it = m_viPlots.begin(); it != m_viPlots.end(); ++it)
 	{
 		CvPlot* pLoopPlot = GC.getMap().plotByIndex(*it);
 		ImprovementTypes eImprovement = pLoopPlot->getImprovementType();
@@ -30504,8 +30502,6 @@ bool CvCity::CreateProject(ProjectTypes eProjectType)
 			// if there is a prereq resource set, only affect that
 			ResourceTypes ePrereqResource = (ResourceTypes)pProject->GetLocalResourcePrereq();
 			
-			CvPlot* pLoopPlot = NULL;
-
 			// TODO: Do we want this to be removed if the city is lost? is it already?
 			if (iExtraLux > 0)
 			{
@@ -30520,10 +30516,9 @@ bool CvCity::CreateProject(ProjectTypes eProjectType)
 			}
 
 			// Add extra luxury counts
-			std::set<int>::iterator it;
-			for (it = m_siPlots.begin(); it != m_siPlots.end(); ++it)
+			for (std::vector<int>::const_iterator it = m_viPlots.begin(); it != m_viPlots.end(); ++it)
 			{
-				pLoopPlot = GC.getMap().plotByIndex(*it);
+				CvPlot* pLoopPlot = GC.getMap().plotByIndex(*it);
 				ASSERT(pLoopPlot);
 
 				ResourceTypes eLoopResource = pLoopPlot->getResourceType(getTeam());
@@ -32398,7 +32393,7 @@ void CvCity::Serialize(City& city, Visitor& visitor)
 	visitor(city.m_aiBaseYieldRateFromMisc);
 	visitor(city.m_aiBaseYieldRatePermanentWLTKDTimes100);
 	visitor(city.m_aiBaseYieldRateFromLeague);
-	visitor(city.m_siPlots);
+	visitor(city.m_viPlots);
 	visitor(city.m_siAccomplishmentsWithBonuses);
 	visitor(city.m_iTotalScienceyAid);
 	visitor(city.m_iTotalArtsyAid);
@@ -34521,7 +34516,7 @@ bool CvCity::IsCivilization(CivilizationTypes iCivilizationType) const
 
 bool CvCity::HasFeature(FeatureTypes iFeatureType) const
 {
-	for (std::set<int>::const_iterator it = m_siPlots.begin(); it != m_siPlots.end(); ++it)
+	for (std::vector<int>::const_iterator it = m_viPlots.begin(); it != m_viPlots.end(); ++it)
 	{
 		CvPlot* pLoopPlot = GC.getMap().plotByIndex(*it);
 
@@ -34536,7 +34531,7 @@ bool CvCity::HasFeature(FeatureTypes iFeatureType) const
 
 bool CvCity::HasWorkedFeature(FeatureTypes iFeatureType) const
 {
-	for (std::set<int>::const_iterator it = m_siPlots.begin(); it != m_siPlots.end(); ++it)
+	for (std::vector<int>::const_iterator it = m_viPlots.begin(); it != m_viPlots.end(); ++it)
 	{
 		CvPlot* pLoopPlot = GC.getMap().plotByIndex(*it);
 
@@ -34555,7 +34550,7 @@ bool CvCity::HasWorkedFeature(FeatureTypes iFeatureType) const
 
 bool CvCity::HasAnyNaturalWonder() const
 {
-	for (std::set<int>::const_iterator it = m_siPlots.begin(); it != m_siPlots.end(); ++it)
+	for (std::vector<int>::const_iterator it = m_viPlots.begin(); it != m_viPlots.end(); ++it)
 	{
 		CvPlot* pLoopPlot = GC.getMap().plotByIndex(*it);
 
@@ -34574,7 +34569,7 @@ bool CvCity::HasNaturalWonder(FeatureTypes iFeatureType) const
 
 bool CvCity::HasImprovement(ImprovementTypes iImprovementType) const
 {
-	for (std::set<int>::const_iterator it = m_siPlots.begin(); it != m_siPlots.end(); ++it)
+	for (std::vector<int>::const_iterator it = m_viPlots.begin(); it != m_viPlots.end(); ++it)
 	{
 		CvPlot* pLoopPlot = GC.getMap().plotByIndex(*it);
 
@@ -34588,7 +34583,7 @@ bool CvCity::HasImprovement(ImprovementTypes iImprovementType) const
 
 bool CvCity::HasWorkedImprovement(ImprovementTypes iImprovementType) const
 {
-	for (std::set<int>::const_iterator it = m_siPlots.begin(); it != m_siPlots.end(); ++it)
+	for (std::vector<int>::const_iterator it = m_viPlots.begin(); it != m_viPlots.end(); ++it)
 	{
 		CvPlot* pLoopPlot = GC.getMap().plotByIndex(*it);
 
@@ -34607,7 +34602,7 @@ bool CvCity::HasWorkedImprovement(ImprovementTypes iImprovementType) const
 
 bool CvCity::HasPlotType(PlotTypes iPlotType) const
 {
-	for (std::set<int>::const_iterator it = m_siPlots.begin(); it != m_siPlots.end(); ++it)
+	for (std::vector<int>::const_iterator it = m_viPlots.begin(); it != m_viPlots.end(); ++it)
 	{
 		CvPlot* pLoopPlot = GC.getMap().plotByIndex(*it);
 
@@ -34621,7 +34616,7 @@ bool CvCity::HasPlotType(PlotTypes iPlotType) const
 
 bool CvCity::HasWorkedPlotType(PlotTypes iPlotType) const
 {
-	for (std::set<int>::const_iterator it = m_siPlots.begin(); it != m_siPlots.end(); ++it)
+	for (std::vector<int>::const_iterator it = m_viPlots.begin(); it != m_viPlots.end(); ++it)
 	{
 		CvPlot* pLoopPlot = GC.getMap().plotByIndex(*it);
 
@@ -34650,7 +34645,7 @@ bool CvCity::HasReligion(ReligionTypes iReligionType) const
 
 bool CvCity::HasResource(ResourceTypes iResourceType) const
 {
-	for (std::set<int>::const_iterator it = m_siPlots.begin(); it != m_siPlots.end(); ++it)
+	for (std::vector<int>::const_iterator it = m_viPlots.begin(); it != m_viPlots.end(); ++it)
 	{
 		CvPlot* pLoopPlot = GC.getMap().plotByIndex(*it);
 
@@ -34674,7 +34669,7 @@ bool CvCity::HasResource(ResourceTypes iResourceType) const
 
 bool CvCity::HasWorkedResource(ResourceTypes iResourceType) const
 {
-	for (std::set<int>::const_iterator it = m_siPlots.begin(); it != m_siPlots.end(); ++it)
+	for (std::vector<int>::const_iterator it = m_viPlots.begin(); it != m_viPlots.end(); ++it)
 	{
 		CvPlot* pLoopPlot = GC.getMap().plotByIndex(*it);
 
@@ -34727,7 +34722,7 @@ bool CvCity::HasSpecialist(SpecialistTypes iSpecialistType) const
 
 bool CvCity::HasTerrain(TerrainTypes iTerrainType) const
 {
-	for (std::set<int>::const_iterator it = m_siPlots.begin(); it != m_siPlots.end(); ++it)
+	for (std::vector<int>::const_iterator it = m_viPlots.begin(); it != m_viPlots.end(); ++it)
 	{
 		CvPlot* pLoopPlot = GC.getMap().plotByIndex(*it);
 
@@ -34741,7 +34736,7 @@ bool CvCity::HasTerrain(TerrainTypes iTerrainType) const
 
 bool CvCity::HasWorkedTerrain(TerrainTypes iTerrainType) const
 {
-	for (std::set<int>::const_iterator it = m_siPlots.begin(); it != m_siPlots.end(); ++it)
+	for (std::vector<int>::const_iterator it = m_viPlots.begin(); it != m_viPlots.end(); ++it)
 	{
 		CvPlot* pLoopPlot = GC.getMap().plotByIndex(*it);
 
@@ -34946,7 +34941,7 @@ int CvCity::CountNumWorkedFeature(FeatureTypes iFeatureType)
 {
 	int iNum = 0;
 
-	for (std::set<int>::const_iterator it = m_siPlots.begin(); it != m_siPlots.end(); ++it)
+	for (std::vector<int>::const_iterator it = m_viPlots.begin(); it != m_viPlots.end(); ++it)
 	{
 		CvPlot* pLoopPlot = GC.getMap().plotByIndex(*it);
 
@@ -34969,7 +34964,7 @@ int CvCity::CountNumWorkedImprovement(ImprovementTypes eImprovement, bool Ignore
 {
 	int iNum = 0;
 
-	for (std::set<int>::const_iterator it = m_siPlots.begin(); it != m_siPlots.end(); ++it)
+	for (std::vector<int>::const_iterator it = m_viPlots.begin(); it != m_viPlots.end(); ++it)
 	{
 		CvPlot* pLoopPlot = GC.getMap().plotByIndex(*it);
 
@@ -34995,7 +34990,7 @@ int CvCity::CountNumWorkedResource(ResourceTypes eResource)
 {
 	int iNum = 0;
 
-	for (std::set<int>::const_iterator it = m_siPlots.begin(); it != m_siPlots.end(); ++it)
+	for (std::vector<int>::const_iterator it = m_viPlots.begin(); it != m_viPlots.end(); ++it)
 	{
 		CvPlot* pLoopPlot = GC.getMap().plotByIndex(*it);
 
@@ -35018,7 +35013,7 @@ int CvCity::CountNumImprovement(ImprovementTypes eImprovement)
 {
 	int iNum = 0;
 
-	for (std::set<int>::const_iterator it = m_siPlots.begin(); it != m_siPlots.end(); ++it)
+	for (std::vector<int>::const_iterator it = m_viPlots.begin(); it != m_viPlots.end(); ++it)
 	{
 		CvPlot* pLoopPlot = GC.getMap().plotByIndex(*it);
 
@@ -35040,7 +35035,7 @@ int CvCity::CountNumWorkedRiverTiles(TerrainTypes eTerrain)
 {
 	int iNum = 0;
 
-	for (std::set<int>::const_iterator it = m_siPlots.begin(); it != m_siPlots.end(); ++it)
+	for (std::vector<int>::const_iterator it = m_viPlots.begin(); it != m_viPlots.end(); ++it)
 	{
 		CvPlot* pLoopPlot = GC.getMap().plotByIndex(*it);
 
@@ -35175,7 +35170,7 @@ int CvCity::CountFeature(FeatureTypes iFeatureType) const
 {
 	int iCount = 0;
 
-	for (std::set<int>::const_iterator it = m_siPlots.begin(); it != m_siPlots.end(); ++it)
+	for (std::vector<int>::const_iterator it = m_viPlots.begin(); it != m_viPlots.end(); ++it)
 	{
 		CvPlot* pLoopPlot = GC.getMap().plotByIndex(*it);
 
@@ -35190,7 +35185,7 @@ int CvCity::CountWorkedFeature(FeatureTypes iFeatureType) const
 {
 	int iCount = 0;
 
-	for (std::set<int>::const_iterator it = m_siPlots.begin(); it != m_siPlots.end(); ++it)
+	for (std::vector<int>::const_iterator it = m_viPlots.begin(); it != m_viPlots.end(); ++it)
 	{
 		CvPlot* pLoopPlot = GC.getMap().plotByIndex(*it);
 
@@ -35211,7 +35206,7 @@ int CvCity::CountImprovement(ImprovementTypes iImprovementType, bool bOnlyCreate
 {
 	int iCount = 0;
 
-	for (std::set<int>::const_iterator it = m_siPlots.begin(); it != m_siPlots.end(); ++it)
+	for (std::vector<int>::const_iterator it = m_viPlots.begin(); it != m_viPlots.end(); ++it)
 	{
 		CvPlot* pLoopPlot = GC.getMap().plotByIndex(*it);
 
@@ -35231,7 +35226,7 @@ int CvCity::CountWorkedImprovement(ImprovementTypes iImprovementType) const
 {
 	int iCount = 0;
 
-	for (std::set<int>::const_iterator it = m_siPlots.begin(); it != m_siPlots.end(); ++it)
+	for (std::vector<int>::const_iterator it = m_viPlots.begin(); it != m_viPlots.end(); ++it)
 	{
 		CvPlot* pLoopPlot = GC.getMap().plotByIndex(*it);
 
@@ -35252,7 +35247,7 @@ int CvCity::CountPlotType(PlotTypes iPlotType) const
 {
 	int iCount = 0;
 
-	for (std::set<int>::const_iterator it = m_siPlots.begin(); it != m_siPlots.end(); ++it)
+	for (std::vector<int>::const_iterator it = m_viPlots.begin(); it != m_viPlots.end(); ++it)
 	{
 		CvPlot* pLoopPlot = GC.getMap().plotByIndex(*it);
 
@@ -35267,7 +35262,7 @@ int CvCity::CountWorkedPlotType(PlotTypes iPlotType) const
 {
 	int iCount = 0;
 
-	for (std::set<int>::const_iterator it = m_siPlots.begin(); it != m_siPlots.end(); ++it)
+	for (std::vector<int>::const_iterator it = m_viPlots.begin(); it != m_viPlots.end(); ++it)
 	{
 		CvPlot* pLoopPlot = GC.getMap().plotByIndex(*it);
 
@@ -35288,7 +35283,7 @@ int CvCity::CountResource(ResourceTypes iResourceType) const
 {
 	int iCount = 0;
 
-	for (std::set<int>::const_iterator it = m_siPlots.begin(); it != m_siPlots.end(); ++it)
+	for (std::vector<int>::const_iterator it = m_viPlots.begin(); it != m_viPlots.end(); ++it)
 	{
 		CvPlot* pLoopPlot = GC.getMap().plotByIndex(*it);
 
@@ -35308,7 +35303,7 @@ int CvCity::CountWorkedResource(ResourceTypes iResourceType) const
 {
 	int iCount = 0;
 
-	for (std::set<int>::const_iterator it = m_siPlots.begin(); it != m_siPlots.end(); ++it)
+	for (std::vector<int>::const_iterator it = m_viPlots.begin(); it != m_viPlots.end(); ++it)
 	{
 		CvPlot* pLoopPlot = GC.getMap().plotByIndex(*it);
 
@@ -35329,7 +35324,7 @@ int CvCity::CountTerrain(TerrainTypes iTerrainType) const
 {
 	int iCount = 0;
 
-	for (std::set<int>::const_iterator it = m_siPlots.begin(); it != m_siPlots.end(); ++it)
+	for (std::vector<int>::const_iterator it = m_viPlots.begin(); it != m_viPlots.end(); ++it)
 	{
 		CvPlot* pLoopPlot = GC.getMap().plotByIndex(*it);
 
@@ -35344,7 +35339,7 @@ int CvCity::CountWorkedTerrain(TerrainTypes iTerrainType) const
 {
 	int iCount = 0;
 
-	for (std::set<int>::const_iterator it = m_siPlots.begin(); it != m_siPlots.end(); ++it)
+	for (std::vector<int>::const_iterator it = m_viPlots.begin(); it != m_viPlots.end(); ++it)
 	{
 		CvPlot* pLoopPlot = GC.getMap().plotByIndex(*it);
 
@@ -35891,7 +35886,7 @@ int CvCity::SpawnPlayerUnitsNearby(const PlayerTypes ePlayer, const int iNumber,
 		int iBestPlotWeight = -1;
 		CvUnitEntry* pUnitInfo = GC.getUnitInfo(eUnit);
 
-		for (std::set<int>::const_iterator it = m_siPlots.begin(); it != m_siPlots.end(); ++it)
+		for (std::vector<int>::const_iterator it = m_viPlots.begin(); it != m_viPlots.end(); ++it)
 		{
 			CvPlot* pPlot = GC.getMap().plotByIndex(*it);
 
