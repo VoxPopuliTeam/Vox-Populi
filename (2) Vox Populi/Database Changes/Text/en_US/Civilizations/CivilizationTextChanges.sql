@@ -469,11 +469,11 @@ SET Text = 'Units move through Forest and Jungle as if they were roads, and thes
 WHERE Tag = 'TXT_KEY_TRAIT_IGNORE_TERRAIN_IN_FOREST';
 
 UPDATE Language_en_US
-SET Text = 'Unique Iroquois replacement for the {TXT_KEY_BUILDING_HERBALIST}. Instead of providing only [ICON_FOOD] Food, {TXT_KEY_BUILDING_LONGHOUSE_DESC} adds both [ICON_FOOD] Food and [ICON_PRODUCTION] Production to nearby Forests, Jungles, Marshes, and Plantations.'
+SET Text = 'The Longhouse adds both [ICON_FOOD] Food and [ICON_PRODUCTION] Production to nearby Forests, Jungles, Marshes, and Plantations. This synergizes with your Unique Ability that provides faster Movement and City Connections in Forest and Jungle. Look to settle Cities in Forest and Jungle as much as possible and consider prioritizing any bonuses to these features.'
 WHERE Tag = 'TXT_KEY_BUILDING_LONGHOUSE_STRATEGY';
 
 UPDATE Language_en_US
-SET Text = 'The {TXT_KEY_UNIT_IROQUOIAN_MOHAWKWARRIOR} is the Iroquois unique unit, replacing the {TXT_KEY_UNIT_SWORDSMAN}. It receives a [ICON_MOVES] Movement and [ICON_STRENGTH] Combat bonus when fighting in Forests and Jungles. Does not require [ICON_RES_IRON] {TXT_KEY_RESOURCE_IRON} to be trained.'
+SET Text = 'The Mohawk Warrior receives a [ICON_MOVES] Movement and [ICON_STRENGTH] Combat bonus when fighting in Forests and Jungles. It does not require [ICON_RES_IRON] Iron to be trained so can be easily massed. Look to invade any neighbors with Cities surrounded by Forest and Jungle.'
 WHERE Tag = 'TXT_KEY_UNIT_IROQUOIAN_MOHAWKWARRIOR_STRATEGY';
 
 --------------------
