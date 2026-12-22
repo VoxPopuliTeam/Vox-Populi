@@ -488,7 +488,7 @@ SET Text = 'Melee, Gunpowder, Mounted, and Armored Units start with the [COLOR_P
 WHERE Tag = 'TXT_KEY_TRAIT_FIGHT_WELL_DAMAGED';
 
 UPDATE Language_en_US
-SET Text = 'The {TXT_KEY_UNIT_JAPANESE_SAMURAI} is the Japanese unique unit, replacing the {TXT_KEY_UNIT_LONGSWORDSMAN}. It gains more experience and generates [ICON_GREAT_GENERAL] Great Generals faster from combat.'
+SET Text = 'The Samurai gains more experience and generates [ICON_GREAT_GENERAL] Great Generals faster from combat. This synergizes with your Unique Ability where each Great General provides progress toward a :greatwork: Great Writer, Artist, and Musician in your :c5capital: Capital. Look to position Samurai aggressively in Fortifications and Rough Terrain to force your enemies to target them while they take little damage and you gain lots of experience and [ICON_GREAT_GENERAL] Great General Points.'
 WHERE Tag = 'TXT_KEY_UNIT_JAPANESE_SAMURAI_STRATEGY';
 
 --------------------
