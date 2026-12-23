@@ -863,7 +863,7 @@
 			<Text>Unlike many other tribes, the Iroquois had easy access to trade goods at Dutch forts along the Hudson River, and traded for various goods and luxuries. Weapons of war such as the iron axe and musket were highly sought after, and by the 1640s the Iroquois were well-equipped to fight their traditional Huron and Algonquian enemies. Common muskets were given in exchange for pelts and food, but often of lighter and smaller caliber than military-grade muskets. The Dutch and British feared giving high-quality weapons to people who could turn against them, but the Iroquois often found the smaller weapons more suitable to rough terrain anyways.[NEWLINE][NEWLINE]War tactics were changed after the Iroquois' acquisition of firearms. The lethality of their new weapons put the Iroquois, never a highly populous group, in a precarious position. The tribes' custom of absorbing refugees and prisoners of war changed as fewer and fewer warriors survived clashes with European arms. Great armies walking with prominent chiefs and shamans were replaced with guerilla tactics, small bands of troops guided by commanders.</Text>
 		</Row>
 		<Row Tag="TXT_KEY_UNIT_PROWLER_STRATEGY">
-			<Text></Text>
+			<Text>The Prowler [COLOR_POSITIVE_TEXT]Can Move After Attacking[ENDCOLOR] providing it with excellent flexibility to retreat or advance after firing. This also allows your to focus fire more effectively by rotating Units. It also has the [COLOR_POSITIVE_TEXT]Infiltrators[ENDCOLOR] Promotion giving it bonus Combat Strength Outside Friendly Territory and when attacking Wounded Units. This makes them more effective on the offensive aligning with an aggressive and expansionist play style.</Text>
 		</Row>
 
 		<Row Tag="TXT_KEY_UNIT_TADODAHO">
@@ -876,7 +876,7 @@
 			<Text>The Tadodaho, also called the Fire Keeper, refers to the head of the Grand Council of the Six Nations that includes the Cayuga, Mohawk, Oneida, Onondaga, Seneca, and Tuscarora people. A spiritual and political leader, the position dates back to the original founding of the Iroquois Confederacy; the hoyenah (chieftain) of the Onondaga Nation in the time of Hiawatha and the Great Peacemaker was named Tadodaho. The leadership of the Grand Council, and the honorific title of its founder, has been passed down for centuries, and is a lifetime appointment. It is said there have been 27 Tadodahos since the original founding of the Haudenosaunee (also called Iroquois) Confederacy.[NEWLINE][NEWLINE]The Great Council Fire of the Iroquois League is still located within the Onondaga reservation in present-day New York. The Tadodahos of recent history have continued to fight for the repatriation and preservation of Haudenosaunee culture, language, and history, as well as petition the American and Canadian governments in defense of their people's lands and treaty rights.</Text>
 		</Row>
 		<Row Tag="TXT_KEY_UNIT_TADODAHO_STRATEGY">
-			<Text></Text>
+			<Text>The Tadodaho replaces the Great Diplomat and adds the Yields to your Capital from Tile that you Conduct Diplomatic Mission or build an Embassy on. Look to use them on the City State's highest Yield tile while considering what Yields your Capital will benefit the most from.</Text>
 		</Row>
 
 		<!-- Japan -->
