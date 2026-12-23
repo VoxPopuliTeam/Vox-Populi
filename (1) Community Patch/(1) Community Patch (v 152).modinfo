@@ -433,6 +433,7 @@
     <File md5="A78571D7FE1C4EBF9FB3803DC27F9281" import="1">Assets/Yields/YieldAtlas_128_Faith.dds</File>
     <File md5="6B8F875DF68C21063092779B171F8553" import="0">Core Files/New Lua/Destination.lua</File>
     <File md5="9E9413423E76DAA8D884CC45D0516E72" import="0">Core Files/New Lua/GlobalCityBombardRange.lua</File>
+    <File md5="7655D768635D2FD59CD2CE9367152EFB" import="1">Core Files/New UI/ModdedMultiplayer.lua</File>
     <File md5="537D623D706E211308873BC810D24382" import="0">Core Files/New UI/CameraView.lua</File>
     <File md5="EC9F55158D08EF43FA8D3190C7E36AEA" import="0">Core Files/New UI/CameraView.xml</File>
     <File md5="97236346F4E5B7F3B305A77B4BDAFB53" import="0">Core Files/New UI/WorkerPlanner.lua</File>
@@ -458,6 +459,7 @@
     <File md5="5CE8AADCD96BC892206D0738E4879395" import="1">Core Files/New UI/RecentEventsInfo.lua</File>
     <File md5="B9265F59D7CFB7857DD3D8C308F5D7D0" import="1">Core Files/New UI/RecentEventsInfo.xml</File>
     <File md5="497C88F23A27ABE7555B765DF05CD44E" import="1">Core Files/Overrides/ActionInfoPanel.lua</File>
+    <File md5="15C3082E891092AED8F89856FCEB3DFC" import="1">Core Files/Overrides/AdvancedSetup.lua</File>
     <File md5="5DF39EDCFB6CB0EE7C69AC07461DFE5A" import="1">Core Files/Overrides/ChoosePantheonPopup.lua</File>
     <File md5="4F974C77D09B75A2FC35D43BEAE186AA" import="1">Core Files/Overrides/ChoosePantheonPopup.xml</File>
     <File md5="09A3F7EDA681054428C87C0345B2F16C" import="1">Core Files/Overrides/ChooseReligionPopup.lua</File>
@@ -502,7 +504,12 @@
     <File md5="2EDB54EB7721D8240EAF44B71BCE74D6" import="1">Core Files/Overrides/SaveMenu.lua</File>
     <File md5="FB5ADB053B50EFAC805CCB9EE0425137" import="1">Core Files/Overrides/SaveMenu.xml</File>
     <File md5="6699DAE4A114249CCE9297C2AE4D5282" import="1">Core Files/Overrides/SimpleDiploTrade.xml</File>
-    <File md5="E58EEE7C6FCF8136F39DE60741A852F9" import="1">Core Files/Overrides/StagingRoom.lua</File>
+    <File md5="566F2184DC24DF9F921287EDFBD24BD8" import="1">Core Files/Overrides/JoiningRoom.lua</File>
+    <File md5="F6F56337108E8EAA42B818062CEDAE69" import="1">Core Files/Overrides/Lobby.lua</File>
+    <File md5="773A85F54C5EE94684DE11505FC40431" import="1">Core Files/Overrides/Lobby.xml</File>
+    <File md5="69024E250B0FFE8AE4C01DA5A505533F" import="1">Core Files/Overrides/ModsMenu.lua</File>
+    <File md5="62BDCE9D7B5DA7E33ED1097A40E05488" import="1">Core Files/Overrides/ModsMultiplayer.lua</File>
+    <File md5="63DAADE96D7E0788AD5E78EEE8EEED85" import="1">Core Files/Overrides/StagingRoom.lua</File>
     <File md5="254BDE4C5D956BFE574D23BEE1F38DF0" import="1">Core Files/Overrides/StagingRoom.xml</File>
     <File md5="3AAD78445CA7D46248F9F64CFDB77922" import="1">Core Files/Overrides/TechAwardPopup.lua</File>
     <File md5="CAFF104B0A7820E99C6AC4A9B1E50C94" import="1">Core Files/Overrides/TechAwardPopup.xml</File>
@@ -651,7 +658,7 @@
     <File md5="CBDA3E182DB9F43339500E8357BE1E41" import="0">Database Changes/Text/en_US/Policies/CorePolicyTextChanges.sql</File>
     <File md5="07FA4F3EE791BC55D0F0818B8645A785" import="0">Database Changes/Text/en_US/Religions/CoreReligionTextChanges.sql</File>
     <File md5="C59382A66201DBBA16DAA331DED9BF29" import="0">Database Changes/Text/en_US/UI/CoreNewMissionText.xml</File>
-    <File md5="7AC1F7AC359C1EB018128FBEC8F05CE0" import="0">Database Changes/Text/en_US/UI/CoreNewUIText.xml</File>
+    <File md5="418613562FF0D9067C4BBD0DCA339CAB" import="0">Database Changes/Text/en_US/UI/CoreNewUIText.xml</File>
     <File md5="D084EE9E97DFA593E13CC77EA39746FD" import="0">Database Changes/Text/en_US/UI/CoreUITextChanges.sql</File>
     <File md5="49B45936BE5C915CC1F42453CB03AF7B" import="0">Database Changes/Text/en_US/UI/NewInterfaceModeText.xml</File>
     <File md5="F9C0A53E9A6986F04ADADDBA2E138A10" import="0">Database Changes/Text/en_US/UnitPromotions/CoreNewPromotionText.xml</File>

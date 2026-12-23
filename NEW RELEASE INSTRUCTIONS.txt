@@ -33,12 +33,8 @@ Make sure you're on the latest master branch.
 [STEP 2]
 Create a folder somewhere on your computer named "Debug" with the following structure:
   Debug/
-  ├── Standard/
-  │   ├── Release/
-  │   └── Debug/
-  └── 43 Civ/
-      ├── Release/
-      └── Debug/
+    Release/
+    Debug/
 
 
 
@@ -46,7 +42,7 @@ Create a folder somewhere on your computer named "Debug" with the following stru
 If the new release is savegame incompatible:
 - Increment the .civ5proj version number of (1) Community Patch by one.
 - Increment the .civ5proj minimum savegame compatible version of (1) Community Patch by one.
-- For (2), (3a), (3b), and (4a), increment the .civ5proj file's minimum version of the Community Patch (required as a dependency) by 1.
+- For (2), (3a), and (4a), increment the .civ5proj file's minimum version of the Community Patch (required as a dependency) by 1.
 - Increment the version numbers at the beginning of the CvGameCoreDLL_Expansion2/CustomMods.h file by 1.
 
 
@@ -56,7 +52,6 @@ A. Change the displayed version number on the teasers for the following mods:
 - (1) Community Patch
 - (2) Vox Populi
 - (3a) VP - EUI Compatibility Files
-- (3b) 43 Civs Community Patch
 - (4a) Squads for VP
 - (5) Modpack Maker for VP
 
@@ -103,15 +98,15 @@ A. Build the CvGameCore_Expansion2.dll file using the Release config (instructio
 B. Place the compiled DLL (not the PDB) in the "(1) Community Patch" folder, replacing the existing file there.
 
 
-C. Copy the Release DLL and PDB from clang-output/Release into the Debug/Standard/Release folder.
+C. Copy the Release DLL and PDB from clang-output/Release into the Debug/Release folder.
 
 
-D. Open Command Prompt and run the following commands. Leave the window open once you're done.
+D. Open Command Prompt and run the following commands. Close the window when you're done.
 cd {folder path for Community-Patch-DLL}
 py build_vp_clang.py --config debug
 
 
-E. Copy the Debug DLL and PDB from clang-output/Debug into the Debug/Standard/Debug folder.
+E. Copy the Debug DLL and PDB from clang-output/Debug into the Debug/Debug folder.
 
 
 F. Delete the clang-output and clang-build folders in the repository.
@@ -119,26 +114,7 @@ F. Delete the clang-output and clang-build folders in the repository.
 
 
 [STEP 7]
-A. Build the 43 Civ version of the game core using the Release config: Uncomment "#define MAX_MAJOR_CIVS (43)" in CvGameCoreDLLUtil/include/CustomModsGlobal.h, amend the release commit to include the changed file, then build normally.
-
-
-B. Place the compiled 43 Civ DLL (not the PDB) in the "(3b) 43 Civs Community Patch" folder, replacing the existing file there.
-
-
-C. Copy the 43 Civ Release DLL and PDB from clang-output/Release into the Debug/43 Civ/Release folder.
-
-
-D. Using your opened Command Prompt window, run the following command. Close the window when you're done.
-py build_vp_clang.py --config debug
-
-
-E. Copy the Debug DLL and PDB from clang-output/Debug into the Debug/43 Civ/Debug folder.
-
-
-F. Compress the Debug folder into a .zip file, then delete the unzipped folder.
-
-
-G. Delete the clang-output and clang-build folders in the repository.
+Compress the Debug folder into a .zip file, then delete the unzipped folder.
 
 
 
@@ -146,7 +122,6 @@ G. Delete the clang-output and clang-build folders in the repository.
 Delete the "Release-{Version Number}" tag you've added to the new release commit, and undo the commit.
 Command: git tag -d Release-{Version Number}
 Command: git reset --soft HEAD~1
-Revert the change to CustomModsGlobal.h from the previous step.
 
 
 
@@ -155,7 +130,6 @@ A. Build the following mods in ModBuddy:
 - (1) Community Patch
 - (2) Vox Populi
 - (3a) VP - EUI Compatibility Files
-- (3b) 43 Civs Community Patch
 - (4a) Squads for VP
 - (5) Modpack Maker for VP
 
@@ -168,7 +142,6 @@ Copy the newly compiled .modinfo files for the following mods from Build to the 
 - (1) Community Patch
 - (2) Vox Populi
 - (3a) VP - EUI Compatibility Files
-- (3b) 43 Civs Community Patch
 - (4a) Squads for VP
 - (5) Modpack Maker for VP
 

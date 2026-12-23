@@ -228,7 +228,7 @@ float CvTechAI::GetTechRatio()
 {
 	// create list of all civs with the number of techs they control
 	std::vector<LeaderWithNumTechs> aLeaderWithNumTechs;
-	for(uint ui = 0; ui < MAX_MAJOR_CIVS; ui++)
+	for(int ui = 0; ui < MAX_MAJOR_CIVS; ui++)
 	{
 		PlayerTypes ePlayer = (PlayerTypes)ui;
 		if(!GET_PLAYER(ePlayer).isAlive())

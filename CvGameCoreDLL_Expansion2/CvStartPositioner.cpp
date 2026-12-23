@@ -400,7 +400,8 @@ void CvStartPositioner::SubdivideRegion(CvStartRegion region, int iNumDivisions)
 		if (iHeight < 1 || iWidth < 1)
 			CUSTOMLOG("warning, invalid region for subdivision!");
 
-#if defined(MOD_GLOBAL_MAX_MAJOR_CIVS)
+		if (!IsStandardMajorCivCount())
+		{
 		// CUSTOMLOG("CvStartPositioner::SubdivideRegion into %i divisions (by algorithm)", iNumDivisions);
 		// Gives a slightly different pattern to the hard-coded switch below, but it really doesn't matter
 		if (iNumDivisions > 32) {
@@ -421,7 +422,9 @@ void CvStartPositioner::SubdivideRegion(CvStartRegion region, int iNumDivisions)
 		}
 
 		// DUH!!!  I'm so stooopid that I can't work out a simple algorithm for this, jeez Firaxis, employ some apes with brains!
-#else
+		}
+		else
+		{
 		// CUSTOMLOG("CvStartPositioner::SubdivideRegion into %i divisions (by switch)", iNumDivisions);
 		// If number of divisions is greater than 3...
 		//
@@ -495,7 +498,7 @@ void CvStartPositioner::SubdivideRegion(CvStartRegion region, int iNumDivisions)
 		default:
 			ASSERT(false, "Trying to create regions for more than 18 major civs.");
 		}
-#endif
+		}
 		// CUSTOMLOG(" divide now %i, divide later %i", iNumDivides, iLaterSubdivisions);
 
 		if(iNumDivides == 2)

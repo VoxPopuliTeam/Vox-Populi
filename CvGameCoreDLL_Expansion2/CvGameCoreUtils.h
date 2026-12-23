@@ -28,13 +28,14 @@ inline const char* GetLastMiniDumpPath() { return NULL; }
 
 void SetPreconditionFired();
 
-// MAX_MAJOR_CIVS is fixed when the DLL is built (the standard and the 43 Civ versions) and sets the size of many
-// saved arrays, so a build can neither read the saves of a build with another count nor play with it.
-// Saves store it as SAVE_MAJOR_CIVS_TAG | MAX_MAJOR_CIVS (MAX_MAJOR_CIVS < 256).
-const int SAVE_MAJOR_CIVS_TAG = 0x4D434300;
+// MAX_MAJOR_CIVS is set by the active mods and decides which player slots are major civs, so a game can neither read
+// the saves of a game with another count nor play with it.
+// Saves store it as SAVE_MAJOR_CIVS_TAG | MAX_MAJOR_CIVS (MAX_MAJOR_CIVS < 256). The tag also stands for the size of the
+// saved per-civ arrays: change it together with MAX_MAJOR_CIVS_CAPACITY or MAX_MINOR_CIVS_CAPACITY.
+const int SAVE_MAJOR_CIVS_TAG = 0x4D434400;
 // Writes the reason to CustomMods.log and shows it to the player, unless error popups are turned off. bSave: a save
 // being loaded, else the host's settings when joining a network game. iOtherMaxMajorCivs: the save's or host's
-// MAX_MAJOR_CIVS, -1 for a save from before saves stored it.
+// MAX_MAJOR_CIVS, -1 for a save with another SAVE_MAJOR_CIVS_TAG or none.
 void ReportMajorCivCountMismatch(bool bSave, int iOtherMaxMajorCivs);
 
 // The game saves through a stream that compresses every write it is given on its own, and the game core

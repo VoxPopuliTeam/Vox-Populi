@@ -849,7 +849,7 @@ private:
 	int m_iTurnsSinceThreatenedByBarbarians;
 	int m_iGlobalQuestCountdown;
 
-	bool m_abRouteConnectionEstablished[MAX_MAJOR_CIVS];
+	bool m_abRouteConnectionEstablished[MAX_MAJOR_CIVS_CAPACITY];
 
 	bool m_bIsRebellion;
 	int m_iTurnsSinceRebellion;
@@ -862,14 +862,14 @@ private:
 
 	int m_aiTurnLastAttacked[MAX_CIV_TEAMS];
 	bool m_abIgnoreJerk[MAX_CIV_TEAMS];
-	bool m_abIsMarried[MAX_MAJOR_CIVS];
+	bool m_abIsMarried[MAX_MAJOR_CIVS_CAPACITY];
 	PlayerTypes m_ePermanentAlly;
 	bool m_bNoAlly;
-	bool m_abSiphoned[MAX_MAJOR_CIVS];
-	bool m_abCoupAttempted[MAX_MAJOR_CIVS];
-	bool m_abSentUnitForQuest[MAX_MAJOR_CIVS];
-	int m_aiAssignedPlotAreaID[MAX_MAJOR_CIVS];
-	int m_aiTurnsSincePtPWarning[MAX_MAJOR_CIVS];
+	bool m_abSiphoned[MAX_MAJOR_CIVS_CAPACITY];
+	bool m_abCoupAttempted[MAX_MAJOR_CIVS_CAPACITY];
+	bool m_abSentUnitForQuest[MAX_MAJOR_CIVS_CAPACITY];
+	int m_aiAssignedPlotAreaID[MAX_MAJOR_CIVS_CAPACITY];
+	int m_aiTurnsSincePtPWarning[MAX_MAJOR_CIVS_CAPACITY];
 
 	PlayerTypes m_eAlly;
 	int m_iTurnAllied;
@@ -877,27 +877,27 @@ private:
 	int m_iNumThreateningBarbarians;
 	bool m_bAllowMajorsToIntrude;
 
-	int m_aiFriendshipWithMajorTimes100[MAX_MAJOR_CIVS];
-	int m_aiQuestCountdown[MAX_MAJOR_CIVS];
-	int m_aiUnitSpawnCounter[MAX_MAJOR_CIVS];
-	int m_aiNumUnitsGifted[MAX_MAJOR_CIVS];
-	int m_aiNumGoldGifted[MAX_MAJOR_CIVS];
-	int m_aiTurnLastBullied[MAX_MAJOR_CIVS];
-	int m_aiTurnLastPledged[MAX_MAJOR_CIVS];
-	int m_aiTurnLastBrokePledge[MAX_MAJOR_CIVS];
-	bool m_abUnitSpawningDisabled[MAX_MAJOR_CIVS];
-	bool m_abQuestInfluenceDisabled[MAX_MAJOR_CIVS];
-	bool m_abEverFriends[MAX_MAJOR_CIVS];
-	bool m_abFriends[MAX_MAJOR_CIVS];
-	bool m_abPledgeToProtect[MAX_MAJOR_CIVS];
+	int m_aiFriendshipWithMajorTimes100[MAX_MAJOR_CIVS_CAPACITY];
+	int m_aiQuestCountdown[MAX_MAJOR_CIVS_CAPACITY];
+	int m_aiUnitSpawnCounter[MAX_MAJOR_CIVS_CAPACITY];
+	int m_aiNumUnitsGifted[MAX_MAJOR_CIVS_CAPACITY];
+	int m_aiNumGoldGifted[MAX_MAJOR_CIVS_CAPACITY];
+	int m_aiTurnLastBullied[MAX_MAJOR_CIVS_CAPACITY];
+	int m_aiTurnLastPledged[MAX_MAJOR_CIVS_CAPACITY];
+	int m_aiTurnLastBrokePledge[MAX_MAJOR_CIVS_CAPACITY];
+	bool m_abUnitSpawningDisabled[MAX_MAJOR_CIVS_CAPACITY];
+	bool m_abQuestInfluenceDisabled[MAX_MAJOR_CIVS_CAPACITY];
+	bool m_abEverFriends[MAX_MAJOR_CIVS_CAPACITY];
+	bool m_abFriends[MAX_MAJOR_CIVS_CAPACITY];
+	bool m_abPledgeToProtect[MAX_MAJOR_CIVS_CAPACITY];
 	bool m_abPermanentWar[MAX_CIV_TEAMS];
 	bool m_abWaryOfTeam[MAX_CIV_TEAMS];
-	int m_aiNumConsecutiveSuccessfulRiggings[MAX_MAJOR_CIVS];
-	int m_aiRestingPointChange[MAX_MAJOR_CIVS];
+	int m_aiNumConsecutiveSuccessfulRiggings[MAX_MAJOR_CIVS_CAPACITY];
+	int m_aiRestingPointChange[MAX_MAJOR_CIVS_CAPACITY];
 
 	bool m_bDisableNotifications;
 
-	CvMinorCivIncomingUnitGift m_IncomingUnitGifts[MAX_MAJOR_CIVS];
+	CvMinorCivIncomingUnitGift m_IncomingUnitGifts[MAX_MAJOR_CIVS_CAPACITY];
 
 	//not serialized, generated and cached on demand
 	int m_iBullyPlotsBuilt;

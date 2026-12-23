@@ -13,6 +13,7 @@
 #include "ICvDLLDatabaseUtility.h"
 #include "CvInfosSerializationHelper.h"
 #include "FIGameIniParser.h"
+#include "Lua/!CvLuaApi.h"
 
 #include <unordered_map>
 
@@ -1959,6 +1960,7 @@ void resetGame()
 	s_maxCityElimination = 0;
 
 	s_numMinorCivs = -1;
+	setNumMajorCivs(STANDARD_MAJOR_CIVS);
 
 	// Unsaved game data
 	s_syncRandomSeed = 0;
@@ -2499,10 +2501,77 @@ void setGameStarted(bool started)
 	s_gameStarted = started;
 }
 
+/// The number of major civs this setup needs: the standard number, or more if a later slot is used by a player or an observer that is not a City-State
+int calcNumMajorCivs()
+{
+	for (int p = MAX_MAJOR_CIVS_CAPACITY - 1; p >= STANDARD_MAJOR_CIVS; p--)
+	{
+		const PlayerTypes eID = static_cast<PlayerTypes>(p);
+		const SlotStatus s = slotStatus(eID);
+		if ((s == SS_TAKEN || s == SS_COMPUTER || (s == SS_OBSERVER && slotClaim(eID) == SLOTCLAIM_ASSIGNED)) && !isMinorCiv(eID))
+			return p + 1;
+	}
+	return STANDARD_MAJOR_CIVS;
+}
+
+/// Set MAX_MAJOR_CIVS for this game. The City-States have the slots after the major civs.
+void setNumMajorCivs(int iNumMajorCivs)
+{
+	iNumMajorCivs = std::max(static_cast<int>(STANDARD_MAJOR_CIVS), std::min(iNumMajorCivs, static_cast<int>(MAX_MAJOR_CIVS_CAPACITY)));
+	if (iNumMajorCivs == MAX_MAJOR_CIVS)
+		return;
+
+	g_iNumMajorCivs = iNumMajorCivs;
+	CUSTOMLOG("This game has slots for %d major civilizations and %d City-States", MAX_MAJOR_CIVS, MAX_MINOR_CIVS);
+
+	const char* aszNames[2] = { "MAX_MAJOR_CIVS", "MAX_MINOR_CIVS" };
+	const int aiValues[2] = { MAX_MAJOR_CIVS, MAX_MINOR_CIVS };
+
+	Database::Results kUpdate;
+	if (GC.GetGameDatabase()->Execute(kUpdate, "UPDATE Defines SET Value = ? WHERE Name = ?"))
+	{
+		for (int i = 0; i < 2; i++)
+		{
+			kUpdate.Bind(1, aiValues[i]);
+			kUpdate.Bind(2, aszNames[i]);
+			kUpdate.Execute();
+			kUpdate.Reset();
+		}
+	}
+
+	// Lua reads a value from the Defines table once and then keeps it for every script. Drop the two, so the next script reads the new ones.
+	// Each script has its own read-only GameDefines: the table they share is the __index of its metatable.
+	ICvEngineScriptSystem1* pkScriptSystem = gDLL->GetScriptSystem();
+	lua_State* L = pkScriptSystem ? pkScriptSystem->CreateLuaThread("NumMajorCivs") : NULL;
+	if (L)
+	{
+		const int iTop = lua_gettop(L);
+		lua_getglobal(L, "GameDefines");
+		if (lua_getmetatable(L, -1))
+			lua_getfield(L, -1, "__index");
+		if (lua_istable(L, -1))
+		{
+			for (int i = 0; i < 2; i++)
+			{
+				lua_pushstring(L, aszNames[i]);
+				lua_pushnil(L);
+				lua_rawset(L, -3);
+			}
+		}
+		else
+			CUSTOMLOG("GameDefines is not available, the UI keeps the old number of major civs");
+		lua_settop(L, iTop);
+		pkScriptSystem->FreeLuaThread(L);
+	}
+}
+
 /// Hack to manually override the engine's random selection of civilizations and City-States
 /// This is necessary for custom City-State selection logic to function
 void onGameStarted()
 {
+	setNumMajorCivs(calcNumMajorCivs());
+	setNumMinorCivs(s_numMinorCivs);
+
 	// First loop: collect all major civs already chosen and the indices of the players that still need to choose
 	vector<CivilizationTypes> vCivsChosen;
 	vector<PlayerTypes> vMajorsToChoose;
@@ -3182,7 +3251,13 @@ void setMultiplayerOptions(const std::vector<bool>& mpOptions)
 void setNumMinorCivs(int n)
 {
 	// The world size defaults and the setup screens can ask for more city-states than there are slots for them
-	// (Huge asks for 24, the 43 Civs version has 20 slots): keep the number the game can place, so the setup shows it.
+	// (Huge asks for 24, a game with 43 major civs has 20 slots): keep the number the game can place, so the setup shows it.
+	s_numMinorCivs = std::min(n, MAX_CIV_PLAYERS - std::max(static_cast<int>(MAX_MAJOR_CIVS), calcNumMajorCivs()));
+}
+
+/// The number the host sent, after its number of major civs. The slots of this machine are not counted: they can still be those of before the join.
+void setNumMinorCivsOfHost(int n)
+{
 	s_numMinorCivs = std::min(n, static_cast<int>(MAX_MINOR_CIVS));
 }
 

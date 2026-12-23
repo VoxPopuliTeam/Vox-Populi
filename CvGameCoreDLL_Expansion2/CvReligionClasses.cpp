@@ -2230,12 +2230,11 @@ bool CvGameReligions::IsPantheonBeliefAvailable(BeliefTypes eBelief, PlayerTypes
 		}
 	}
 
-#if defined(MOD_GLOBAL_MAX_MAJOR_CIVS)
-	if (GC.getGame().GetGameReligions()->GetNumPantheonsCreated() >= GC.getGame().GetGameReligions()->GetNumPantheonsPossible(true))
+	// More major civs than the standard version: every pantheon belief is available once all possible pantheons exist
+	if (!IsStandardMajorCivCount() && GC.getGame().GetGameReligions()->GetNumPantheonsCreated() >= GC.getGame().GetGameReligions()->GetNumPantheonsPossible(true))
 	{
 		return true;
 	}
-#endif
 
 	return false;
 }

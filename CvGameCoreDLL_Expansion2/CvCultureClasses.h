@@ -309,9 +309,9 @@ public:
 	vector<CvPlot*> m_aDigCompletePlots;
 	long long m_lLastTurnLifetimeCultureTimes100;
 	int m_iLastTurnCPT;
-	int m_aiCulturalInfluenceTimes100[MAX_MAJOR_CIVS];
-	int m_aiLastTurnCulturalInfluenceTimes100[MAX_MAJOR_CIVS];
-	int m_aiLastTurnCulturalIPTTimes100[MAX_MAJOR_CIVS];
+	int m_aiCulturalInfluenceTimes100[MAX_MAJOR_CIVS_CAPACITY];
+	int m_aiLastTurnCulturalInfluenceTimes100[MAX_MAJOR_CIVS_CAPACITY];
+	int m_aiLastTurnCulturalIPTTimes100[MAX_MAJOR_CIVS_CAPACITY];
 	bool m_bReportedTwoCivsAway;
 	bool m_bReportedOneCivAway;
 	PublicOpinionTypes m_eOpinion;

@@ -370,7 +370,7 @@ void CvWorldBuilderMapLoader::SetupPlayers()
 	const uint uiPlayerSlotCount = sg_kMapInfo.uiMajorCivStartingPositions + sg_kMapInfo.uiPlayers;
 	if(uiPlayerSlotCount > 0)
 	{
-		for(uint i = uiPlayerSlotCount; i < MAX_MAJOR_CIVS; ++i)
+		for(int i = static_cast<int>(uiPlayerSlotCount); i < MAX_MAJOR_CIVS; ++i)
 		{
 			const PlayerTypes ePlayer = (PlayerTypes)i;
 			const SlotStatus eStatus = CvPreGame::slotStatus(ePlayer);
@@ -598,9 +598,9 @@ PlayerTypes GetPlayerType(byte byCulture)
 	}
 	else if(byCulture < CvWorldBuilderMap::MaxPlayers + CvWorldBuilderMap::MaxCityStates)
 	{
-		const uint uiCityState = byCulture - CvWorldBuilderMap::MaxPlayers;
-		if(uiCityState < MAX_MINOR_CIVS)
-			return (PlayerTypes)(uiCityState + MAX_MAJOR_CIVS);
+		const int iCityState = byCulture - CvWorldBuilderMap::MaxPlayers;
+		if(iCityState < MAX_MINOR_CIVS)
+			return (PlayerTypes)(iCityState + MAX_MAJOR_CIVS);
 		else
 			return NO_PLAYER; // City State out of range
 	}

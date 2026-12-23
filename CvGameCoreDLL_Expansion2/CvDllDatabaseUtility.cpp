@@ -265,6 +265,9 @@ bool CvDllDatabaseUtility::PerformDatabasePostProcessing()
 	    = "UPDATE Resources SET ResourceUsage = 2 where Happiness > 0";
 	db->Execute(szLuxoryResource);
 
+	// A game with more major civs sets its own number when it starts or loads (CvPreGame::setNumMajorCivs)
+	g_iNumMajorCivs = STANDARD_MAJOR_CIVS;
+
 	//These are hard-coded GameDefines enum values, let's share them with the database so that they
 	//get the same amount of love as the DB.
 	Database::Results kInsertDefine;
@@ -273,6 +276,7 @@ bool CvDllDatabaseUtility::PerformDatabasePostProcessing()
 		InsertGameDefine(kInsertDefine, "MAX_CIV_PLAYERS", MAX_CIV_PLAYERS);
 		InsertGameDefine(kInsertDefine, "MAX_CIV_TEAMS", MAX_CIV_TEAMS);
 		InsertGameDefine(kInsertDefine, "MAX_MAJOR_CIVS", MAX_MAJOR_CIVS);
+		InsertGameDefine(kInsertDefine, "MAX_MAJOR_CIVS_CAPACITY", MAX_MAJOR_CIVS_CAPACITY);
 		InsertGameDefine(kInsertDefine, "MAX_MINOR_CIVS", MAX_MINOR_CIVS);
 		InsertGameDefine(kInsertDefine, "MAX_PLAYERS", MAX_PLAYERS);
 		InsertGameDefine(kInsertDefine, "MAX_TEAMS", MAX_TEAMS);

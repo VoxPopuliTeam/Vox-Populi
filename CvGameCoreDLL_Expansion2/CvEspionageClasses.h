@@ -434,19 +434,19 @@ FDataStream& operator<<(FDataStream&, const CvPlayerEspionage&);
 //!  - This object is created inside the CvCity object and accessed through CvCity
 //!  - This may be deprecated!
 //++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
-typedef Firaxis::Array<int, MAX_MAJOR_CIVS> SpyAssignmentList;
-typedef Firaxis::Array<int, MAX_MAJOR_CIVS> SpyAmountProgressList;
-typedef Firaxis::Array<int, MAX_MAJOR_CIVS> SpyMaxAmountProgressList;
-typedef Firaxis::Array<int, MAX_MAJOR_CIVS> SpyNextPassiveBonusList;
-typedef Firaxis::Array<int, MAX_MAJOR_CIVS> SpyRateProgressList;
-typedef Firaxis::Array<int, MAX_MAJOR_CIVS> SpyGoalProgressList;
-typedef Firaxis::Array<int, MAX_MAJOR_CIVS> LastProgressList;
-typedef Firaxis::Array<int, MAX_MAJOR_CIVS> SpyResultList;
-typedef Firaxis::Array<int, MAX_MAJOR_CIVS> LastPotentialList;
-typedef Firaxis::Array<int, MAX_MAJOR_CIVS> NumTimesCityRobbedList;
-typedef Firaxis::Array<int, MAX_MAJOR_CIVS> CityPendingEventsList;
-typedef Firaxis::Array<int, MAX_MAJOR_CIVS> PassiveBonusList;
-typedef Firaxis::Array<bool, MAX_MAJOR_CIVS> PassiveBonusBoolList;
+typedef Firaxis::Array<int, MAX_MAJOR_CIVS_CAPACITY> SpyAssignmentList;
+typedef Firaxis::Array<int, MAX_MAJOR_CIVS_CAPACITY> SpyAmountProgressList;
+typedef Firaxis::Array<int, MAX_MAJOR_CIVS_CAPACITY> SpyMaxAmountProgressList;
+typedef Firaxis::Array<int, MAX_MAJOR_CIVS_CAPACITY> SpyNextPassiveBonusList;
+typedef Firaxis::Array<int, MAX_MAJOR_CIVS_CAPACITY> SpyRateProgressList;
+typedef Firaxis::Array<int, MAX_MAJOR_CIVS_CAPACITY> SpyGoalProgressList;
+typedef Firaxis::Array<int, MAX_MAJOR_CIVS_CAPACITY> LastProgressList;
+typedef Firaxis::Array<int, MAX_MAJOR_CIVS_CAPACITY> SpyResultList;
+typedef Firaxis::Array<int, MAX_MAJOR_CIVS_CAPACITY> LastPotentialList;
+typedef Firaxis::Array<int, MAX_MAJOR_CIVS_CAPACITY> NumTimesCityRobbedList;
+typedef Firaxis::Array<int, MAX_MAJOR_CIVS_CAPACITY> CityPendingEventsList;
+typedef Firaxis::Array<int, MAX_MAJOR_CIVS_CAPACITY> PassiveBonusList;
+typedef Firaxis::Array<bool, MAX_MAJOR_CIVS_CAPACITY> PassiveBonusBoolList;
 
 class CvCityEspionage
 {

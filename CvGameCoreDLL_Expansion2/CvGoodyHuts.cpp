@@ -70,15 +70,15 @@ void CvGoodyHuts::Reset()
 	// Allocate memory
 	if (m_aaiPlayerGoodyHutResults == NULL)
 	{
-		m_aaiPlayerGoodyHutResults = FNEW(int*[MAX_MAJOR_CIVS], c_eCiv5GameplayDLL, 0);
-		for (iI = 0; iI < MAX_MAJOR_CIVS; iI++)
+		m_aaiPlayerGoodyHutResults = FNEW(int*[MAX_MAJOR_CIVS_CAPACITY], c_eCiv5GameplayDLL, 0);
+		for (iI = 0; iI < MAX_MAJOR_CIVS_CAPACITY; iI++)
 		{
 			m_aaiPlayerGoodyHutResults[iI] = FNEW(int[NUM_GOODIES_REMEMBERED], c_eCiv5GameplayDLL, 0);
 		}
 	}
 
 	// Default values
-	for (iI = 0; iI < MAX_MAJOR_CIVS; iI++)
+	for (iI = 0; iI < MAX_MAJOR_CIVS_CAPACITY; iI++)
 	{
 		for (iJ = 0; iJ < NUM_GOODIES_REMEMBERED; iJ++)
 		{
@@ -93,7 +93,7 @@ void CvGoodyHuts::Uninit()
 {
 	if (m_aaiPlayerGoodyHutResults != NULL)
 	{
-		for (int iI = 0; iI < MAX_MAJOR_CIVS; iI++)
+		for (int iI = 0; iI < MAX_MAJOR_CIVS_CAPACITY; iI++)
 		{
 			SAFE_DELETE_ARRAY(m_aaiPlayerGoodyHutResults[iI]);
 		}

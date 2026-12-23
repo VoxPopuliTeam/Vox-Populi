@@ -167,7 +167,7 @@ void CvGrandStrategyAI::Reset()
 		m_paiGrandStrategyPriority[iI] = -1;
 	}
 
-	for(iI = 0; iI < MAX_MAJOR_CIVS; iI++)
+	for(iI = 0; iI < MAX_MAJOR_CIVS_CAPACITY; iI++)
 	{
 		m_eGuessOtherPlayerActiveGrandStrategy[iI] = NO_AIGRANDSTRATEGY;
 		m_eGuessOtherPlayerActiveGrandStrategyConfidence[iI] = GUESS_CONFIDENCE_UNSURE;

@@ -124,19 +124,19 @@ void CvDiplomacyAI::Init(CvPlayer* pPlayer)
 
 	for (int iI = 0; iI < MAX_PLAYERS; iI++)
 	{
-		if (iI < MAX_MINOR_CIVS)
+		if (iI < MAX_MINOR_CIVS_CAPACITY)
 		{
 			m_abWantToRouteToMinor[iI] = false;
 		}
 
-		if (iI < MAX_MAJOR_CIVS)
+		if (iI < MAX_MAJOR_CIVS_CAPACITY)
 		{
 			// Diplomatic Interactions
 			for (int iJ = 0; iJ < NUM_DIPLO_STATEMENT_TYPES; iJ++)
 			{
 				m_aaiTurnStatementLastSent[iI][iJ] = -1;
 			}
-			for (int iJ = 0; iJ < MAX_MINOR_CIVS; iJ++)
+			for (int iJ = 0; iJ < MAX_MINOR_CIVS_CAPACITY; iJ++)
 			{
 				m_aabSentAttackMessageToMinorCivProtector[iI][iJ] = false;
 			}
@@ -177,7 +177,7 @@ void CvDiplomacyAI::Init(CvPlayer* pPlayer)
 			m_aiAssistValue[iI] = 0;
 
 			// Coop Wars
-			for (int iJ = 0; iJ < MAX_MAJOR_CIVS; iJ++)
+			for (int iJ = 0; iJ < MAX_MAJOR_CIVS_CAPACITY; iJ++)
 			{
 				m_aaeCoopWarState[iI][iJ] = NO_COOP_WAR_STATE;
 				m_aaiCoopWarStateChangeTurn[iI][iJ] = -1;
@@ -28861,7 +28861,7 @@ void CvDiplomacyAI::DoShareIntrigueStatement(PlayerTypes ePlayer, DiploStatement
 
 	bool bIsNewIntrigue = true;
 	// has any other player told the player about this plot?
-	for (uint ui = 0; ui < MAX_MAJOR_CIVS; ui++)
+	for (int ui = 0; ui < MAX_MAJOR_CIVS; ui++)
 	{
 		PlayerTypes eOtherPlayer = (PlayerTypes)ui;
 		// don't evaluate the plotting player
@@ -31403,7 +31403,7 @@ void CvDiplomacyAI::DoVictoryCompetitionStatement(PlayerTypes ePlayer, DiploStat
 
 		int iNumOtherPlayers = 0;
 		int iNumPlayersAheadInTech = 0;
-		for(uint ui = 0; ui < MAX_MAJOR_CIVS; ui++)
+		for(int ui = 0; ui < MAX_MAJOR_CIVS; ui++)
 		{
 			PlayerTypes eOtherPlayer = (PlayerTypes)ui;
 			if(!GET_PLAYER(eOtherPlayer).isAlive())
@@ -34695,7 +34695,7 @@ void CvDiplomacyAI::DoSendStatementToPlayer(PlayerTypes ePlayer, DiploStatementT
 			}
 
 			// mark the messages as shared so the player isn't told the same thing repeatedly
-			for(uint ui = 0; ui < MAX_MAJOR_CIVS; ui++)
+			for(int ui = 0; ui < MAX_MAJOR_CIVS; ui++)
 			{
 				PlayerTypes eLoopPlayer = (PlayerTypes)ui;
 				GET_PLAYER(eLoopPlayer).GetEspionage()->MarkRecentIntrigueAsShared(ePlayer, ePlotterPlayer, pNotificationMessage->m_eDiplomacyPlayer, eIntrigueType);

@@ -1920,50 +1920,50 @@ private:
 	StateAllWars m_eStateAllWars;
 
 	// Diplomatic Interactions
-	int m_aaiTurnStatementLastSent[MAX_MAJOR_CIVS][NUM_DIPLO_STATEMENT_TYPES];
-	bool m_aabSentAttackMessageToMinorCivProtector[MAX_MAJOR_CIVS][MAX_MINOR_CIVS];
+	int m_aaiTurnStatementLastSent[MAX_MAJOR_CIVS_CAPACITY][NUM_DIPLO_STATEMENT_TYPES];
+	bool m_aabSentAttackMessageToMinorCivProtector[MAX_MAJOR_CIVS_CAPACITY][MAX_MINOR_CIVS_CAPACITY];
 
 	// Opinion & Approach
-	char m_aeCivOpinion[MAX_MAJOR_CIVS];
-	short m_aiCachedOpinionWeight[MAX_MAJOR_CIVS];
+	char m_aeCivOpinion[MAX_MAJOR_CIVS_CAPACITY];
+	short m_aiCachedOpinionWeight[MAX_MAJOR_CIVS_CAPACITY];
 	char m_aeCivApproach[MAX_CIV_PLAYERS];
-	char m_aeCivStrategicApproach[MAX_MAJOR_CIVS];
-	char m_aeCachedSurfaceApproach[MAX_MAJOR_CIVS];
-	int m_aaiApproachValues[MAX_MAJOR_CIVS][NUM_CIV_APPROACHES];
-	int m_aaiStrategicApproachValues[MAX_MAJOR_CIVS][NUM_CIV_APPROACHES];
+	char m_aeCivStrategicApproach[MAX_MAJOR_CIVS_CAPACITY];
+	char m_aeCachedSurfaceApproach[MAX_MAJOR_CIVS_CAPACITY];
+	int m_aaiApproachValues[MAX_MAJOR_CIVS_CAPACITY][NUM_CIV_APPROACHES];
+	int m_aaiStrategicApproachValues[MAX_MAJOR_CIVS_CAPACITY][NUM_CIV_APPROACHES];
 
 	// Minor Civs
-	bool m_abWantToRouteToMinor[MAX_MINOR_CIVS];
+	bool m_abWantToRouteToMinor[MAX_MINOR_CIVS_CAPACITY];
 
 	// Planning Exchanges
-	bool m_abMajorCompetitor[MAX_MAJOR_CIVS];
-	bool m_abStrategicTradePartner[MAX_MAJOR_CIVS];
-	bool m_abWantsDoFWithPlayer[MAX_MAJOR_CIVS];
-	bool m_abWantsDefensivePactWithPlayer[MAX_MAJOR_CIVS];
-	bool m_abWantsToEndDoFWithPlayer[MAX_MAJOR_CIVS];
-	bool m_abWantsToEndDefensivePactWithPlayer[MAX_MAJOR_CIVS];
-	bool m_abWantsResearchAgreementWithPlayer[MAX_MAJOR_CIVS];
+	bool m_abMajorCompetitor[MAX_MAJOR_CIVS_CAPACITY];
+	bool m_abStrategicTradePartner[MAX_MAJOR_CIVS_CAPACITY];
+	bool m_abWantsDoFWithPlayer[MAX_MAJOR_CIVS_CAPACITY];
+	bool m_abWantsDefensivePactWithPlayer[MAX_MAJOR_CIVS_CAPACITY];
+	bool m_abWantsToEndDoFWithPlayer[MAX_MAJOR_CIVS_CAPACITY];
+	bool m_abWantsToEndDefensivePactWithPlayer[MAX_MAJOR_CIVS_CAPACITY];
+	bool m_abWantsResearchAgreementWithPlayer[MAX_MAJOR_CIVS_CAPACITY];
 
 	// Exchanges
-	int m_aiDoFAcceptedTurn[MAX_MAJOR_CIVS];
-	char m_aeDoFType[MAX_MAJOR_CIVS];
-	int m_aiDenouncedPlayerTurn[MAX_MAJOR_CIVS];
-	bool m_abCantMatchDeal[MAX_MAJOR_CIVS];
+	int m_aiDoFAcceptedTurn[MAX_MAJOR_CIVS_CAPACITY];
+	char m_aeDoFType[MAX_MAJOR_CIVS_CAPACITY];
+	int m_aiDenouncedPlayerTurn[MAX_MAJOR_CIVS_CAPACITY];
+	bool m_abCantMatchDeal[MAX_MAJOR_CIVS_CAPACITY];
 	bool m_bCurrentDealOfferGenerous; // not serialized
 	bool m_bCurrentDealOfferChanged; // not serialized
-	unsigned char m_aiNumDemandsMade[MAX_MAJOR_CIVS];
-	int m_aiDemandMadeTurn[MAX_MAJOR_CIVS];
-	char m_aiDemandTooSoonNumTurns[MAX_MAJOR_CIVS];
-	unsigned char m_aiNumConsecutiveDemandsTheyAccepted[MAX_MAJOR_CIVS];
-	int m_aiDemandAcceptedTurn[MAX_MAJOR_CIVS];
-	unsigned short m_aiTradeValue[MAX_MAJOR_CIVS];
-	unsigned short m_aiCommonFoeValue[MAX_MAJOR_CIVS];
-	short m_aiAssistValue[MAX_MAJOR_CIVS];
+	unsigned char m_aiNumDemandsMade[MAX_MAJOR_CIVS_CAPACITY];
+	int m_aiDemandMadeTurn[MAX_MAJOR_CIVS_CAPACITY];
+	char m_aiDemandTooSoonNumTurns[MAX_MAJOR_CIVS_CAPACITY];
+	unsigned char m_aiNumConsecutiveDemandsTheyAccepted[MAX_MAJOR_CIVS_CAPACITY];
+	int m_aiDemandAcceptedTurn[MAX_MAJOR_CIVS_CAPACITY];
+	unsigned short m_aiTradeValue[MAX_MAJOR_CIVS_CAPACITY];
+	unsigned short m_aiCommonFoeValue[MAX_MAJOR_CIVS_CAPACITY];
+	short m_aiAssistValue[MAX_MAJOR_CIVS_CAPACITY];
 
 	// Coop Wars
-	char m_aaeCoopWarState[MAX_MAJOR_CIVS][MAX_MAJOR_CIVS];
-	int m_aaiCoopWarStateChangeTurn[MAX_MAJOR_CIVS][MAX_MAJOR_CIVS];
-	char m_aiCoopWarAgreementScore[MAX_MAJOR_CIVS];
+	char m_aaeCoopWarState[MAX_MAJOR_CIVS_CAPACITY][MAX_MAJOR_CIVS_CAPACITY];
+	int m_aaiCoopWarStateChangeTurn[MAX_MAJOR_CIVS_CAPACITY][MAX_MAJOR_CIVS_CAPACITY];
+	char m_aiCoopWarAgreementScore[MAX_MAJOR_CIVS_CAPACITY];
 
 	// War
 	bool m_abSaneDiplomaticTarget[MAX_CIV_PLAYERS];
@@ -1971,50 +1971,50 @@ private:
 	bool m_abArmyInPlaceForAttack[MAX_CIV_PLAYERS];
 	bool m_abAggressor[MAX_CIV_PLAYERS];
 	unsigned char m_aiNumWarsFought[MAX_CIV_PLAYERS];
-	unsigned char m_aiNumWarsDeclaredOnUs[MAX_MAJOR_CIVS];
-	unsigned short m_aiCivilianKillerValue[MAX_MAJOR_CIVS];
+	unsigned char m_aiNumWarsDeclaredOnUs[MAX_MAJOR_CIVS_CAPACITY];
+	unsigned short m_aiCivilianKillerValue[MAX_MAJOR_CIVS_CAPACITY];
 	unsigned char m_aiNumCitiesCaptured[MAX_PLAYERS];
 	char m_aeWarState[MAX_CIV_PLAYERS];
 	short m_aiWarProgressScore[MAX_CIV_PLAYERS];
 
 	// Peace
-	char m_aePeaceTreatyWillingToOffer[MAX_MAJOR_CIVS];
-	char m_aePeaceTreatyWillingToAccept[MAX_MAJOR_CIVS];
+	char m_aePeaceTreatyWillingToOffer[MAX_MAJOR_CIVS_CAPACITY];
+	char m_aePeaceTreatyWillingToAccept[MAX_MAJOR_CIVS_CAPACITY];
 
 	// Backstabbing Penalties
-	bool m_abUntrustworthyFriend[MAX_MAJOR_CIVS];
-	bool m_abEverBackstabbedBy[MAX_MAJOR_CIVS];
-	int m_aiDoFBrokenTurn[MAX_MAJOR_CIVS];
-	int m_aiFriendDenouncedUsTurn[MAX_MAJOR_CIVS];
-	int m_aiFriendDeclaredWarOnUsTurn[MAX_MAJOR_CIVS];
+	bool m_abUntrustworthyFriend[MAX_MAJOR_CIVS_CAPACITY];
+	bool m_abEverBackstabbedBy[MAX_MAJOR_CIVS_CAPACITY];
+	int m_aiDoFBrokenTurn[MAX_MAJOR_CIVS_CAPACITY];
+	int m_aiFriendDenouncedUsTurn[MAX_MAJOR_CIVS_CAPACITY];
+	int m_aiFriendDeclaredWarOnUsTurn[MAX_MAJOR_CIVS_CAPACITY];
 
 	// Warmongering Penalties
-	unsigned char m_aiNumMinorsAttacked[MAX_MAJOR_CIVS];
-	unsigned char m_aiNumMajorsAttacked[MAX_MAJOR_CIVS];
-	unsigned char m_aiNumMajorsCultureBombed[MAX_MAJOR_CIVS];
-	unsigned char m_aiNumPlayersNuked[MAX_MAJOR_CIVS];
-	unsigned char m_aiNumMinorsConquered[MAX_MAJOR_CIVS];
-	unsigned char m_aiNumMajorsConquered[MAX_MAJOR_CIVS];
-	int m_aiWarmongerAmountTimes100[MAX_MAJOR_CIVS];
+	unsigned char m_aiNumMinorsAttacked[MAX_MAJOR_CIVS_CAPACITY];
+	unsigned char m_aiNumMajorsAttacked[MAX_MAJOR_CIVS_CAPACITY];
+	unsigned char m_aiNumMajorsCultureBombed[MAX_MAJOR_CIVS_CAPACITY];
+	unsigned char m_aiNumPlayersNuked[MAX_MAJOR_CIVS_CAPACITY];
+	unsigned char m_aiNumMinorsConquered[MAX_MAJOR_CIVS_CAPACITY];
+	unsigned char m_aiNumMajorsConquered[MAX_MAJOR_CIVS_CAPACITY];
+	int m_aiWarmongerAmountTimes100[MAX_MAJOR_CIVS_CAPACITY];
 
 	// Aggressive Postures
 	char m_aeMilitaryAggressivePosture[MAX_CIV_PLAYERS];
-	char m_aePlotBuyingAggressivePosture[MAX_MAJOR_CIVS];
+	char m_aePlotBuyingAggressivePosture[MAX_MAJOR_CIVS_CAPACITY];
 
 	// Dispute Levels
-	bool m_abEndgameAggressiveTo[MAX_MAJOR_CIVS];
-	bool m_abRecklessExpander[MAX_MAJOR_CIVS];
-	bool m_abWonderSpammer[MAX_MAJOR_CIVS];
+	bool m_abEndgameAggressiveTo[MAX_MAJOR_CIVS_CAPACITY];
+	bool m_abRecklessExpander[MAX_MAJOR_CIVS_CAPACITY];
+	bool m_abWonderSpammer[MAX_MAJOR_CIVS_CAPACITY];
 	char m_aeLandDisputeLevel[MAX_CIV_PLAYERS];
-	char m_aeVictoryDisputeLevel[MAX_MAJOR_CIVS];
-	char m_aeVictoryBlockLevel[MAX_MAJOR_CIVS];
-	char m_aeWonderDisputeLevel[MAX_MAJOR_CIVS];
-	char m_aeMinorCivDisputeLevel[MAX_MAJOR_CIVS];
-	char m_aeTechBlockLevel[MAX_MAJOR_CIVS];
-	char m_aePolicyBlockLevel[MAX_MAJOR_CIVS];
+	char m_aeVictoryDisputeLevel[MAX_MAJOR_CIVS_CAPACITY];
+	char m_aeVictoryBlockLevel[MAX_MAJOR_CIVS_CAPACITY];
+	char m_aeWonderDisputeLevel[MAX_MAJOR_CIVS_CAPACITY];
+	char m_aeMinorCivDisputeLevel[MAX_MAJOR_CIVS_CAPACITY];
+	char m_aeTechBlockLevel[MAX_MAJOR_CIVS_CAPACITY];
+	char m_aePolicyBlockLevel[MAX_MAJOR_CIVS_CAPACITY];
 
 	// Threat Levels
-	char m_aeWarmongerThreat[MAX_MAJOR_CIVS];
+	char m_aeWarmongerThreat[MAX_MAJOR_CIVS_CAPACITY];
 
 	// Strength Assessments
 	char m_aeEconomicStrengthComparedToUs[MAX_CIV_PLAYERS];
@@ -2026,117 +2026,117 @@ private:
 
 	// PROMISES
 	// Military Promise
-	char m_aeMilitaryPromiseState[MAX_MAJOR_CIVS];
-	int m_aiMilitaryPromiseTurn[MAX_MAJOR_CIVS];
+	char m_aeMilitaryPromiseState[MAX_MAJOR_CIVS_CAPACITY];
+	int m_aiMilitaryPromiseTurn[MAX_MAJOR_CIVS_CAPACITY];
 
 	// Expansion Promise
-	char m_aeExpansionPromiseState[MAX_MAJOR_CIVS];
-	int m_aiExpansionPromiseTurn[MAX_MAJOR_CIVS];
-	bool m_abAngryAboutExpansion[MAX_MAJOR_CIVS];
-	bool m_abEverRequestedExpansionPromise[MAX_MAJOR_CIVS];
+	char m_aeExpansionPromiseState[MAX_MAJOR_CIVS_CAPACITY];
+	int m_aiExpansionPromiseTurn[MAX_MAJOR_CIVS_CAPACITY];
+	bool m_abAngryAboutExpansion[MAX_MAJOR_CIVS_CAPACITY];
+	bool m_abEverRequestedExpansionPromise[MAX_MAJOR_CIVS_CAPACITY];
 
 	// Border Promise
-	char m_aeBorderPromiseState[MAX_MAJOR_CIVS];
-	char m_aeBorderPromisePosture[MAX_MAJOR_CIVS];
-	int m_aiBorderPromiseTurn[MAX_MAJOR_CIVS];
-	bool m_abEverMadeBorderPromise[MAX_MAJOR_CIVS];
+	char m_aeBorderPromiseState[MAX_MAJOR_CIVS_CAPACITY];
+	char m_aeBorderPromisePosture[MAX_MAJOR_CIVS_CAPACITY];
+	int m_aiBorderPromiseTurn[MAX_MAJOR_CIVS_CAPACITY];
+	bool m_abEverMadeBorderPromise[MAX_MAJOR_CIVS_CAPACITY];
 
 	// Bully City-State Promise
-	char m_aeBullyCityStatePromiseState[MAX_MAJOR_CIVS];
-	int m_aiBullyCityStatePromiseTurn[MAX_MAJOR_CIVS];
+	char m_aeBullyCityStatePromiseState[MAX_MAJOR_CIVS_CAPACITY];
+	int m_aiBullyCityStatePromiseTurn[MAX_MAJOR_CIVS_CAPACITY];
 
 	// Attack City-State Promise
-	char m_aeAttackCityStatePromiseState[MAX_MAJOR_CIVS];
-	int m_aiAttackCityStatePromiseTurn[MAX_MAJOR_CIVS];
+	char m_aeAttackCityStatePromiseState[MAX_MAJOR_CIVS_CAPACITY];
+	int m_aiAttackCityStatePromiseTurn[MAX_MAJOR_CIVS_CAPACITY];
 
 	// Spy Promise
-	char m_aeSpyPromiseState[MAX_MAJOR_CIVS];
-	int m_aiSpyPromiseTurn[MAX_MAJOR_CIVS];
+	char m_aeSpyPromiseState[MAX_MAJOR_CIVS_CAPACITY];
+	int m_aiSpyPromiseTurn[MAX_MAJOR_CIVS_CAPACITY];
 
 	// No Convert Promise
-	char m_aeNoConvertPromiseState[MAX_MAJOR_CIVS];
-	int m_aiNoConvertPromiseTurn[MAX_MAJOR_CIVS];
-	bool m_abAskedNotToConvert[MAX_MAJOR_CIVS];
-	bool m_abEverConvertedCity[MAX_MAJOR_CIVS];
+	char m_aeNoConvertPromiseState[MAX_MAJOR_CIVS_CAPACITY];
+	int m_aiNoConvertPromiseTurn[MAX_MAJOR_CIVS_CAPACITY];
+	bool m_abAskedNotToConvert[MAX_MAJOR_CIVS_CAPACITY];
+	bool m_abEverConvertedCity[MAX_MAJOR_CIVS_CAPACITY];
 
 	// No Digging Promise
-	char m_aeNoDiggingPromiseState[MAX_MAJOR_CIVS];
-	int m_aiNoDiggingPromiseTurn[MAX_MAJOR_CIVS];
-	bool m_abAskedNotToDig[MAX_MAJOR_CIVS];
+	char m_aeNoDiggingPromiseState[MAX_MAJOR_CIVS_CAPACITY];
+	int m_aiNoDiggingPromiseTurn[MAX_MAJOR_CIVS_CAPACITY];
+	bool m_abAskedNotToDig[MAX_MAJOR_CIVS_CAPACITY];
 
 	// Coop War Promise
-	int m_aiBrokenCoopWarPromiseTurn[MAX_MAJOR_CIVS];
+	int m_aiBrokenCoopWarPromiseTurn[MAX_MAJOR_CIVS_CAPACITY];
 
 	// END PROMISES
 	// Event Flags
-	bool m_abReturnedCapital[MAX_MAJOR_CIVS];
-	bool m_abReturnedHolyCity[MAX_MAJOR_CIVS];
-	bool m_abLiberatedCapital[MAX_MAJOR_CIVS];
-	bool m_abLiberatedHolyCity[MAX_MAJOR_CIVS];
-	bool m_abCapturedCapital[MAX_MAJOR_CIVS];
-	bool m_abCapturedHolyCity[MAX_MAJOR_CIVS];
-	bool m_abEverCapturedCapital[MAX_MAJOR_CIVS];
-	bool m_abEverCapturedHolyCity[MAX_MAJOR_CIVS];
-	bool m_abResurrectorAttackedUs[MAX_MAJOR_CIVS];
-	bool m_abEverSanctionedUs[MAX_MAJOR_CIVS];
-	bool m_abEverUnsanctionedUs[MAX_MAJOR_CIVS];
+	bool m_abReturnedCapital[MAX_MAJOR_CIVS_CAPACITY];
+	bool m_abReturnedHolyCity[MAX_MAJOR_CIVS_CAPACITY];
+	bool m_abLiberatedCapital[MAX_MAJOR_CIVS_CAPACITY];
+	bool m_abLiberatedHolyCity[MAX_MAJOR_CIVS_CAPACITY];
+	bool m_abCapturedCapital[MAX_MAJOR_CIVS_CAPACITY];
+	bool m_abCapturedHolyCity[MAX_MAJOR_CIVS_CAPACITY];
+	bool m_abEverCapturedCapital[MAX_MAJOR_CIVS_CAPACITY];
+	bool m_abEverCapturedHolyCity[MAX_MAJOR_CIVS_CAPACITY];
+	bool m_abResurrectorAttackedUs[MAX_MAJOR_CIVS_CAPACITY];
+	bool m_abEverSanctionedUs[MAX_MAJOR_CIVS_CAPACITY];
+	bool m_abEverUnsanctionedUs[MAX_MAJOR_CIVS_CAPACITY];
 
 	// # of times/points counters
-	unsigned char m_aiNumCitiesLiberated[MAX_MAJOR_CIVS];
-	unsigned char m_aiNumCitiesEverLiberated[MAX_MAJOR_CIVS];
-	unsigned char m_aiNumCiviliansReturnedToMe[MAX_MAJOR_CIVS];
-	unsigned char m_aiNumTimesIntrigueSharedBy[MAX_MAJOR_CIVS];
-	unsigned char m_aiNumLandmarksBuiltForMe[MAX_MAJOR_CIVS];
-	unsigned char m_aiTheyPlottedAgainstUs[MAX_MAJOR_CIVS];
-	unsigned char m_aiNumTradeRoutesPlundered[MAX_MAJOR_CIVS];
-	unsigned char m_aiNumWondersBeatenTo[MAX_MAJOR_CIVS];
-	unsigned char m_aiNumTimesCultureBombed[MAX_MAJOR_CIVS];
-	unsigned char m_aiTheyLoweredOurInfluence[MAX_MAJOR_CIVS];
-	unsigned char m_aiNumProtectedMinorsBullied[MAX_MAJOR_CIVS];
-	unsigned char m_aiNumProtectedMinorsAttacked[MAX_MAJOR_CIVS];
-	unsigned char m_aiNumProtectedMinorsKilled[MAX_MAJOR_CIVS];
-	unsigned short m_aiNegativeReligiousConversionPoints[MAX_MAJOR_CIVS];
-	unsigned char m_aiNumTimesRobbedBy[MAX_MAJOR_CIVS];
-	unsigned char m_aiPerformedCoupAgainstUs[MAX_MAJOR_CIVS];
-	char m_aiProposalAgreementValue[MAX_MAJOR_CIVS];
-	char m_aiProposalSupportDelta[MAX_MAJOR_CIVS];
-	short m_aiVotingHistoryScore[MAX_MAJOR_CIVS];
-	char m_aiSupportedOurHostingValue[MAX_MAJOR_CIVS];
-	unsigned char m_aiNegativeArchaeologyPoints[MAX_MAJOR_CIVS];
-	unsigned char m_aiArtifactsEverDugUp[MAX_MAJOR_CIVS];
-	unsigned char m_aiNumTimesNuked[MAX_MAJOR_CIVS];
+	unsigned char m_aiNumCitiesLiberated[MAX_MAJOR_CIVS_CAPACITY];
+	unsigned char m_aiNumCitiesEverLiberated[MAX_MAJOR_CIVS_CAPACITY];
+	unsigned char m_aiNumCiviliansReturnedToMe[MAX_MAJOR_CIVS_CAPACITY];
+	unsigned char m_aiNumTimesIntrigueSharedBy[MAX_MAJOR_CIVS_CAPACITY];
+	unsigned char m_aiNumLandmarksBuiltForMe[MAX_MAJOR_CIVS_CAPACITY];
+	unsigned char m_aiTheyPlottedAgainstUs[MAX_MAJOR_CIVS_CAPACITY];
+	unsigned char m_aiNumTradeRoutesPlundered[MAX_MAJOR_CIVS_CAPACITY];
+	unsigned char m_aiNumWondersBeatenTo[MAX_MAJOR_CIVS_CAPACITY];
+	unsigned char m_aiNumTimesCultureBombed[MAX_MAJOR_CIVS_CAPACITY];
+	unsigned char m_aiTheyLoweredOurInfluence[MAX_MAJOR_CIVS_CAPACITY];
+	unsigned char m_aiNumProtectedMinorsBullied[MAX_MAJOR_CIVS_CAPACITY];
+	unsigned char m_aiNumProtectedMinorsAttacked[MAX_MAJOR_CIVS_CAPACITY];
+	unsigned char m_aiNumProtectedMinorsKilled[MAX_MAJOR_CIVS_CAPACITY];
+	unsigned short m_aiNegativeReligiousConversionPoints[MAX_MAJOR_CIVS_CAPACITY];
+	unsigned char m_aiNumTimesRobbedBy[MAX_MAJOR_CIVS_CAPACITY];
+	unsigned char m_aiPerformedCoupAgainstUs[MAX_MAJOR_CIVS_CAPACITY];
+	char m_aiProposalAgreementValue[MAX_MAJOR_CIVS_CAPACITY];
+	char m_aiProposalSupportDelta[MAX_MAJOR_CIVS_CAPACITY];
+	short m_aiVotingHistoryScore[MAX_MAJOR_CIVS_CAPACITY];
+	char m_aiSupportedOurHostingValue[MAX_MAJOR_CIVS_CAPACITY];
+	unsigned char m_aiNegativeArchaeologyPoints[MAX_MAJOR_CIVS_CAPACITY];
+	unsigned char m_aiArtifactsEverDugUp[MAX_MAJOR_CIVS_CAPACITY];
+	unsigned char m_aiNumTimesNuked[MAX_MAJOR_CIVS_CAPACITY];
 
 	// Turn counters
-	int m_aiResurrectedOnTurn[MAX_MAJOR_CIVS];
-	int m_aiLiberatedCitiesTurn[MAX_MAJOR_CIVS];
-	int m_aiCiviliansReturnedToMeTurn[MAX_MAJOR_CIVS];
-	int m_aiIntrigueSharedTurn[MAX_MAJOR_CIVS];
-	int m_aiPlayerForgaveForSpyingTurn[MAX_MAJOR_CIVS];
-	int m_aiLandmarksBuiltForMeTurn[MAX_MAJOR_CIVS];
-	int m_aiPlottedAgainstUsTurn[MAX_MAJOR_CIVS];
-	int m_aiPlunderedTradeRouteTurn[MAX_MAJOR_CIVS];
-	int m_aiBeatenToWonderTurn[MAX_MAJOR_CIVS];
-	int m_aiLoweredOurInfluenceTurn[MAX_MAJOR_CIVS];
-	int m_aiSidedWithProtectedMinorTurn[MAX_MAJOR_CIVS];
-	int m_aiBulliedProtectedMinorTurn[MAX_MAJOR_CIVS];
-	int m_aiAttackedProtectedMinorTurn[MAX_MAJOR_CIVS];
-	int m_aiKilledProtectedMinorTurn[MAX_MAJOR_CIVS];
-	int m_aiReligiousConversionTurn[MAX_MAJOR_CIVS];
-	int m_aiTimesRobbedTurn[MAX_MAJOR_CIVS];
-	int m_aiPerformedCoupTurn[MAX_MAJOR_CIVS];
-	int m_aiStoleArtifactTurn[MAX_MAJOR_CIVS];
-	int m_aiWeLikedTheirProposalTurn[MAX_MAJOR_CIVS];
-	int m_aiWeDislikedTheirProposalTurn[MAX_MAJOR_CIVS];
-	int m_aiTheySupportedOurProposalTurn[MAX_MAJOR_CIVS];
-	int m_aiTheyFoiledOurProposalTurn[MAX_MAJOR_CIVS];
-	int m_aiTheySanctionedUsTurn[MAX_MAJOR_CIVS];
-	int m_aiTheyUnsanctionedUsTurn[MAX_MAJOR_CIVS];
-	int m_aiTheySupportedOurHostingTurn[MAX_MAJOR_CIVS];
+	int m_aiResurrectedOnTurn[MAX_MAJOR_CIVS_CAPACITY];
+	int m_aiLiberatedCitiesTurn[MAX_MAJOR_CIVS_CAPACITY];
+	int m_aiCiviliansReturnedToMeTurn[MAX_MAJOR_CIVS_CAPACITY];
+	int m_aiIntrigueSharedTurn[MAX_MAJOR_CIVS_CAPACITY];
+	int m_aiPlayerForgaveForSpyingTurn[MAX_MAJOR_CIVS_CAPACITY];
+	int m_aiLandmarksBuiltForMeTurn[MAX_MAJOR_CIVS_CAPACITY];
+	int m_aiPlottedAgainstUsTurn[MAX_MAJOR_CIVS_CAPACITY];
+	int m_aiPlunderedTradeRouteTurn[MAX_MAJOR_CIVS_CAPACITY];
+	int m_aiBeatenToWonderTurn[MAX_MAJOR_CIVS_CAPACITY];
+	int m_aiLoweredOurInfluenceTurn[MAX_MAJOR_CIVS_CAPACITY];
+	int m_aiSidedWithProtectedMinorTurn[MAX_MAJOR_CIVS_CAPACITY];
+	int m_aiBulliedProtectedMinorTurn[MAX_MAJOR_CIVS_CAPACITY];
+	int m_aiAttackedProtectedMinorTurn[MAX_MAJOR_CIVS_CAPACITY];
+	int m_aiKilledProtectedMinorTurn[MAX_MAJOR_CIVS_CAPACITY];
+	int m_aiReligiousConversionTurn[MAX_MAJOR_CIVS_CAPACITY];
+	int m_aiTimesRobbedTurn[MAX_MAJOR_CIVS_CAPACITY];
+	int m_aiPerformedCoupTurn[MAX_MAJOR_CIVS_CAPACITY];
+	int m_aiStoleArtifactTurn[MAX_MAJOR_CIVS_CAPACITY];
+	int m_aiWeLikedTheirProposalTurn[MAX_MAJOR_CIVS_CAPACITY];
+	int m_aiWeDislikedTheirProposalTurn[MAX_MAJOR_CIVS_CAPACITY];
+	int m_aiTheySupportedOurProposalTurn[MAX_MAJOR_CIVS_CAPACITY];
+	int m_aiTheyFoiledOurProposalTurn[MAX_MAJOR_CIVS_CAPACITY];
+	int m_aiTheySanctionedUsTurn[MAX_MAJOR_CIVS_CAPACITY];
+	int m_aiTheyUnsanctionedUsTurn[MAX_MAJOR_CIVS_CAPACITY];
+	int m_aiTheySupportedOurHostingTurn[MAX_MAJOR_CIVS_CAPACITY];
 
 	// Player-Specific Memory
-	char m_aeProtectedMinorBullied[MAX_MAJOR_CIVS];
-	char m_aeProtectedMinorAttacked[MAX_MAJOR_CIVS];
-	char m_aeProtectedMinorKilled[MAX_MAJOR_CIVS];
+	char m_aeProtectedMinorBullied[MAX_MAJOR_CIVS_CAPACITY];
+	char m_aeProtectedMinorAttacked[MAX_MAJOR_CIVS_CAPACITY];
+	char m_aeProtectedMinorKilled[MAX_MAJOR_CIVS_CAPACITY];
 	
 	// GUESSES
 	// Guesses about other players' feelings towards us
@@ -2145,23 +2145,23 @@ private:
 	//char m_aeApproachTowardsUsGuessCounter[MAX_MAJOR_CIVS];
 
 	// C4DF Values
-	char m_aeShareApproachResponse[MAX_MAJOR_CIVS];
-	int m_aiHelpRequestAcceptedTurn[MAX_MAJOR_CIVS];
-	char m_aiHelpRequestTooSoonNumTurns[MAX_MAJOR_CIVS];
-	bool m_abOfferingGift[MAX_MAJOR_CIVS];
-	bool m_abOfferedGift[MAX_MAJOR_CIVS];
-	int m_aiBrokeVassalAgreementTurn[MAX_MAJOR_CIVS];
-	short m_aiVassalProtectValue[MAX_MAJOR_CIVS];
-	int m_aiPlayerVassalagePeacefullyRevokedTurn[MAX_MAJOR_CIVS];
-	int m_aiPlayerVassalageForcefullyRevokedTurn[MAX_MAJOR_CIVS];
-	bool m_abMoveTroopsRequestAccepted[MAX_MAJOR_CIVS];
-	bool m_abMasterLiberatedMeFromVassalage[MAX_MAJOR_CIVS];
-	bool m_abVassalTaxRaised[MAX_MAJOR_CIVS];
-	bool m_abVassalTaxLowered[MAX_MAJOR_CIVS];
-	int m_aiVassalGoldPerTurnTaxedSinceVassalStarted[MAX_MAJOR_CIVS];
-	int m_aiVassalGoldPerTurnCollectedSinceVassalStarted[MAX_MAJOR_CIVS];
+	char m_aeShareApproachResponse[MAX_MAJOR_CIVS_CAPACITY];
+	int m_aiHelpRequestAcceptedTurn[MAX_MAJOR_CIVS_CAPACITY];
+	char m_aiHelpRequestTooSoonNumTurns[MAX_MAJOR_CIVS_CAPACITY];
+	bool m_abOfferingGift[MAX_MAJOR_CIVS_CAPACITY];
+	bool m_abOfferedGift[MAX_MAJOR_CIVS_CAPACITY];
+	int m_aiBrokeVassalAgreementTurn[MAX_MAJOR_CIVS_CAPACITY];
+	short m_aiVassalProtectValue[MAX_MAJOR_CIVS_CAPACITY];
+	int m_aiPlayerVassalagePeacefullyRevokedTurn[MAX_MAJOR_CIVS_CAPACITY];
+	int m_aiPlayerVassalageForcefullyRevokedTurn[MAX_MAJOR_CIVS_CAPACITY];
+	bool m_abMoveTroopsRequestAccepted[MAX_MAJOR_CIVS_CAPACITY];
+	bool m_abMasterLiberatedMeFromVassalage[MAX_MAJOR_CIVS_CAPACITY];
+	bool m_abVassalTaxRaised[MAX_MAJOR_CIVS_CAPACITY];
+	bool m_abVassalTaxLowered[MAX_MAJOR_CIVS_CAPACITY];
+	int m_aiVassalGoldPerTurnTaxedSinceVassalStarted[MAX_MAJOR_CIVS_CAPACITY];
+	int m_aiVassalGoldPerTurnCollectedSinceVassalStarted[MAX_MAJOR_CIVS_CAPACITY];
 
-	float m_aTradePriority[MAX_MAJOR_CIVS]; // current ai to human trade priority
+	float m_aTradePriority[MAX_MAJOR_CIVS_CAPACITY]; // current ai to human trade priority
 
 	// Other
 	typedef std::vector<PlayerTypes> PlayerTypesArray;

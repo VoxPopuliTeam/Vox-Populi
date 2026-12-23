@@ -47,6 +47,15 @@ R ThisCall(ExeSymbol e, void* pThis, A1 a1, A2 a2)
 
 	return reinterpret_cast<Fn>(ExeSymbols::Get(e))(pThis, NULL, a1, a2);
 }
+
+// The function at dwOffset in pThis's vtable
+template<typename Fn>
+Fn VirtualFunction(void* pThis, DWORD dwOffset)
+{
+	const DWORD* pdwVftable = *static_cast<const DWORD* const*>(pThis);
+
+	return reinterpret_cast<Fn>(pdwVftable[dwOffset / sizeof(DWORD)]);
+}
 } // namespace
 
 //------------------------------------------------------------------------------
@@ -541,4 +550,152 @@ bool ExeApi::CvZLibStream_HashUpdate(void* pContext, const void* pData,
 	ThisCall<void>(EXE_CvZLibStream_HashUpdate, pContext, pData, uiSize);
 
 	return true;
+}
+
+//------------------------------------------------------------------------------
+void* const* ExeApi::ModdingFramework()
+{
+	return reinterpret_cast<void* const*>(
+		ExeSymbols::Get(EXE_ModdingFramework)
+	);
+}
+
+DWORD ExeApi::ModdingFramework_AppSide()
+{
+	return ExeSymbols::Get(EXE_ModdingFramework_AppSide);
+}
+
+DWORD ExeApi::AppSide_ActiveDLC()
+{
+	return ExeSymbols::Get(EXE_AppSide_ActiveDLC);
+}
+
+DWORD ExeApi::AppSide_ActiveMods()
+{
+	return ExeSymbols::Get(EXE_AppSide_ActiveMods);
+}
+
+DWORD ExeApi::AppSide_ActiveModsSize()
+{
+	return ExeSymbols::Get(EXE_AppSide_ActiveModsSize);
+}
+
+DWORD ExeApi::SetActiveDLCandMods()
+{
+	return ExeSymbols::Get(EXE_SetActiveDLCandMods);
+}
+
+//------------------------------------------------------------------------------
+DWORD ExeApi::NetStartLaunch_Execute_GetDLCAllowed()
+{
+	return ExeSymbols::Get(EXE_NetStartLaunch_Execute_GetDLCAllowed);
+}
+
+DWORD ExeApi::NetStartLaunch_Execute_AppSide()
+{
+	return ExeSymbols::Get(EXE_NetStartLaunch_Execute_AppSide);
+}
+
+DWORD ExeApi::NetStartLaunch_Execute_SetActiveDLCandMods()
+{
+	return ExeSymbols::Get(EXE_NetStartLaunch_Execute_SetActiveDLCandMods);
+}
+
+DWORD ExeApi::NetStartLaunch_Execute_CivilizationKey()
+{
+	return ExeSymbols::Get(EXE_NetStartLaunch_Execute_CivilizationKey);
+}
+
+//------------------------------------------------------------------------------
+DWORD ExeApi::NetProxy_Host_GetDLCAllowed()
+{
+	return ExeSymbols::Get(EXE_NetProxy_Host_GetDLCAllowed);
+}
+
+DWORD ExeApi::NetProxy_Host_AppSide()
+{
+	return ExeSymbols::Get(EXE_NetProxy_Host_AppSide);
+}
+
+DWORD ExeApi::NetProxy_Host_SetActiveDLCandMods()
+{
+	return ExeSymbols::Get(EXE_NetProxy_Host_SetActiveDLCandMods);
+}
+
+DWORD ExeApi::NetProxy_Host_LoadFileName()
+{
+	return ExeSymbols::Get(EXE_NetProxy_Host_LoadFileName);
+}
+
+DWORD ExeApi::NetProxy_Host_Destroy()
+{
+	return ExeSymbols::Get(EXE_NetProxy_Host_Destroy);
+}
+
+//------------------------------------------------------------------------------
+void* const* ExeApi::g_pNetProxy()
+{
+	return reinterpret_cast<void* const*>(ExeSymbols::Get(EXE_g_pNetProxy));
+}
+
+DWORD ExeApi::NetProxy_Lobby()
+{
+	return ExeSymbols::Get(EXE_NetProxy_Lobby);
+}
+
+bool ExeApi::Lobby_GetServerCustomString(
+	void* pLobby,
+	void* pOut,
+	long lServerID,
+	const void* pKey
+)
+{
+	if (!ExeSymbols::IsResolved(EXE_Lobby_GetServerCustomString))
+	{
+		return false;
+	}
+
+	typedef void* (__fastcall* Fn)(void*, void*, void*, long, const void*);
+
+	VirtualFunction<Fn>(
+		pLobby,
+		ExeSymbols::Get(EXE_Lobby_GetServerCustomString)
+	)(pLobby, NULL, pOut, lServerID, pKey);
+
+	return true;
+}
+
+bool ExeApi::Lobby_RegisterServerStringKey(
+	void* pLobby,
+	const void* pKey,
+	const void* pValue
+)
+{
+	if (!ExeSymbols::IsResolved(EXE_Lobby_RegisterServerStringKey))
+	{
+		return false;
+	}
+
+	typedef void (__fastcall* Fn)(void*, void*, const void*, const void*);
+
+	VirtualFunction<Fn>(
+		pLobby,
+		ExeSymbols::Get(EXE_Lobby_RegisterServerStringKey)
+	)(pLobby, NULL, pKey, pValue);
+
+	return true;
+}
+
+const void* ExeApi::FStringA_GetStringInitData()
+{
+	if (!ExeSymbols::IsResolved(EXE_FStringA_GetStringInitData))
+	{
+		return NULL;
+	}
+
+	typedef const void* (__cdecl* Fn)();
+
+	return reinterpret_cast<Fn>(
+		ExeSymbols::Get(EXE_FStringA_GetStringInitData)
+	)();
 }

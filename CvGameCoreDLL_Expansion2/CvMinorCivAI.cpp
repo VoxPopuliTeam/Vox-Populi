@@ -4489,11 +4489,7 @@ CvMinorCivAI::~CvMinorCivAI(void)
 void CvMinorCivAI::Init(CvPlayer* pPlayer)
 {
 	m_pPlayer = pPlayer;
-#if defined(MOD_GLOBAL_MAX_MAJOR_CIVS)
-	m_minorCivType = GetMinorCivType();
-#else
 	m_minorCivType = CvPreGame::minorCivType(m_pPlayer->GetID());
-#endif
 
 	Reset();
 }
@@ -4534,7 +4530,7 @@ void CvMinorCivAI::Reset()
 	m_iTakeoverTurn = 0;
 	m_iTurnLiberated = 0;
 
-	for(int iI = 0; iI < MAX_MAJOR_CIVS; iI++)
+	for(int iI = 0; iI < MAX_MAJOR_CIVS_CAPACITY; iI++)
 	{
 		m_abRouteConnectionEstablished[iI] = false;
 		m_aiFriendshipWithMajorTimes100[iI] = 0;
@@ -15178,14 +15174,14 @@ void CvMinorCivAI::DoElection()
 	}
 
 	CvWeightedVector<PlayerTypes> wvVotes;
-	Firaxis::Array<CvEspionageSpy*, MAX_MAJOR_CIVS> apSpy;
+	Firaxis::Array<CvEspionageSpy*, MAX_MAJOR_CIVS_CAPACITY> apSpy;
 	CvCity* pCapital = GetPlayer()->getCapitalCity();
 	if(!pCapital)
 	{
 		return;
 	}
 
-	for(uint ui = 0; ui < MAX_MAJOR_CIVS; ui++)
+	for(int ui = 0; ui < MAX_MAJOR_CIVS; ui++)
 	{
 		PlayerTypes eEspionagePlayer = (PlayerTypes)ui;
 		CvPlayerEspionage* pPlayerEspionage = GET_PLAYER(eEspionagePlayer).GetEspionage();
@@ -15239,7 +15235,7 @@ void CvMinorCivAI::DoElection()
 		PlayerTypes eElectionWinner = wvVotes.ChooseByWeight(CvSeeder::fromRaw(0xfead5338).mix(GetPlayer()->GetID()));
 		int iInfluenceModifier = GET_PLAYER(eElectionWinner).GetPlayerPolicies()->GetNumericModifier(POLICYMOD_RIG_ELECTION_INFLUENCE_MODIFIER) + GET_PLAYER(eElectionWinner).GetPlayerTraits()->GetSpyOffensiveStrengthModifier();
 
-		for(uint ui = 0; ui < MAX_MAJOR_CIVS; ui++)
+		for(int ui = 0; ui < MAX_MAJOR_CIVS; ui++)
 		{
 			PlayerTypes ePlayer = (PlayerTypes)ui;
 
@@ -15298,7 +15294,7 @@ void CvMinorCivAI::DoElection()
 
 				// if all players have at least one spy, this election is counted toward the number of successfully rigged elections in a row
 				bool bAllPlayersHaveSpies = true;
-				for (uint ui2 = 0; ui2 < MAX_MAJOR_CIVS; ui2++)
+				for (int ui2 = 0; ui2 < MAX_MAJOR_CIVS; ui2++)
 				{
 					PlayerTypes ePlayer2 = (PlayerTypes)ui2;
 					if (GET_PLAYER(ePlayer2).isAlive() && GET_PLAYER(ePlayer2).GetEspionage()->GetNumSpies() == 0)

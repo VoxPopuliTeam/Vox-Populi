@@ -632,6 +632,35 @@ void PrintPlayerInfo(int iIndex)
 };
 
 //------------------------------------------------------------------------------
+/// Is a civ in play on this team?
+static bool IsTeamInPlay(TeamTypes eTeam)
+{
+	for (int iI = 0; iI < MAX_MAJOR_CIVS; iI++)
+	{
+		const PlayerTypes eLoopPlayer = static_cast<PlayerTypes>(iI);
+		SlotStatus eStatus = CvPreGame::slotStatus(eLoopPlayer);
+		if (eStatus != SS_CLOSED && eStatus != SS_OBSERVER && CvPreGame::teamType(eLoopPlayer) == eTeam)
+			return true;
+	}
+
+	return false;
+}
+
+//------------------------------------------------------------------------------
+/// The last team that no civ in play is on. There always is one if a major slot is closed or observes.
+static TeamTypes GetFreeObserverTeam()
+{
+	for (int iI = OBSERVER_TEAM; iI >= 0; iI--)
+	{
+		const TeamTypes eTeam = static_cast<TeamTypes>(iI);
+		if (!IsTeamInPlay(eTeam))
+			return eTeam;
+	}
+
+	return OBSERVER_TEAM;
+}
+
+//------------------------------------------------------------------------------
 void CvGame::InitPlayers()
 {
 	CivilizationTypes eBarbCiv = (CivilizationTypes)GD_INT_GET(BARBARIAN_CIVILIZATION);
@@ -654,17 +683,22 @@ void CvGame::InitPlayers()
 	}
 
 	// Determine player colors and don't allow duplicates.
-	PlayerColorTypes aePlayerColors[MAX_MAJOR_CIVS];
+	PlayerColorTypes aePlayerColors[MAX_MAJOR_CIVS_CAPACITY];
 	vector<PlayerColorTypes> vColorsAlreadyUsed;
 	for (int iI = 0; iI < MAX_MAJOR_CIVS; iI++)
 	{
 		const PlayerTypes eLoopPlayer = static_cast<PlayerTypes>(iI);
 		PlayerColorTypes ePlayerColor = NO_PLAYERCOLOR;
 		SlotStatus eStatus = CvPreGame::slotStatus(eLoopPlayer);
+		// An observer keeps the team of its slot in the lobby, and a civ can be on that team
+		if (eStatus == SS_OBSERVER && IsTeamInPlay(CvPreGame::teamType(eLoopPlayer)))
+		{
+			CvPreGame::setTeamType(eLoopPlayer, GetFreeObserverTeam());
+		}
 		// Fix Really Advanced Setup mod setting unused slots to closed slots without any civilization assigned
 		if (eStatus == SS_CLOSED)
 		{
-			CvPreGame::setTeamType(eLoopPlayer, OBSERVER_TEAM);
+			CvPreGame::setTeamType(eLoopPlayer, GetFreeObserverTeam());
 			CvPreGame::setSlotStatus(eLoopPlayer, SS_OBSERVER);
 			CvPreGame::setMinorCiv(eLoopPlayer, false);
 			CivilizationTypes ePlayerCiv = CvPreGame::civilization(eLoopPlayer);
@@ -715,7 +749,7 @@ void CvGame::InitPlayers()
 					}
 				}
 
-				// With more major slots than civilizations (MOD_GLOBAL_MAX_MAJOR_CIVS above the number of civilizations) every civilization
+				// With more major slots than civilizations (a mod can set MAX_MAJOR_CIVS above the number of civilizations) every civilization
 				// can be in use. This slot only observes, so take the civilization and leader of another major slot
 				for (int iJ = 0; iJ < MAX_MAJOR_CIVS && eAssignedCiv == NO_CIVILIZATION; iJ++)
 				{
@@ -11068,10 +11102,13 @@ void CvGame::Read(FDataStream& kStream)
 		int iSaveMajorCivsField = 0;
 		kStream >> iSaveMajorCivsField;
 		const int iSaveMaxMajorCivs = (iSaveMajorCivsField & ~0xFF) == SAVE_MAJOR_CIVS_TAG ? (iSaveMajorCivsField & 0xFF) : -1;
-		if (iSaveMaxMajorCivs != MAX_MAJOR_CIVS)
+		if (iSaveMaxMajorCivs >= STANDARD_MAJOR_CIVS && iSaveMaxMajorCivs <= MAX_MAJOR_CIVS_CAPACITY)
 		{
-			// Every array sized by MAX_MAJOR_CIVS may have another size in this save, so reading on would misread all
-			// later data, and the engine has no way to cancel a load once it has started: close the game instead.
+			CvPreGame::setNumMajorCivs(iSaveMaxMajorCivs);
+		}
+		else
+		{
+			// The arrays of this save do not fit this version, so reading on would misread all later data, and the engine has no way to cancel a load once it has started: close the game instead.
 			ReportMajorCivCountMismatch(true, iSaveMaxMajorCivs);
 			TerminateProcess(GetCurrentProcess(), 1);
 		}

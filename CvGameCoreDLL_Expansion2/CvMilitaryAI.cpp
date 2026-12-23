@@ -320,7 +320,7 @@ void CvMilitaryAI::Reset()
 	m_iNumberOfTimesOpsBuildSkippedOver = 0;
 	m_iNumberOfTimesSettlerBuildSkippedOver = 0;
 
-	for (int iI = 0; iI < MAX_MAJOR_CIVS; iI++)
+	for (int iI = 0; iI < MAX_MAJOR_CIVS_CAPACITY; iI++)
 		m_aiWarFocus[iI] = WARTYPE_UNDEFINED;
 
 	m_iNumFreeCarriers = 0;

@@ -12,10 +12,7 @@
 * If prompted on loading the solution file whether you want to retarget projects, select "No Upgrade" for both options and continue
 * If you encounter an "unexpected precompiler header error", install [this hotfix](http://thehotfixshare.net/board/index.php?autocom=downloads&showfile=11640)
 * A tutorial with visual aids has been posted [here](https://forums.civfanatics.com/threads/how-to-compile-the-vox-populi-dll.665916/), courtesy of ASCII Guy
-* To build the 43 Civ version of the DLL:
-  * Open the file `CvGameCoreDLLUtil\include\CustomModsGlobal.h`
-  * Remove everything **before** the `#` in this line: `// #define MOD_GLOBAL_MAX_MAJOR_CIVS (43)`
-  * Save the file.
+* The same DLL plays games with 22 to 43 major civilizations: the number is set when a game starts or loads (`CvPreGame::setNumMajorCivs`).
 * Release builds use Whole Program Optimization: after pass 1 the linker generates all the code on one core, which takes several minutes while link.exe grows to about 700 MB. That is normal, so let it finish; there is no need to turn Whole Program Optimization off (the released DLL is built with it).
   * If link.exe instead stays at about 190 MB with no CPU use, see [Build hangs at end of pass 1](docs/build-toolchain.md#build-hangs-at-end-of-pass-1-release-builds)
 * If the compiler stops responding at the end of pass 2, try deleting the hidden .vs folder as well as the BuildOutput/BuildTemp folders in the project directory, then reopening the solution file.

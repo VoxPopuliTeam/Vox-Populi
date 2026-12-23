@@ -396,7 +396,7 @@ void CvPlayerEspionage::Init(CvPlayer* pPlayer)
 	m_eCounterspyEvent = NO_EVENT_CITY;
 	m_eSpyMissionEvent = NO_EVENT_CITY;
 
-	for(uint ui = 0; ui < MAX_MAJOR_CIVS; ui++)
+	for(int ui = 0; ui < MAX_MAJOR_CIVS; ui++)
 	{
 		TechList aTechList;
 		m_aaPlayerStealableTechList.push_back(aTechList);
@@ -3837,8 +3837,8 @@ bool CvPlayerEspionage::AttemptCoup(uint uiSpyIndex)
 		return false;
 	}
 
-	int aiNewInfluenceValueTimes100[MAX_MAJOR_CIVS];
-	for(uint ui = 0; ui < MAX_MAJOR_CIVS; ui++)
+	int aiNewInfluenceValueTimes100[MAX_MAJOR_CIVS_CAPACITY];
+	for(int ui = 0; ui < MAX_MAJOR_CIVS; ui++)
 	{
 		aiNewInfluenceValueTimes100[ui] = pMinorCivAI->GetEffectiveFriendshipWithMajorTimes100((PlayerTypes)ui);
 	}
@@ -3862,7 +3862,7 @@ bool CvPlayerEspionage::AttemptCoup(uint uiSpyIndex)
 		aiNewInfluenceValueTimes100[m_pPlayer->GetID()] = iInfluenceTemp;
 
 		// reduce the influence of all the other players
-		for(uint ui = 0; ui < MAX_MAJOR_CIVS; ui++)
+		for(int ui = 0; ui < MAX_MAJOR_CIVS; ui++)
 		{
 			PlayerTypes eLoopPlayer = (PlayerTypes) ui;
 
@@ -3911,7 +3911,7 @@ bool CvPlayerEspionage::AttemptCoup(uint uiSpyIndex)
 	}
 	// do others influence first so that the potential coup person will be the ally
 	pMinorCivAI->SetDisableNotifications(true);
-	for(uint ui = 0; ui < MAX_MAJOR_CIVS; ui++)
+	for(int ui = 0; ui < MAX_MAJOR_CIVS; ui++)
 	{
 		PlayerTypes ePlayer = (PlayerTypes)ui;
 		if(!GET_PLAYER(ePlayer).isAlive())
@@ -6776,7 +6776,7 @@ void CvCityEspionage::Reset(void)
 {
 	m_pCity = NULL;
 
-	for(uint ui = 0; ui < MAX_MAJOR_CIVS; ui++)
+	for(int ui = 0; ui < MAX_MAJOR_CIVS_CAPACITY; ui++)
 	{
 		m_aiSpyAssignment[ui] = -1;
 		m_aiAmount[ui] = -1;
@@ -7499,125 +7499,125 @@ FDataStream& operator<<(FDataStream& saveTo, const CvCityEspionage& readFrom)
 	MOD_SERIALIZE_INIT_WRITE(saveTo);
 
 	saveTo << MAX_MAJOR_CIVS;
-	for(uint ui = 0; ui < MAX_MAJOR_CIVS; ui++)
+	for(int ui = 0; ui < MAX_MAJOR_CIVS; ui++)
 	{
 		saveTo << readFrom.m_aiSpyAssignment[ui];
 	}
 
 	// amount
 	saveTo << MAX_MAJOR_CIVS;
-	for(uint ui = 0; ui < MAX_MAJOR_CIVS; ui++)
+	for(int ui = 0; ui < MAX_MAJOR_CIVS; ui++)
 	{
 		saveTo << readFrom.m_aiAmount[ui];
 	}
 
 	// max amount
 	saveTo << MAX_MAJOR_CIVS;
-	for(uint ui = 0; ui < MAX_MAJOR_CIVS; ui++)
+	for(int ui = 0; ui < MAX_MAJOR_CIVS; ui++)
 	{
 		saveTo << readFrom.m_aiMaxAmount[ui];
 	}
 
 	// next passive bonuse
 	saveTo << MAX_MAJOR_CIVS;
-	for(uint ui = 0; ui < MAX_MAJOR_CIVS; ui++)
+	for(int ui = 0; ui < MAX_MAJOR_CIVS; ui++)
 	{
 		saveTo << readFrom.m_aiNextPassiveBonus[ui];
 	}
 
 	// rate
 	saveTo << MAX_MAJOR_CIVS;
-	for(uint ui = 0; ui < MAX_MAJOR_CIVS; ui++)
+	for(int ui = 0; ui < MAX_MAJOR_CIVS; ui++)
 	{
 		saveTo << readFrom.m_aiRate[ui];
 	}
 
 	// goal
 	saveTo << MAX_MAJOR_CIVS;
-	for(uint ui = 0; ui < MAX_MAJOR_CIVS; ui++)
+	for(int ui = 0; ui < MAX_MAJOR_CIVS; ui++)
 	{
 		saveTo << readFrom.m_aiGoal[ui];
 	}
 
 	// last progress
 	saveTo << MAX_MAJOR_CIVS;
-	for(uint ui = 0; ui < MAX_MAJOR_CIVS; ui++)
+	for(int ui = 0; ui < MAX_MAJOR_CIVS; ui++)
 	{
 		saveTo << readFrom.m_aiLastProgress[ui];
 	}
 
 	// last potential
 	saveTo << MAX_MAJOR_CIVS;
-	for (uint ui = 0; ui < MAX_MAJOR_CIVS; ui++)
+	for (int ui = 0; ui < MAX_MAJOR_CIVS; ui++)
 	{
 		saveTo << readFrom.m_aiLastPotential[ui];
 	}
 
 	// last base potential
 	saveTo << MAX_MAJOR_CIVS;
-	for (uint ui = 0; ui < MAX_MAJOR_CIVS; ui++)
+	for (int ui = 0; ui < MAX_MAJOR_CIVS; ui++)
 	{
 		saveTo << readFrom.m_aiLastBasePotential[ui];
 	}
 
 	// results
 	saveTo << MAX_MAJOR_CIVS;
-	for(uint ui = 0; ui < MAX_MAJOR_CIVS; ui++)
+	for(int ui = 0; ui < MAX_MAJOR_CIVS; ui++)
 	{
 		saveTo << readFrom.m_aiResult[ui];
 	}
 
 	// num times robbed
 	saveTo << MAX_MAJOR_CIVS;
-	for (uint ui = 0; ui < MAX_MAJOR_CIVS; ui++)
+	for (int ui = 0; ui < MAX_MAJOR_CIVS; ui++)
 	{
 		saveTo << readFrom.m_aiNumTimesCityRobbed[ui];
 	}
 
 	saveTo << MAX_MAJOR_CIVS;
-	for (uint ui = 0; ui < MAX_MAJOR_CIVS; ui++)
+	for (int ui = 0; ui < MAX_MAJOR_CIVS; ui++)
 	{
 		saveTo << readFrom.m_aiPendingEventsForPlayer[ui];
 	}
 
 	saveTo << MAX_MAJOR_CIVS;
-	for (uint ui = 0; ui < MAX_MAJOR_CIVS; ui++)
+	for (int ui = 0; ui < MAX_MAJOR_CIVS; ui++)
 	{
 		saveTo << readFrom.m_aiDiplomatTradeBonus[ui];
 	}
 
 	saveTo << MAX_MAJOR_CIVS;
-	for (uint ui = 0; ui < MAX_MAJOR_CIVS; ui++)
+	for (int ui = 0; ui < MAX_MAJOR_CIVS; ui++)
 	{
 		saveTo << readFrom.m_abDiplomatReceiveIntrigues[ui];
 	}
 
 	saveTo << MAX_MAJOR_CIVS;
-	for (uint ui = 0; ui < MAX_MAJOR_CIVS; ui++)
+	for (int ui = 0; ui < MAX_MAJOR_CIVS; ui++)
 	{
 		saveTo << readFrom.m_abDiplomatRevealTrueApproaches[ui];
 	}
 
 	saveTo << MAX_MAJOR_CIVS;
-	for (uint ui = 0; ui < MAX_MAJOR_CIVS; ui++)
+	for (int ui = 0; ui < MAX_MAJOR_CIVS; ui++)
 	{
 		saveTo << readFrom.m_aiDiplomatVoteTradePercent[ui];
 	}
 
 	saveTo << MAX_MAJOR_CIVS;
-	for (uint ui = 0; ui < MAX_MAJOR_CIVS; ui++)
+	for (int ui = 0; ui < MAX_MAJOR_CIVS; ui++)
 	{
 		saveTo << readFrom.m_aiSciencePassivePerTurn[ui];
 	}
 
 	saveTo << MAX_MAJOR_CIVS;
-	for (uint ui = 0; ui < MAX_MAJOR_CIVS; ui++)
+	for (int ui = 0; ui < MAX_MAJOR_CIVS; ui++)
 	{
 		saveTo << readFrom.m_abRevealCityScreen[ui];
 	}
 
 	saveTo << MAX_MAJOR_CIVS;
-	for (uint ui = 0; ui < MAX_MAJOR_CIVS; ui++)
+	for (int ui = 0; ui < MAX_MAJOR_CIVS; ui++)
 	{
 		saveTo << readFrom.m_aiVisionBonus[ui];
 	}
@@ -7660,43 +7660,43 @@ void CvEspionageAI::Uninit()
 void CvEspionageAI::Reset()
 {
 	m_aiCivOutOfTechTurn.clear();
-	for(uint ui = 0; ui < MAX_MAJOR_CIVS; ui++)
+	for(int ui = 0; ui < MAX_MAJOR_CIVS; ui++)
 	{
 		m_aiCivOutOfTechTurn.push_back(-1);
 	}
 
 	m_aiNumSpiesCaught.clear();
-	for(uint ui = 0; ui < MAX_MAJOR_CIVS; ui++)
+	for(int ui = 0; ui < MAX_MAJOR_CIVS; ui++)
 	{
 		m_aiNumSpiesCaught.push_back(0);
 	}
 
 	m_aiNumSpiesKilled.clear();
-	for(uint ui = 0; ui < MAX_MAJOR_CIVS; ui++)
+	for(int ui = 0; ui < MAX_MAJOR_CIVS; ui++)
 	{
 		m_aiNumSpiesKilled.push_back(0);
 	}
 
 	m_aiNumSpiesDied.clear();
-	for(uint ui = 0; ui < MAX_MAJOR_CIVS; ui++)
+	for(int ui = 0; ui < MAX_MAJOR_CIVS; ui++)
 	{
 		m_aiNumSpiesDied.push_back(0);
 	}
 
 	m_aiTurnLastSpyCaught.clear();
-	for(uint ui = 0; ui < MAX_MAJOR_CIVS; ui++)
+	for(int ui = 0; ui < MAX_MAJOR_CIVS; ui++)
 	{
 		m_aiTurnLastSpyCaught.push_back(-1);
 	}
 
 	m_aiTurnLastSpyKilled.clear();
-	for(uint ui = 0; ui < MAX_MAJOR_CIVS; ui++)
+	for(int ui = 0; ui < MAX_MAJOR_CIVS; ui++)
 	{
 		m_aiTurnLastSpyKilled.push_back(-1);
 	}
 
 	m_aiTurnLastSpyDied.clear();
-	for(uint ui = 0; ui < MAX_MAJOR_CIVS; ui++)
+	for(int ui = 0; ui < MAX_MAJOR_CIVS; ui++)
 	{
 		m_aiTurnLastSpyDied.push_back(-1);
 	}
@@ -8219,7 +8219,7 @@ void CvEspionageAI::StealTechnology()
 	CvPlayerEspionage* pEspionage = m_pPlayer->GetEspionage();
 
 	// try to steal technologies
-	for(uint uiDefendingPlayer = 0; uiDefendingPlayer < MAX_MAJOR_CIVS; uiDefendingPlayer++)
+	for(int uiDefendingPlayer = 0; uiDefendingPlayer < MAX_MAJOR_CIVS; uiDefendingPlayer++)
 	{
 		PlayerTypes eDefendingPlayer = (PlayerTypes)uiDefendingPlayer;
 		while(pEspionage->m_aiNumTechsToStealList[uiDefendingPlayer] > 0)
@@ -8250,7 +8250,7 @@ void CvEspionageAI::UpdateCivOutOfTechTurn()
 	CvPlayerEspionage* pEspionage = m_pPlayer->GetEspionage();
 
 	// determine which civs have run out of techs to steal
-	for(uint ui = 0; ui < MAX_MAJOR_CIVS; ui++)
+	for(int ui = 0; ui < MAX_MAJOR_CIVS; ui++)
 	{
 		PlayerTypes eOtherPlayer = (PlayerTypes)ui;
 
@@ -9452,7 +9452,7 @@ std::vector<ScoreCityEntry> CvEspionageAI::BuildDiplomatCityList(bool bLogAllCho
 	vector<int> vTourismTurnsNeeded;
 	int iAverageTurnsUntilInfluential = 0;
 	// first pass: evaluate for all players how many turns we need until influential
-	for (uint ui = 0; ui < MAX_MAJOR_CIVS; ui++)
+	for (int ui = 0; ui < MAX_MAJOR_CIVS; ui++)
 	{
 		PlayerTypes eTargetPlayer = (PlayerTypes)ui;
 
@@ -9490,7 +9490,7 @@ std::vector<ScoreCityEntry> CvEspionageAI::BuildDiplomatCityList(bool bLogAllCho
 	iAverageTurnsUntilInfluential /= iNumPlayers;
 
 	// second pass: evaluate diplomats in all cities
-	for (uint ui = 0; ui < MAX_MAJOR_CIVS; ui++)
+	for (int ui = 0; ui < MAX_MAJOR_CIVS; ui++)
 	{
 		PlayerTypes eTargetPlayer = (PlayerTypes)ui;
 
@@ -9887,10 +9887,10 @@ std::vector<ScoreCityEntry> CvEspionageAI::BuildMinorCityList(bool bLogAllChoice
 			{
 				// calculate for each player their progress towards diplomatic victory
 				int iAliveMinorCivs = 0;
-				int aiNumAllies[MAX_MAJOR_CIVS];
-				int aiDiploProgressPercent[MAX_MAJOR_CIVS];
+				int aiNumAllies[MAX_MAJOR_CIVS_CAPACITY];
+				int aiDiploProgressPercent[MAX_MAJOR_CIVS_CAPACITY];
 
-				for (uint ui = 0; ui < MAX_MAJOR_CIVS; ui++)
+				for (int ui = 0; ui < MAX_MAJOR_CIVS; ui++)
 				{
 					aiNumAllies[ui] = 0;
 				}
@@ -9917,7 +9917,7 @@ std::vector<ScoreCityEntry> CvEspionageAI::BuildMinorCityList(bool bLogAllChoice
 				if (iAliveMinorCivs > 0)
 				{
 					int iVotesNeededToWin = max(1, GC.getGame().GetVotesNeededForDiploVictory());
-					for (uint ui = 0; ui < MAX_MAJOR_CIVS; ui++)
+					for (int ui = 0; ui < MAX_MAJOR_CIVS; ui++)
 					{
 						PlayerTypes eTargetPlayer = static_cast<PlayerTypes>(ui);
 						if (GET_PLAYER(eTargetPlayer).isAlive())
@@ -9937,7 +9937,7 @@ std::vector<ScoreCityEntry> CvEspionageAI::BuildMinorCityList(bool bLogAllChoice
 
 					// find the player (not on our team) who is closest to DV
 					int iHighestProgress = 0;
-					for (uint ui = 0; ui < MAX_MAJOR_CIVS; ui++)
+					for (int ui = 0; ui < MAX_MAJOR_CIVS; ui++)
 					{
 						PlayerTypes eTargetPlayer = (PlayerTypes)ui;
 						if (GET_PLAYER(eTargetPlayer).getTeam() == m_pPlayer->getTeam())
