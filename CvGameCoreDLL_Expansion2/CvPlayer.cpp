@@ -22906,7 +22906,7 @@ int CvPlayer::GetUnhappinessFromCityPopulation(CvCity* pAssumeCityAnnexed, CvCit
 
 	int iUnhappinessTimes100 = 0;
 	int iUnhappinessFromThisCityTimes100 = 0;
-	int iUnhappinessPerPopTimes100 = (/*1*/ GD_INT_GET(UNHAPPINESS_PER_POPULATION) + GD_FLOAT_GET(UNHAPPINESS_PER_POPULATION_FLOAT)) * 100;
+	int iUnhappinessPerPopTimes100 = int((/*1*/ GD_INT_GET(UNHAPPINESS_PER_POPULATION) + GD_FLOAT_GET(UNHAPPINESS_PER_POPULATION_FLOAT)) * 100);
 	int iPopulation = 0;
 	int iSpecialistCount = 0;
 
