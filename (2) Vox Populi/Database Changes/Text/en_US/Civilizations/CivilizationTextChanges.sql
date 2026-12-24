@@ -423,7 +423,7 @@ SET Text = 'Naga-Malla'
 WHERE Tag = 'TXT_KEY_UNIT_INDIAN_WARELEPHANT';
 
 UPDATE Language_en_US
-SET Text = 'The {TXT_KEY_UNIT_INDIAN_WARELEPHANT} is the Indian unique unit, replacing the {TXT_KEY_UNIT_CUIRASSIER}. As an elephant unit, it strikes fear into nearby enemy units and weakens them, has vastly superior [ICON_RANGE_STRENGTH] Ranged Combat Strength, but moves slower. It does not require [ICON_RES_HORSE] {TXT_KEY_RESOURCE_HORSES} to be trained, and is available with the discovery of [COLOR_CYAN]{TXT_KEY_TECH_GUNPOWDER_TITLE}[ENDCOLOR], earlier than the {TXT_KEY_UNIT_CUIRASSIER}. Does not start with the {TXT_KEY_PROMOTION_SKIRMISHER_DOCTRINE} promotion, but starts with [COLOR_POSITIVE_TEXT]{TXT_KEY_PROMOTION_STALWART}[ENDCOLOR] and [COLOR_POSITIVE_TEXT]{TXT_KEY_PROMOTION_RETALIATION}[ENDCOLOR].'
+SET Text = 'As an elephant unit, the Naga-Malla weakens nearby Enemy Units, boasts vastly superior [ICON_RANGE_STRENGTH] Ranged Combat Strength, and moves slower than standard cavalry. It requires no [ICON_RES_HORSE] Horses to train and unlocks earlier than the Cuirassier at [COLOR_CYAN]Gunpowder[ENDCOLOR]. While it lacks the signature [COLOR_POSITIVE_TEXT]Skirmisher Doctrine[ENDCOLOR] Promotion, it compensates with a substantial [ICON_STRENGTH] Combat Strength bonus when defending and automatically damages adjacent Enemy Units every turn.[NEWLINE][NEWLINE]Instead of hit-and-run tactics, use it aggressively on the front lines to hold off melee Units, punish enemies that close in, and support your army with its weakening aura.'
 WHERE Tag = 'TXT_KEY_UNIT_INDIAN_WARELEPHANT_STRATEGY';
 
 UPDATE Language_en_US
@@ -435,7 +435,7 @@ SET Text = 'Qila'
 WHERE Tag = 'TXT_KEY_BUILDING_MUGHAL_FORT_DESC';
 
 UPDATE Language_en_US
-SET Text = 'The Qila is the unique Indian replacement for the Castle. In addition to the normal bonuses of the Castle, the Qila generates Culture and Great Artist Points. 10% of City Defense is converted into Culture every turn and the city gains more defense for wonders built in the city. Your most magnificent cities also become more difficult to capture.'
+SET Text = 'In addition to the standard bonuses of the Castle, the Qila provides stronger flat damage reduction against attacks, generates flat [ICON_CULTURE] Culture, and grants a very significant amount of bonus [ICON_CULTURE] Culture scaling with the City''s [ICON_STRENGTH] Strength every turn. It also adds [ICON_STRENGTH] City Strength for each [ICON_WONDER] Wonder built in the City, which in turn feeds directly into its [ICON_CULTURE] Culture output while making your most magnificent Cities far harder to capture.'
 WHERE Tag = 'TXT_KEY_BUILDING_MUGHAL_FORT_STRATEGY';
 
 UPDATE Language_en_US
