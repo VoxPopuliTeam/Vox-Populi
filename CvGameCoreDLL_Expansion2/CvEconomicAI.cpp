@@ -5361,22 +5361,41 @@ bool EconomicAIHelpers::IsTestStrategy_FoundCity(EconomicAIStrategyTypes eStrate
 
 	// Won't be allowed to settle ...
 	if (pPlayer->IsEmpireVeryUnhappy())
+	{
+		if(GC.getLogging() && GC.getAILogging())
+			pPlayer->GetEconomicAI()->LogEconomyMessage("FoundCity: skipped, empire is very unhappy");
 		return false;
+	}
 
 	// Look at map for loose settlers
 	std::vector<CvUnit*> vSettlers;
 	int iUnitLoop = 0;
+	int iSettlersInArmies = 0;
+	int iSettlersWithCombat = 0;
 	for(CvUnit* pLoopUnit = pPlayer->firstUnit(&iUnitLoop); pLoopUnit != NULL; pLoopUnit = pPlayer->nextUnit(&iUnitLoop))
 	{
 		if (pLoopUnit->getArmyID() != -1)
+		{
+			if (pLoopUnit->getUnitInfo().IsFound())
+				iSettlersInArmies++;
 			continue;
+		}
 
-		if(pLoopUnit->canFoundCity(NULL,true,true) && pLoopUnit->getUnitInfo().GetCombat() == 0)
-			vSettlers.push_back(pLoopUnit);
+		if(pLoopUnit->canFoundCity(NULL,true,true))
+		{
+			if (pLoopUnit->getUnitInfo().GetCombat() == 0)
+				vSettlers.push_back(pLoopUnit);
+			else
+				iSettlersWithCombat++;
+		}
 	}
 
 	if (vSettlers.empty())
+	{
+		if ((iSettlersInArmies > 0 || iSettlersWithCombat > 0) && GC.getLogging() && GC.getAILogging())
+			pPlayer->GetEconomicAI()->LogEconomyMessage(CvString::format("FoundCity: no usable settler (%d settler(s) in armies, %d with combat strength)", iSettlersInArmies, iSettlersWithCombat));
 		return false;
+	}
 
 	EconomicAIStrategyTypes eEarlyExpand = (EconomicAIStrategyTypes) GC.getInfoTypeForString("ECONOMICAISTRATEGY_EARLY_EXPANSION");
 	bool bIsEarlyExpansion = (eEarlyExpand != NO_ECONOMICAISTRATEGY) && pPlayer->GetEconomicAI()->IsUsingStrategy(eEarlyExpand);
@@ -5387,7 +5406,11 @@ bool EconomicAIHelpers::IsTestStrategy_FoundCity(EconomicAIStrategyTypes eStrate
 		//this ignores all existing operations' targets by default so we won't pick the same plot twice
 		CvPlot* pBestSettle = pPlayer->GetBestSettlePlot(pLoopUnit);
 		if (!pBestSettle)
+		{
+			if(GC.getLogging() && GC.getAILogging())
+				pPlayer->GetEconomicAI()->LogEconomyMessage(CvString::format("FoundCity: no settle plot for settler %d at (%d,%d)", pLoopUnit->GetID(), pLoopUnit->getX(), pLoopUnit->getY()));
 			continue;
+		}
 
 		//we need good plots for our core cities, so hold off for a while if the plot is not good enough
 		//there's a chance we just haven't explored enough yet
@@ -5404,8 +5427,12 @@ bool EconomicAIHelpers::IsTestStrategy_FoundCity(EconomicAIStrategyTypes eStrate
 			}
 		}
 
-		pPlayer->addAIOperation(AI_OPERATION_FOUND_CITY, 1, NO_PLAYER, NULL, NULL);
-;	}
+		if (!pPlayer->addAIOperation(AI_OPERATION_FOUND_CITY, 1, NO_PLAYER, NULL, NULL))
+		{
+			if(GC.getLogging() && GC.getAILogging())
+				pPlayer->GetEconomicAI()->LogEconomyMessage(CvString::format("FoundCity: failed to create operation for settler %d", pLoopUnit->GetID()));
+		}
+	}
 
 	//always return false! this strategy never starts, but we try each turn
 	return false;

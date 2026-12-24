@@ -3900,27 +3900,27 @@ InfluenceLevelTrend CvPlayerCulture::GetInfluenceTrend(PlayerTypes ePlayer) cons
 
 int CvPlayerCulture::GetOtherPlayerCulturePerTurnIncludingInstantTimes100(PlayerTypes eOtherPlayer)
 {
-	int iBase = GET_PLAYER(eOtherPlayer).GetTotalJONSCulturePerTurnTimes100();
+	int iBaseTimes100 = GET_PLAYER(eOtherPlayer).GetTotalJONSCulturePerTurnTimes100();
 	int iEndTurn = GC.getGame().getGameTurn();
 	int iStartTurn = GC.getGame().getGameTurn() - (int)INSTANT_YIELD_HISTORY_LENGTH;
 
-	return iBase + GET_PLAYER(eOtherPlayer).getInstantYieldAvg(YIELD_CULTURE, iStartTurn, iEndTurn) * 100;
+	return iBaseTimes100 + GET_PLAYER(eOtherPlayer).getInstantYieldAvg(YIELD_CULTURE, iStartTurn, iEndTurn) * 100;
 }
 
 
 int CvPlayerCulture::GetTourismPerTurnIncludingInstantTimes100(PlayerTypes ePlayer, bool bJustInstant)
 {
-	int iBase = 0;
+	int iBaseTimes100 = 0;
 	if (!bJustInstant)
-		iBase = GetInfluencePerTurnTimes100(ePlayer);
+		iBaseTimes100 = GetInfluencePerTurnTimes100(ePlayer);
 
 	int iEndTurn = GC.getGame().getGameTurn();
 	int iStartTurn = GC.getGame().getGameTurn() - (int)INSTANT_YIELD_HISTORY_LENGTH;
 
-	int iAvgGlobal = m_pPlayer->getInstantYieldAvg(YIELD_TOURISM, iStartTurn, iEndTurn) * 100;
-	int iAvgIndividual = m_pPlayer->getInstantTourismPerPlayerAvg(ePlayer, iStartTurn, iEndTurn) * 100;
+	int iAvgGlobalTimes100 = m_pPlayer->getInstantYieldAvg(YIELD_TOURISM, iStartTurn, iEndTurn) * 100;
+	int iAvgIndividualTimes100 = m_pPlayer->getInstantTourismPerPlayerAvg(ePlayer, iStartTurn, iEndTurn) * 100;
 
-	return iBase + iAvgGlobal + iAvgIndividual;
+	return iBaseTimes100 + iAvgGlobalTimes100 + iAvgIndividualTimes100;
 }
 
 /// If influence is rising, how many turns until we get to Influential? (999 if not rising fast enough to make it there eventually)
@@ -3935,21 +3935,21 @@ int CvPlayerCulture::GetTurnsToInfluential(PlayerTypes ePlayer)
 	}
 	else if (GetInfluenceTrend(ePlayer) == INFLUENCE_TREND_RISING)
 	{
-		long long lInfluence = GetInfluenceOnTimes100(ePlayer);
-		int iInflPerTurn = GetTourismPerTurnIncludingInstantTimes100(ePlayer);
-		if (iInflPerTurn == 0)
+		long long lInfluenceTimes100 = GetInfluenceOnTimes100(ePlayer);
+		int iInflPerTurnTimes100 = GetTourismPerTurnIncludingInstantTimes100(ePlayer);
+		if (iInflPerTurnTimes100 == 0)
 			return 999;
 
-		long long lCulture = kOtherPlayer.GetJONSCultureEverGeneratedTimes100();
-		int iCultPerTurn = GetOtherPlayerCulturePerTurnIncludingInstantTimes100(ePlayer);
+		long long lCultureTimes100 = kOtherPlayer.GetJONSCultureEverGeneratedTimes100();
+		int iCultPerTurnTimes100 = GetOtherPlayerCulturePerTurnIncludingInstantTimes100(ePlayer);
 
-		long long lNumerator = (/*100 in CP, 120 in VP*/ GD_INT_GET(CULTURE_LEVEL_INFLUENTIAL) * lCulture / 100) - lInfluence;
-		int iDivisor = iInflPerTurn - (/*100 in CP, 120 in VP*/ GD_INT_GET(CULTURE_LEVEL_INFLUENTIAL) * iCultPerTurn / 100);
+		long long lNumeratorTimes100 = (/*100 in CP, 120 in VP*/ GD_INT_GET(CULTURE_LEVEL_INFLUENTIAL) * lCultureTimes100 / 100) - lInfluenceTimes100;
+		int iDivisorTimes100 = iInflPerTurnTimes100 - (/*100 in CP, 120 in VP*/ GD_INT_GET(CULTURE_LEVEL_INFLUENTIAL) * iCultPerTurnTimes100 / 100);
 
-		iRtnValue = (int)(lNumerator / max(1, iDivisor));
+		iRtnValue = (int)(lNumeratorTimes100 / max(1, iDivisorTimes100));
 
 		// Round up
-		if (lNumerator % max(1, iDivisor) != 0)
+		if (lNumeratorTimes100 % max(1, iDivisorTimes100) != 0)
 		{
 			iRtnValue++;
 		}
@@ -4308,30 +4308,30 @@ CvString CvPlayerCulture::GetInfluenceSpyRankTooltip(const CvString& szName, con
 /// What is my total tourism per turn (before modifiers)
 int CvPlayerCulture::GetTourism() const
 {
-	int iRtnValue = 0;
+	int iRtnValueTimes100 = 0;
 	int iStartEra = /*ANCIENT*/ GD_INT_GET(TOURISM_START_ERA);
 	int iStartTech = /*AGRICULTURE*/ GD_INT_GET(TOURISM_START_TECH);
 	
 	if ((iStartTech == -1 || m_pPlayer->HasTech((TechTypes) iStartTech)) && (iStartEra == -1 || m_pPlayer->GetCurrentEra() >= iStartEra))
 	{
-		iRtnValue += m_pPlayer->GetYieldRateFromCitiesTimes100(YIELD_TOURISM);
+		iRtnValueTimes100 += m_pPlayer->GetYieldRateFromCitiesTimes100(YIELD_TOURISM);
 
 		// Tourism from religion
-		iRtnValue += m_pPlayer->GetYieldPerTurnFromReligion(YIELD_TOURISM) * 100;
+		iRtnValueTimes100 += m_pPlayer->GetYieldPerTurnFromReligion(YIELD_TOURISM) * 100;
 
 		// Trait bonus which adds Tourism for trade partners? 
-		iRtnValue += m_pPlayer->GetYieldPerTurnFromTraits(YIELD_TOURISM) * 100;
+		iRtnValueTimes100 += m_pPlayer->GetYieldPerTurnFromTraits(YIELD_TOURISM) * 100;
 
 		// Minor civs
-		iRtnValue += m_pPlayer->GetYieldPerTurnFromMinorCivsTimes100(YIELD_TOURISM);
-		iRtnValue += m_pPlayer->GetYieldPerTurnFromAnnexedMinorsTimes100(YIELD_TOURISM);
+		iRtnValueTimes100 += m_pPlayer->GetYieldPerTurnFromMinorCivsTimes100(YIELD_TOURISM);
+		iRtnValueTimes100 += m_pPlayer->GetYieldPerTurnFromAnnexedMinorsTimes100(YIELD_TOURISM);
 
 		// Tourism from Espionage Events
-		iRtnValue += m_pPlayer->GetYieldPerTurnFromEspionageEvents(YIELD_TOURISM, true) * 100;
-		iRtnValue -= m_pPlayer->GetYieldPerTurnFromEspionageEvents(YIELD_TOURISM, false) * 100;
+		iRtnValueTimes100 += m_pPlayer->GetYieldPerTurnFromEspionageEvents(YIELD_TOURISM, true) * 100;
+		iRtnValueTimes100 -= m_pPlayer->GetYieldPerTurnFromEspionageEvents(YIELD_TOURISM, false) * 100;
 	}
 
-	return max(0, iRtnValue);
+	return max(0, iRtnValueTimes100);
 }
 
 /// At the player level, what is the modifier for tourism between these players?
@@ -4513,10 +4513,10 @@ CvString CvPlayerCulture::GetTourismModifierWithTooltip(PlayerTypes eTargetPlaye
 	PolicyBranchTypes eTheirIdeology = kTargetPlayer.GetPlayerPolicies()->GetLateGamePolicyTree();
 
 
-	int iTourismWithTargetPlayer = m_pPlayer->GetCulture()->GetTourismPerTurnIncludingInstantTimes100(eTargetPlayer, true);
-	if (iTourismWithTargetPlayer != 0)
+	int iTourismWithTargetPlayerTimes100 = m_pPlayer->GetCulture()->GetTourismPerTurnIncludingInstantTimes100(eTargetPlayer, true);
+	if (iTourismWithTargetPlayerTimes100 != 0)
 	{
-		szRtnValue += "[COLOR_POSITIVE_TEXT]" + GetLocalizedText("TXT_KEY_CO_PLAYER_TOURISM_INSTANT_TT_VALUE", (float)iTourismWithTargetPlayer/100) + "[ENDCOLOR]";
+		szRtnValue += "[COLOR_POSITIVE_TEXT]" + GetLocalizedText("TXT_KEY_CO_PLAYER_TOURISM_INSTANT_TT_VALUE", (float)iTourismWithTargetPlayerTimes100/100) + "[ENDCOLOR]";
 	}
 
 	szRtnValue += "[NEWLINE]------------------------[NEWLINE]";

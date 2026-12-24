@@ -13544,7 +13544,7 @@ bool CvDiplomacyAI::IsWarWouldBankruptUs(PlayerTypes ePlayer, int iMinimumIncome
 
 	int iTreasuryGold = GetPlayer()->GetTreasury()->GetGold();
 	int iIncome = GetPlayer()->getAvgGoldRate();
-	int iGoldPerTurnLostFromWar = CalculateGoldPerTurnLostFromWar(ePlayer);
+	int iGoldPerTurnLostFromWar = CalculateGoldPerTurnLostFromWar(ePlayer)/100;
 
 	// Would we actually gain gold from this war declaration?
 	if (iGoldPerTurnLostFromWar <= 0)
@@ -13558,7 +13558,6 @@ bool CvDiplomacyAI::IsWarWouldBankruptUs(PlayerTypes ePlayer, int iMinimumIncome
 	if (iMinimumIncome > 0)
 	{
 		int iAdjustedGPT = iIncome - iGoldPerTurnLostFromWar;
-
 		if (iAdjustedGPT < iMinimumIncome)
 		{
 			return true;
@@ -13575,6 +13574,7 @@ int CvDiplomacyAI::CalculateGoldPerTurnLostFromWar(PlayerTypes ePlayer)
 	if (IsAtWar(ePlayer))
 		return 0;
 
+	// used to aggregate Times100 values but end result is plain
 	int iGPT = 0;
 	PlayerTypes eMyPlayer = GetID();
 
@@ -13583,7 +13583,7 @@ int CvDiplomacyAI::CalculateGoldPerTurnLostFromWar(PlayerTypes ePlayer)
 	{
 		iGPT += (GetPlayer()->GetTrade()->GetTradeGPTLostFromWarTimes100(ePlayer));
 		iGPT += GET_PLAYER(ePlayer).GetMinorCivAI()->GetCurrentYieldBonusTimes100(eMyPlayer, YIELD_GOLD);
-		return iGPT;
+		return iGPT/100;
 	}
 
 	iGPT += GetPlayer()->GetTrade()->GetTradeGPTLostFromWarTimes100(ePlayer);
@@ -15401,11 +15401,11 @@ void CvDiplomacyAI::SelectBestApproachTowardsMajorCiv(PlayerTypes ePlayer, bool 
 	for (int iApproachLoop = 0; iApproachLoop < NUM_CIV_APPROACHES; iApproachLoop++)
 	{
 		CivApproachTypes eLoopApproach = (CivApproachTypes) iApproachLoop;
-		int iBias = GetMajorCivApproachBias(eLoopApproach) * 100;
-		vApproachBias.push_back(iBias);
+		int iBiasTimes100 = GetMajorCivApproachBias(eLoopApproach) * 100;
+		vApproachBias.push_back(iBiasTimes100);
 
 		// Add 1x bias for each approach to reflect personality weight
-		vApproachScores[iApproachLoop] += iBias;
+		vApproachScores[iApproachLoop] += iBiasTimes100;
 	}
 
 	// Only apply some DECEPTIVE bonuses if that's a valid approach for this AI to shift into WAR from (see DoUpdateWarTargets())
@@ -18285,21 +18285,21 @@ void CvDiplomacyAI::SelectBestApproachTowardsMajorCiv(PlayerTypes ePlayer, bool 
 	////////////////////////////////////
 
 	// Compare trade route value for us VS. trade route value for them
-	int iCurrentGoldIn = GetPlayer()->GetTrade()->GetAllTradeValueFromPlayerTimes100(YIELD_GOLD, ePlayer);
-	int iCurrentGoldOut = GET_PLAYER(ePlayer).GetTrade()->GetAllTradeValueFromPlayerTimes100(YIELD_GOLD, eMyPlayer);
-	int iCurrentScienceIn = GetPlayer()->GetTrade()->GetAllTradeValueFromPlayerTimes100(YIELD_SCIENCE, ePlayer);
-	int iCurrentScienceOut = GET_PLAYER(ePlayer).GetTrade()->GetAllTradeValueFromPlayerTimes100(YIELD_SCIENCE, eMyPlayer);
-	int iCurrentCultureIn = GetPlayer()->GetTrade()->GetAllTradeValueFromPlayerTimes100(YIELD_CULTURE, ePlayer);
-	int iCurrentCultureOut = GET_PLAYER(ePlayer).GetTrade()->GetAllTradeValueFromPlayerTimes100(YIELD_CULTURE, eMyPlayer);
+	int iCurrentGoldInTimes100 = GetPlayer()->GetTrade()->GetAllTradeValueFromPlayerTimes100(YIELD_GOLD, ePlayer);
+	int iCurrentGoldOutTimes100 = GET_PLAYER(ePlayer).GetTrade()->GetAllTradeValueFromPlayerTimes100(YIELD_GOLD, eMyPlayer);
+	int iCurrentScienceInTimes100 = GetPlayer()->GetTrade()->GetAllTradeValueFromPlayerTimes100(YIELD_SCIENCE, ePlayer);
+	int iCurrentScienceOutTimes100 = GET_PLAYER(ePlayer).GetTrade()->GetAllTradeValueFromPlayerTimes100(YIELD_SCIENCE, eMyPlayer);
+	int iCurrentCultureInTimes100 = GetPlayer()->GetTrade()->GetAllTradeValueFromPlayerTimes100(YIELD_CULTURE, ePlayer);
+	int iCurrentCultureOutTimes100 = GET_PLAYER(ePlayer).GetTrade()->GetAllTradeValueFromPlayerTimes100(YIELD_CULTURE, eMyPlayer);
 
-	int iGDPEstimate = GetPlayer()->GetTreasury()->GetGoldFromCitiesTimes100(false);
-	int iScienceEstimate = GetPlayer()->GetScienceFromCitiesTimes100(false);
-	int iCultureEstimate = GetPlayer()->GetYieldRateFromCitiesTimes100(YIELD_CULTURE) + (GetPlayer()->GetJONSCulturePerTurnForFree() * 100);
+	int iGDPEstimateTimes100 = GetPlayer()->GetTreasury()->GetGoldFromCitiesTimes100(false);
+	int iScienceEstimateTimes100 = GetPlayer()->GetScienceFromCitiesTimes100(false);
+	int iCultureEstimateTimes100 = GetPlayer()->GetYieldRateFromCitiesTimes100(YIELD_CULTURE) + (GetPlayer()->GetJONSCulturePerTurnForFree() * 100);
 
 	// Scale factor is hard to guess ...
-	int iGoldDelta = (5 * (iCurrentGoldIn - iCurrentGoldOut)) / max(iGDPEstimate,1);
-	int iScienceDelta = (5 * (iCurrentScienceIn - iCurrentScienceOut)) / max(iScienceEstimate,1);
-	int iCultureDelta = (5 * (iCurrentCultureIn - iCurrentCultureOut)) / max(iCultureEstimate,1);
+	int iGoldDelta = (5 * (iCurrentGoldInTimes100 - iCurrentGoldOutTimes100)) / max(iGDPEstimateTimes100,1);
+	int iScienceDelta = (5 * (iCurrentScienceInTimes100 - iCurrentScienceOutTimes100)) / max(iScienceEstimateTimes100,1);
+	int iCultureDelta = (5 * (iCurrentCultureInTimes100 - iCurrentCultureOutTimes100)) / max(iCultureEstimateTimes100,1);
 
 	// Now add in value from ongoing trade deals (if we're on the lookout for an opportunity attack, we should exclude demands and peace treaties)
 	int iTradeDealValue = GC.getGame().GetGameDeals().GetDealValueWithPlayer(eMyPlayer, ePlayer, false, bWantsOpportunityAttack);
@@ -18377,15 +18377,15 @@ void CvDiplomacyAI::SelectBestApproachTowardsMajorCiv(PlayerTypes ePlayer, bool 
 	////////////////////////////////////
 
 	bool bBankrupt = GetPlayer()->GetTreasury()->GetGold() <= 0 && GetPlayer()->getAvgGoldRate() <= 0;
-	int iLostGoldPerTurn = CalculateGoldPerTurnLostFromWar(ePlayer) * 100;
+	int iLostGoldPerTurnTimes100 = CalculateGoldPerTurnLostFromWar(ePlayer) * 100;
 
 	// We're bankrupt!
 	if (bBankrupt)
 	{
-		if (iLostGoldPerTurn < 0) // We're bankrupt, and we'd gain GPT by going to war with them? Well, there's one way to end that.
+		if (iLostGoldPerTurnTimes100 < 0) // We're bankrupt, and we'd gain GPT by going to war with them? Well, there's one way to end that.
 		{
-			vApproachScores[CIV_APPROACH_WAR] += max(vApproachBias[CIV_APPROACH_WAR] - iLostGoldPerTurn, vApproachBias[CIV_APPROACH_WAR] * -iLostGoldPerTurn / 5);
-			vApproachScores[CIV_APPROACH_HOSTILE] += max(vApproachBias[CIV_APPROACH_HOSTILE] - iLostGoldPerTurn, vApproachBias[CIV_APPROACH_HOSTILE] * -iLostGoldPerTurn / 5);
+			vApproachScores[CIV_APPROACH_WAR] += max(vApproachBias[CIV_APPROACH_WAR] - iLostGoldPerTurnTimes100, vApproachBias[CIV_APPROACH_WAR] * -iLostGoldPerTurnTimes100 / 5);
+			vApproachScores[CIV_APPROACH_HOSTILE] += max(vApproachBias[CIV_APPROACH_HOSTILE] - iLostGoldPerTurnTimes100, vApproachBias[CIV_APPROACH_HOSTILE] * -iLostGoldPerTurnTimes100 / 5);
 		}
 		else // Let's not go to war!
 		{
@@ -18560,23 +18560,23 @@ void CvDiplomacyAI::SelectBestApproachTowardsMajorCiv(PlayerTypes ePlayer, bool 
 			int iStrengthFactor = (int)GetMilitaryStrengthComparedToUs(eLoopPlayer) - 3; // Ranges from -1 (poor) to 3 (immense)
 			int iCitiesCapturedFactor = GetNumCitiesCapturedBy(eLoopPlayer) - GET_PLAYER(eLoopPlayer).GetDiplomacyAI()->GetNumCitiesCapturedBy(eMyPlayer);
 
-			int iDeterrence = (iProximityFactor + iStrengthFactor + iCitiesCapturedFactor) * 100;
-			if (iDeterrence > 0)
+			int iDeterrenceTimes100 = (iProximityFactor + iStrengthFactor + iCitiesCapturedFactor) * 100;
+			if (iDeterrenceTimes100 > 0)
 			{
 				if (!bNeighbors)
 				{
-					iDeterrence /= 2;
+					iDeterrenceTimes100 /= 2;
 				}
 				// If we're already at war but not with the other nearby player, halve the effect of deterrence.
 				if (IsAtWar(ePlayer) && !IsAtWar(eLoopPlayer))
 				{
-					iDeterrence /= 2;
+					iDeterrenceTimes100 /= 2;
 				}
 
-				vApproachScores[CIV_APPROACH_WAR] -= vApproachBias[CIV_APPROACH_WAR] * iDeterrence / 100;
-				vApproachScores[CIV_APPROACH_HOSTILE] -= vApproachBias[CIV_APPROACH_HOSTILE] * iDeterrence / 100;
-				vApproachScores[CIV_APPROACH_AFRAID] += vApproachBias[CIV_APPROACH_AFRAID] * iDeterrence / 100;
-				vApproachScores[CIV_APPROACH_GUARDED] += vApproachBias[CIV_APPROACH_GUARDED] * iDeterrence / 100;
+				vApproachScores[CIV_APPROACH_WAR] -= vApproachBias[CIV_APPROACH_WAR] * iDeterrenceTimes100 / 100;
+				vApproachScores[CIV_APPROACH_HOSTILE] -= vApproachBias[CIV_APPROACH_HOSTILE] * iDeterrenceTimes100 / 100;
+				vApproachScores[CIV_APPROACH_AFRAID] += vApproachBias[CIV_APPROACH_AFRAID] * iDeterrenceTimes100 / 100;
+				vApproachScores[CIV_APPROACH_GUARDED] += vApproachBias[CIV_APPROACH_GUARDED] * iDeterrenceTimes100 / 100;
 			}
 		}
 	}
@@ -24069,11 +24069,11 @@ void CvDiplomacyAI::SelectBestApproachTowardsMinorCiv(PlayerTypes ePlayer)
 	{
 		CivApproachTypes eLoopApproach = (CivApproachTypes) iApproachLoop;
 
-		int iBias = GetMinorCivApproachBias(eLoopApproach, true) * 100; // x100 for greater fidelity
-		vApproachBias.push_back(iBias);
+		int iBiasTimes100 = GetMinorCivApproachBias(eLoopApproach, true) * 100; // x100 for greater fidelity
+		vApproachBias.push_back(iBiasTimes100);
 
 		// Add 1x bias for each approach to reflect personality weight
-		vApproachScores[iApproachLoop] += iBias;
+		vApproachScores[iApproachLoop] += iBiasTimes100;
 	}
 
 	////////////////////////////////////
@@ -24871,9 +24871,9 @@ void CvDiplomacyAI::SelectBestApproachTowardsMinorCiv(PlayerTypes ePlayer)
 
 	if (vApproachScores[CIV_APPROACH_HOSTILE] > 0)
 	{
-		int iBullyScore = GET_PLAYER(ePlayer).GetMinorCivAI()->CalculateBullyScore(eMyPlayer, false) * 100;
-		if (iBullyScore > 0)
-			vApproachScores[CIV_APPROACH_HOSTILE] += MOD_BALANCE_HEAVY_TRIBUTE ? iBullyScore / 5 : iBullyScore / 10;
+		int iBullyScoreTimes100 = GET_PLAYER(ePlayer).GetMinorCivAI()->CalculateBullyScore(eMyPlayer, false) * 100;
+		if (iBullyScoreTimes100 > 0)
+			vApproachScores[CIV_APPROACH_HOSTILE] += MOD_BALANCE_HEAVY_TRIBUTE ? iBullyScoreTimes100 / 5 : iBullyScoreTimes100 / 10;
 		else
 			vApproachScores[CIV_APPROACH_HOSTILE] = 0;
 	}
@@ -26819,7 +26819,7 @@ void CvDiplomacyAI::DetermineVassalTaxRates()
 		return;
 
 	vector<PlayerTypes> vMyTeam = GET_TEAM(GetTeam()).getPlayers();
-	int iMyCurrentGPT = 0;
+	int iMyCurrentGPTTimes100 = 0;
 	int iAverageMeanness = 0;
 	int iAverageDoFWillingness = 0;
 	int iNumTeamMembers = 0;
@@ -26843,7 +26843,7 @@ void CvDiplomacyAI::DetermineVassalTaxRates()
 		if ((GetPlayer()->GetEconomicMight() * 80) > (GET_PLAYER(vMyTeam[i]).GetEconomicMight() * 100))
 			bNotLowestEconomicMight = true;
 
-		iMyCurrentGPT += GET_PLAYER(vMyTeam[i]).getAvgGoldRate() * 100;
+		iMyCurrentGPTTimes100 += GET_PLAYER(vMyTeam[i]).getAvgGoldRate() * 100;
 		iAverageMeanness += GET_PLAYER(vMyTeam[i]).GetDiplomacyAI()->GetMeanness();
 		iAverageDoFWillingness += GET_PLAYER(vMyTeam[i]).GetDiplomacyAI()->GetDoFWillingness();
 		iNumTeamMembers++;
@@ -26889,7 +26889,7 @@ void CvDiplomacyAI::DetermineVassalTaxRates()
 
 		bool bTheyAreInDireStraits = GET_PLAYER(ePlayer).GetDiplomacyAI()->GetStateAllWars() == STATE_ALL_WARS_LOSING || GET_PLAYER(ePlayer).IsEmpireVeryUnhappy();
 		int iVassalCurrentGPT = GET_PLAYER(ePlayer).getAvgGoldRate();
-		int iVassalCurrentGross = GET_PLAYER(ePlayer).GetTreasury()->CalculateGrossGoldTimes100();
+		int iVassalCurrentGrossTimes100 = GET_PLAYER(ePlayer).GetTreasury()->CalculateGrossGoldTimes100();
 		int iAverageOpinionScore = 0;
 		int iNumOpinions = 0;
 		for (size_t i=0; i<vTheirTeam.size(); i++)
@@ -27017,28 +27017,28 @@ void CvDiplomacyAI::DetermineVassalTaxRates()
 		}
 
 		// Is our vassal's income worse than 60% of our GPT (or are they doing VERY poorly)?
-		if (bTheyAreInDireStraits || (eTeamOpinion >= CIV_OPINION_NEUTRAL && (iVassalCurrentGPT * 100) < (iMyCurrentGPT * 60)))
+		if (bTheyAreInDireStraits || (eTeamOpinion >= CIV_OPINION_NEUTRAL && (iVassalCurrentGPT * 100) < (iMyCurrentGPTTimes100 * 60 / 100)))
 		{
 			iScoreForLower += 100;
 
 			// Doing VERY poorly or worse than 40%?
-			if (bTheyAreInDireStraits || (iVassalCurrentGPT * 100) < (iMyCurrentGPT * 40))
+			if (bTheyAreInDireStraits || (iVassalCurrentGPT * 100) < (iMyCurrentGPTTimes100 * 40 / 100))
 			{
 				iScoreForLower += 200;
 			}
 		}
 		// Does our vassal have at least 60% of our GPT?
-		else if ((iVassalCurrentGPT * 100) >= (iMyCurrentGPT * 60))
+		else if ((iVassalCurrentGPT * 100) >= (iMyCurrentGPTTimes100 * 60 / 100))
 		{
 			iScoreForRaise += 150;
 		}
 		// At least 80%?
-		else if ((iVassalCurrentGPT * 100) >= (iMyCurrentGPT * 80))
+		else if ((iVassalCurrentGPT * 100) >= (iMyCurrentGPTTimes100 * 80 / 100))
 		{
 			iScoreForRaise += 225;
 		}
 		// Is our vassal doing better than us monetarily?
-		else if (iVassalCurrentGPT >= iMyCurrentGPT)
+		else if (iVassalCurrentGPT >= iMyCurrentGPTTimes100)
 		{
 			iScoreForRaise += 300;
 		}
@@ -27089,8 +27089,8 @@ void CvDiplomacyAI::DetermineVassalTaxRates()
 				iNewTaxValue /= 5;
 			}
 
-			int iCurrentTaxAmount = iTaxRate * iVassalCurrentGross;
-			int iNewTaxAmount = iNewTaxValue * iVassalCurrentGross;
+			int iCurrentTaxAmount = iTaxRate * iVassalCurrentGrossTimes100;
+			int iNewTaxAmount = iNewTaxValue * iVassalCurrentGrossTimes100;
 
 			// Only apply the tax increase if we gain at least 3 GPT in profit
 			if (iNewTaxValue > iTaxRate && ((iNewTaxAmount - iCurrentTaxAmount) >= 30000))
@@ -27128,8 +27128,8 @@ void CvDiplomacyAI::DetermineVassalTaxRates()
 				iNewTaxValue /= 5;
 			}
 
-			int iCurrentTaxAmount = iTaxRate * iVassalCurrentGross;
-			int iNewTaxAmount = iNewTaxValue * iVassalCurrentGross;
+			int iCurrentTaxAmount = iTaxRate * iVassalCurrentGrossTimes100;
+			int iNewTaxAmount = iNewTaxValue * iVassalCurrentGrossTimes100;
 
 			// Only apply the tax decrease if they gain at least 1 GPT in profit
 			if (iNewTaxValue < iTaxRate && ((iCurrentTaxAmount - iNewTaxAmount) >= 10000))
@@ -31285,7 +31285,7 @@ void CvDiplomacyAI::DoMinorCivCompetitionStatement(PlayerTypes ePlayer, DiploSta
 
 	// Find a City-State we're upset over
 	PlayerTypes eBestCityState = NO_PLAYER;
-	int iMyInfluence = 0;
+	int iMyInfluenceTimes100 = 0;
 	bool bPlayerIsAllied = false;
 	for (int iMinorLoop = MAX_MAJOR_CIVS; iMinorLoop < MAX_CIV_PLAYERS; iMinorLoop++)
 	{
@@ -31309,21 +31309,21 @@ void CvDiplomacyAI::DoMinorCivCompetitionStatement(PlayerTypes ePlayer, DiploSta
 
 		if (GET_PLAYER(eMinor).GetMinorCivAI()->IsAllies(ePlayer))
 		{
-			int iInfluence = GET_PLAYER(eMinor).GetMinorCivAI()->GetBaseFriendshipWithMajorTimes100(GetID());
-			if (iInfluence > iMyInfluence || !bPlayerIsAllied)
+			int iInfluenceTimes100 = GET_PLAYER(eMinor).GetMinorCivAI()->GetBaseFriendshipWithMajorTimes100(GetID());
+			if (iInfluenceTimes100 > iMyInfluenceTimes100 || !bPlayerIsAllied)
 			{
 				eBestCityState = eMinor;
-				iMyInfluence = iInfluence;
+				iMyInfluenceTimes100 = iInfluenceTimes100;
 				bPlayerIsAllied = true;
 			}
 		}
 		else if (!bPlayerIsAllied && GET_PLAYER(eMinor).GetMinorCivAI()->IsFriends(ePlayer))
 		{
-			int iInfluence = GET_PLAYER(eMinor).GetMinorCivAI()->GetBaseFriendshipWithMajorTimes100(GetID());
-			if (iInfluence > iMyInfluence)
+			int iInfluenceTimes100 = GET_PLAYER(eMinor).GetMinorCivAI()->GetBaseFriendshipWithMajorTimes100(GetID());
+			if (iInfluenceTimes100 > iMyInfluenceTimes100)
 			{
 				eBestCityState = eMinor;
-				iMyInfluence = iInfluence;
+				iMyInfluenceTimes100 = iInfluenceTimes100;
 			}
 		}
 	}
@@ -55720,9 +55720,9 @@ bool CvDiplomacyAI::IsWantToLiberateVassal(PlayerTypes ePlayer, int& iScoreForLi
 			return false;
 
 		bool bSkip = false;
-		int iRevenue = GET_PLAYER(eMaster).GetTreasury()->GetMyShareOfVassalTaxes(eVassalTeam);
+		int iRevenueTimes100 = GET_PLAYER(eMaster).GetTreasury()->GetMyShareOfVassalTaxes(eVassalTeam);
 		int iExpense = GET_PLAYER(eMaster).GetTreasury()->GetVassalGoldMaintenance(eVassalTeam);
-		if (iRevenue < iExpense)
+		if (iRevenueTimes100 < iExpense)
 		{
 			// We're losing more than we're gaining from this vassal, and we're going bankrupt. Not good!
 			if (GET_PLAYER(eMaster).getTurnsToBankruptcy(0) != INT_MAX)
@@ -55730,9 +55730,9 @@ bool CvDiplomacyAI::IsWantToLiberateVassal(PlayerTypes ePlayer, int& iScoreForLi
 				// Hmm...can we rectify the situation by raising taxes on them?
 				if (GET_TEAM(GetTeam()).GetVassalTax(ePlayer) < /*25*/ GD_INT_GET(VASSALAGE_VASSAL_TAX_PERCENT_MAXIMUM))
 				{
-					int iNewRevenue = GET_PLAYER(eMaster).GetTreasury()->GetMyShareOfVassalTaxes(eVassalTeam, /*25*/ GD_INT_GET(VASSALAGE_VASSAL_TAX_PERCENT_MAXIMUM));
-					int iDifference = iNewRevenue - iRevenue;
-					if (iNewRevenue >= iExpense || GET_PLAYER(eMaster).getTurnsToBankruptcy(-iDifference) != INT_MAX)
+					int iNewRevenueTimes100 = GET_PLAYER(eMaster).GetTreasury()->GetMyShareOfVassalTaxes(eVassalTeam, /*25*/ GD_INT_GET(VASSALAGE_VASSAL_TAX_PERCENT_MAXIMUM));
+					int iDifferenceTimes100 = iNewRevenueTimes100 - iRevenueTimes100;
+					if (iNewRevenueTimes100 >= iExpense || GET_PLAYER(eMaster).getTurnsToBankruptcy(-iDifferenceTimes100) != INT_MAX)
 					{
 						// If raising taxes would bring us out of bankruptcy or equalize the expenses, don't liberate
 						return false;
@@ -55754,12 +55754,12 @@ bool CvDiplomacyAI::IsWantToLiberateVassal(PlayerTypes ePlayer, int& iScoreForLi
 		if (!bSkip)
 		{
 			// Good revenue source?
-			int iGoldRate = GET_PLAYER(eMaster).calculateGoldRateTimes100();
-			if (iRevenue * 100 > iGoldRate * 20)
+			int iGoldRateTimes100 = GET_PLAYER(eMaster).calculateGoldRateTimes100();
+			if (iRevenueTimes100 * 100 > iGoldRateTimes100 * 20)
 				bGoodRevenueSource = true;
 
 			// Necessary revenue source?
-			if (iGoldRate - iRevenue <= 0)
+			if (iGoldRateTimes100 - iRevenueTimes100 <= 0)
 				iNecessaryRevenueSource++;
 		}
 	}
@@ -57221,12 +57221,12 @@ bool CvDiplomacyAI::IsEndVassalageRequestAcceptable(PlayerTypes ePlayer)
 	}
 
 	// How much money are we making off this vassal and his team?
-	int iTaxIncome = GET_PLAYER(ePlayer).GetTreasury()->GetExpensePerTurnFromVassalTaxesTimes100();
-	int iOurGPT = m_pPlayer->calculateGoldRateTimes100();
+	int iTaxIncomeTimes100 = GET_PLAYER(ePlayer).GetTreasury()->GetExpensePerTurnFromVassalTaxesTimes100();
+	int iOurGPTTimes100 = m_pPlayer->calculateGoldRateTimes100();
 	
-	if (iTaxIncome * 50 >= iOurGPT) // Tax is 50% or more of our income, heavily reliant on it
+	if (iTaxIncomeTimes100 * 50 >= iOurGPTTimes100) // Tax is 50% or more of our income, heavily reliant on it
 		iChanceToGiveIn += -25;
-	else if (iTaxIncome * 20 >= iOurGPT) // Tax is 20% or more of our income
+	else if (iTaxIncomeTimes100 * 20 >= iOurGPTTimes100) // Tax is 20% or more of our income
 		iChanceToGiveIn += -10;
 	else
 		iChanceToGiveIn += 0;
@@ -58260,8 +58260,8 @@ MoveTroopsResponseTypes CvDiplomacyAI::GetMoveTroopsRequestResponse(PlayerTypes 
 	}
 
 	// Reduce weight if we're trading with them
-	int iTradeRouteValue = GetPlayer()->GetTrade()->GetAllTradeValueFromPlayerTimes100(YIELD_GOLD, ePlayer);
-	if (iTradeRouteValue > 0 || GC.getGame().GetGameDeals().IsReceivingItemsFromPlayer(GetID(), ePlayer, false))
+	int iTradeRouteValueTimes100 = GetPlayer()->GetTrade()->GetAllTradeValueFromPlayerTimes100(YIELD_GOLD, ePlayer);
+	if (iTradeRouteValueTimes100 > 0 || GC.getGame().GetGameDeals().IsReceivingItemsFromPlayer(GetID(), ePlayer, false))
 	{
 		viMoveTroopsWeights[MOVE_TROOPS_RESPONSE_ACCEPT] += 2;
 		viMoveTroopsWeights[MOVE_TROOPS_RESPONSE_NEUTRAL] += 5;

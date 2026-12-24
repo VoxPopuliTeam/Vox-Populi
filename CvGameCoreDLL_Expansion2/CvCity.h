@@ -449,7 +449,7 @@ public:
 	int GetPurchaseCost(ProjectTypes eProject);
 	int GetPurchaseCostFromProduction(int iProduction);
 
-	int getProductionTurnsLeft(int iProductionNeeded, int iProduction, int iProductionDifference, bool bIncludeOverflow) const;
+	int getProductionTurnsLeft(int iProductionNeededTimes100, int iProductionTimes100, int iProductionDifferenceTimes100, bool bIncludeOverflow) const;
 	void setProduction(int iNewValue);
 	void changeProduction(int iChange);
 	void setProductionTimes100(int iNewValue);
@@ -831,17 +831,17 @@ public:
 	int GetUnhappinessFromOccupation() const;
 	int GetUnhappinessFromFamine() const;
 	int GetUnhappinessFromPillagedTiles() const;
-	int GetDistress(bool bForceRecalc, int iAssumedExtraYieldRate = 0) const;
-	int GetDistressRaw(bool bForceRecalc, int iAssumedExtraYieldRate = 0) const;
+	int GetDistress(bool bForceRecalc, int iAssumedExtraYieldRateTimes100 = 0) const;
+	int GetDistressRaw(bool bForceRecalc, int iAssumedExtraYieldRateTimes100 = 0) const;
 	float GetBasicNeedsMedian(bool bForceRecalc, int iAdditionalModifier) const;
-	int GetPoverty(bool bForceRecalc, int iAssumedExtraYieldRate = 0) const;
-	int GetPovertyRaw(bool bForceRecalc, int iAssumedExtraYieldRate = 0) const;
+	int GetPoverty(bool bForceRecalc, int iAssumedExtraYieldRateTimes100 = 0) const;
+	int GetPovertyRaw(bool bForceRecalc, int iAssumedExtraYieldRateTimes100 = 0) const;
 	float GetGoldMedian(bool bForceRecalc, int iAdditionalModifier) const;
-	int GetIlliteracy(bool bForceRecalc, int iAssumedExtraYieldRate = 0) const;
-	int GetIlliteracyRaw(bool bForceRecalc, int iAssumedExtraYieldRate = 0) const;
+	int GetIlliteracy(bool bForceRecalc, int iAssumedExtraYieldRateTimes100 = 0) const;
+	int GetIlliteracyRaw(bool bForceRecalc, int iAssumedExtraYieldRateTimes100 = 0) const;
 	float GetScienceMedian(bool bForceRecalc, int iAdditionalModifier) const;
-	int GetBoredom(bool bForceRecalc, int iAssumedExtraYieldRate = 0) const;
-	int GetBoredomRaw(bool bForceRecalc, int iAssumedExtraYieldRate = 0) const;
+	int GetBoredom(bool bForceRecalc, int iAssumedExtraYieldRateTimes100 = 0) const;
+	int GetBoredomRaw(bool bForceRecalc, int iAssumedExtraYieldRateTimes100 = 0) const;
 	float GetCultureMedian(bool bForceRecalc, int iAdditionalModifier) const;
 	int GetUnhappinessFromReligiousUnrest() const;
 	int GetUnhappinessFromIsolation() const;
@@ -1369,7 +1369,7 @@ public:
 
 	int GetYieldPerPopInEmpireTimes100(YieldTypes eIndex) const;
 	void ChangeYieldPerPopInEmpireTimes100(YieldTypes eIndex, int iChange);
-	int GetYieldFromIndustrialCityConnection(YieldTypes eIndex) const;
+	int GetYieldFromIndustrialCityConnectionTimes100(YieldTypes eIndex) const;
 
 	int GetTechEnhancedYields(TechTypes eTech, YieldTypes eYield) const;
 	bool TechEnhancesAnyYield(TechTypes eTech) const;
@@ -1419,7 +1419,7 @@ public:
 	int getProductionToYieldModifier(YieldTypes eIndex) const;
 	void changeProductionToYieldModifier(YieldTypes eIndex, int iChange);
 
-	int GetTradeYieldModifier(YieldTypes eIndex, CvString* toolTipSink = NULL) const;
+	int GetTradeYieldModifierTimes100(YieldTypes eIndex, CvString* toolTipSink = NULL) const;
 
 	// END Yield
 
@@ -1500,7 +1500,7 @@ public:
 	int getAdjacentUnitsDefenseMod() const;
 
 	void updateStrengthValue();
-	int getStrengthValue(bool bForRangeStrike = false, bool bIgnoreBuildings = false, const CvUnit* pDefender = NULL, bool bOverrideGarrison = false, const CvUnit* pGarrisonOverride = NULL) const;
+	int getStrengthValueTimes100(bool bForRangeStrike = false, bool bIgnoreBuildings = false, const CvUnit* pDefender = NULL, bool bOverrideGarrison = false, const CvUnit* pGarrisonOverride = NULL) const;
 	int GetPower() const;
 
 	int getDamage() const;

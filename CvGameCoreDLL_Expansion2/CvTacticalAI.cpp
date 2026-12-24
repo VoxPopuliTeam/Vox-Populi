@@ -4367,20 +4367,20 @@ CvUnit* CvTacticalAI::FindUnitForThisMove(AITacticalMove eMove, CvPlot* pTarget,
 					iExtraScore -= 50;
 
 				// Score candidate by effective city-strength contribution relative to city strength without garrison.
-				int iCityStrengthNoGarrison = pTargetCity->getStrengthValue();
+				int iCityStrengthNoGarrisonTimes100 = pTargetCity->getStrengthValueTimes100();
 
 				CvUnit* pCurrentGarrison = pTargetCity->GetGarrisonedUnit();
 				if (pCurrentGarrison)
-					iCityStrengthNoGarrison -= (max(pCurrentGarrison->GetBaseCombatStrength(), pCurrentGarrison->GetBaseRangedCombatStrength()) * 10000) /
+					iCityStrengthNoGarrisonTimes100 -= (max(pCurrentGarrison->GetBaseCombatStrength(), pCurrentGarrison->GetBaseRangedCombatStrength()) * 10000) /
 						max(1, pCurrentGarrison->getDomainType() == DOMAIN_LAND ? GD_INT_GET(CITY_STRENGTH_LAND_UNIT_DIVISOR) : GD_INT_GET(CITY_STRENGTH_NAVAL_UNIT_DIVISOR));
 
-				iCityStrengthNoGarrison = max(1, iCityStrengthNoGarrison);
+				iCityStrengthNoGarrisonTimes100 = max(1, iCityStrengthNoGarrisonTimes100);
 
 				const int iCandidateRawStrength = max(pLoopUnit->GetBaseCombatStrength(), pLoopUnit->GetBaseRangedCombatStrength());
 				const int iCandidateDivisor = (pLoopUnit->getDomainType() == DOMAIN_LAND) ? GD_INT_GET(CITY_STRENGTH_LAND_UNIT_DIVISOR) : GD_INT_GET(CITY_STRENGTH_NAVAL_UNIT_DIVISOR);
 				const int iCandidateContributionTimes100 = (iCandidateRawStrength * 10000) / max(1, iCandidateDivisor);
 
-				iExtraScore += (120 * iCandidateContributionTimes100) / iCityStrengthNoGarrison;
+				iExtraScore += (120 * iCandidateContributionTimes100) / iCityStrengthNoGarrisonTimes100;
 
 				// Naval garrisons cannot attack, so they're much worse
 				if (pLoopUnit->getDomainType() == DOMAIN_SEA && MOD_CORE_NO_NAVAL_RANGED_ATTACKS_FROM_CITIES && !pLoopUnit->isNativeDomain(pTarget))
@@ -4588,15 +4588,15 @@ bool CvTacticalAI::FindCitiesWithinStrikingDistance(CvPlot* pTargetPlot)
 	int iLoop = 0;
 	for(CvCity* pLoopCity = m_pPlayer->firstCity(&iLoop); pLoopCity != NULL; pLoopCity = m_pPlayer->nextCity(&iLoop))
 	{
-		int iAttackStrength = 0;
+		int iAttackStrengthTimes100 = 0;
 		if (pLoopCity->canRangeStrikeAt(pTargetPlot->getX(), pTargetPlot->getY()) && !pLoopCity->isMadeAttack())
-			iAttackStrength += pLoopCity->getStrengthValue(true);
+			iAttackStrengthTimes100 += pLoopCity->getStrengthValueTimes100(true);
 
-		if (iAttackStrength>0)
+		if (iAttackStrengthTimes100>0)
 		{
 			CvTacticalCity city;
 			city.SetID(pLoopCity->GetID());
-			city.SetExpectedTargetDamage(iAttackStrength);
+			city.SetExpectedTargetDamage(iAttackStrengthTimes100);
 			m_CurrentMoveCities.push_back(city);
 		}
 	}

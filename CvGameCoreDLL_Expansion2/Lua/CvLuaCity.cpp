@@ -5384,14 +5384,14 @@ int CvLuaCity::lUpdateStrengthValue(lua_State* L)
 	return 1;
 }
 //------------------------------------------------------------------------------
-//int getStrengthValue(bForRangeStrike);
+//int getStrengthValueTimes100(bForRangeStrike);
 int CvLuaCity::lGetStrengthValue(lua_State* L)
 {
 	CvCity* pkCity = GetInstance(L);
 	bool bForRangeStrike = luaL_optbool(L, 2, false);
 	bool bIgnoreBuildingDefense = luaL_optbool(L, 3, false);
 	CvUnit* pkOther = luaEx_toUnit(L, 4, false);
-	const int iResult = pkCity->getStrengthValue(bForRangeStrike, bIgnoreBuildingDefense, pkOther);
+	const int iResult = pkCity->getStrengthValueTimes100(bForRangeStrike, bIgnoreBuildingDefense, pkOther);
 
 	lua_pushinteger(L, iResult);
 	return 1;

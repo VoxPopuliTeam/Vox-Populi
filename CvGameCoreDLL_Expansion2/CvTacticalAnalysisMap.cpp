@@ -871,7 +871,7 @@ void CvTacticalAnalysisMap::CalculateMilitaryStrengths()
 		{
 			// Start with strength of the city itself
 			int iCityHitPoints = pZoneCity->GetMaxHitPoints() - pZoneCity->getDamage();
-			int iStrength = (pZoneCity->getStrengthValue() * iCityHitPoints) / pZoneCity->GetMaxHitPoints();
+			int iStrength = (pZoneCity->getStrengthValueTimes100() * iCityHitPoints) / (100 * pZoneCity->GetMaxHitPoints());
 
 			if(pZone->GetTerritoryType() == TACTICAL_TERRITORY_FRIENDLY)
 				pZone->AddFriendlyRangedStrength(iStrength);

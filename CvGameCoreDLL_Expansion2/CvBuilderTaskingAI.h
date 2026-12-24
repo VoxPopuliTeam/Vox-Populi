@@ -371,12 +371,12 @@ protected:
 
 	void UpdateAllCityWorstPlots();
 	int GetWorstWorkedPlotValue(const CvCity* pCity);
-	int GetPlotYieldValueSimplified(const CvPlot* pPlot, BuildTypes eBuild);
+	int GetPlotYieldValueSimplifiedTimes100(const CvPlot* pPlot, BuildTypes eBuild);
 
 	bool IsPlannedRouteForPurpose(const CvPlot* pPlot, RoutePurpose ePurpose) const;
 	void AddRoutePlots(CvPlot* pStartPlot, CvPlot* pTargetPlot, RouteTypes eRoute, int iValue, const SPath& path, RoutePurpose ePurpose, bool bUseRivers);
 	int GetMoveCostWithRoute(const CvPlot* pFromPlot, const CvPlot* pToPlot, RouteTypes eFromPlotRoute, RouteTypes eToPlotRoute);
-	void GetPathValues(const SPath& path, RouteTypes eRoute, int& iVillageBonusesIfCityConnected, int& iPlotBonusesIfCityConnected, int& iMovementBonus, int& iNumRoadsNeededToBuild);
+	void GetPathValues(const SPath& path, RouteTypes eRoute, int& iVillageBonusesIfCityConnectedTimes100, int& iPlotBonusesIfCityConnectedTimes100, int& iMovementBonus, int& iNumRoadsNeededToBuild);
 
 	int GetRouteBuildTime(PlannedRoute plannedRoute, const CvUnit* pUnit = (CvUnit*)NULL) const;
 	int GetRouteMissingTiles(PlannedRoute plannedRoute) const;
@@ -385,7 +385,7 @@ protected:
 	void SetupExtraXAdjacentPlots();
 
 	void AgreeOnAdjacentImprovements(vector<OptionWithScore<BuilderDirective>>& aDirectives, const map<int, ImprovementTypes>& previousImprovements);
-	int GetAssumedAdjacencyScore(const CvPlot* pPlot, ImprovementTypes eImprovement, const map<int, ImprovementTypes>& assumedImprovements, const SBuilderState& sState = SBuilderState::DefaultInstance()) const;
+	int GetAssumedAdjacencyScoreTimes100(const CvPlot* pPlot, ImprovementTypes eImprovement, const map<int, ImprovementTypes>& assumedImprovements, const SBuilderState& sState = SBuilderState::DefaultInstance()) const;
 	void ApplyAssumedAdjacency(PlotBuildScore& score, const CvPlot* pPlot, ImprovementTypes eImprovement, const SBuilderState& sState) const;
 	void ApplyPlanMinScore(PlotBuildScore& score, const CvPlot* pPlot, ImprovementTypes eImprovement) const;
 	int TryAgreementChange(const map<int, vector<size_t>>& plotOptions, const vector<OptionWithScore<BuilderDirective>>& aDirectives,

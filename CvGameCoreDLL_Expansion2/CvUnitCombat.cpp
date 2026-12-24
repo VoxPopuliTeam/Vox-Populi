@@ -4425,7 +4425,7 @@ void CvUnitCombat::ApplyPostCityCombatEffects(CvUnit* pkAttacker, CvCity* pkDefe
 			iGoldPlundered *= GC.getGame().getGameSpeedInfo().getInstantYieldPercent();
 			iGoldPlundered /= 100;
 
-			iGoldPlundered = min(iGoldPlundered, (pkDefender->getStrengthValue() / 100) * 10);
+			iGoldPlundered = min(iGoldPlundered, (pkDefender->getStrengthValueTimes100() / 100) * 10);
 
 			GET_PLAYER(pkAttacker->getOwner()).GetTreasury()->ChangeGold(iGoldPlundered);
 

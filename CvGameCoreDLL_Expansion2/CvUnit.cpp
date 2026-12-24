@@ -5303,7 +5303,7 @@ int CvUnit::getMeleeCombatDamageCity(int iStrength, const CvCity* pCity, int& iS
 		int iExtraSelfDamage = getChangeDamageValue();
 
 		iSelfDamageInflicted = max(0, (CvUnitCombat::DoDamageMath(
-			pCity->getStrengthValue(false, false, NULL, iGarrisonMaxHP == 0 || pGarrisonOverride, pGarrisonOverride),
+			pCity->getStrengthValueTimes100(false, false, NULL, iGarrisonMaxHP == 0 || pGarrisonOverride, pGarrisonOverride),
 			iStrength,
 			/*2400*/ GD_INT_GET(ATTACK_SAME_STRENGTH_MIN_DAMAGE), //ignore the min part, it's misleading
 			/*1200*/ GD_INT_GET(ATTACK_SAME_STRENGTH_POSSIBLE_EXTRA_DAMAGE),
@@ -5325,7 +5325,7 @@ int CvUnit::getMeleeCombatDamageCity(int iStrength, const CvCity* pCity, int& iS
 	int iCityDamageModifier = /*0*/ GD_INT_GET(ATTACKING_CITY_MELEE_DAMAGE_MOD) - 100;
 	int iCityDamage = CvUnitCombat::DoDamageMath(
 		iStrength,
-		pCity->getStrengthValue(false, false, NULL, iGarrisonMaxHP == 0 || pGarrisonOverride, pGarrisonOverride),
+		pCity->getStrengthValueTimes100(false, false, NULL, iGarrisonMaxHP == 0 || pGarrisonOverride, pGarrisonOverride),
 		/*2400*/ GD_INT_GET(ATTACK_SAME_STRENGTH_MIN_DAMAGE), //ignore the min part, it's misleading
 		/*1200*/ GD_INT_GET(ATTACK_SAME_STRENGTH_POSSIBLE_EXTRA_DAMAGE),
 		bIncludeRand,
@@ -8090,7 +8090,7 @@ int CvUnit::healRate(const CvPlot* pPlot) const
 	int iBaseHealMod = kPlayer.getUnitBaseHealModifier();
 	if(iBaseHealMod != 0)
 	{
-		iBaseHeal = ((100 + iBaseHealMod) / 100) * iBaseHeal;
+		iBaseHeal = ((100 + iBaseHealMod) * iBaseHeal) / 100;
 	}
 	PRECONDITION(iBaseHeal >= 0, "Base healing rate not expected to be negative!");
 
@@ -17766,7 +17766,7 @@ int CvUnit::GetRangeCombatDamage(const CvUnit* pDefender, const CvCity* pCity, i
 	// City is Defender - unless it's a missile
 	if (pCity != NULL && AI_getUnitAIType() != UNITAI_MISSILE_AIR)
 	{
-		iDefenderStrength = pCity->getStrengthValue(false,ignoreBuildingDefense());
+		iDefenderStrength = pCity->getStrengthValueTimes100(false,ignoreBuildingDefense());
 		//note: extra damage doesn't affect city strength
 	}
 	// Unit is Defender
@@ -18075,7 +18075,7 @@ int CvUnit::fortifyModifier() const
 		int iMod = GET_PLAYER(getOwner()).getUnitFortificationModifier();
 		if(iMod != 0)
 		{
-			iValue = ((100 + iMod) / 100) * iValue;
+			iValue = ((100 + iMod) * iValue) / 100;
 		}
 
 		if(iValue < 0)

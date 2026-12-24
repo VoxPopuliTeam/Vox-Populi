@@ -3165,44 +3165,44 @@ int CvPlayerTrade::GetTradeConnectionYourBuildingValueTimes100(const TradeConnec
 
 	return iBonus;
 }
-int CvPlayerTrade::GetMinorCivGoldBonus(const TradeConnection& kTradeConnection, YieldTypes eYield, bool bAsOriginPlayer)
+int CvPlayerTrade::GetMinorCivGoldBonusTimes100(const TradeConnection& kTradeConnection, YieldTypes eYield, bool bAsOriginPlayer)
 {
-	int iResult = 0;
+	int iResultTimes100 = 0;
 	if(bAsOriginPlayer && eYield == YIELD_GOLD)
 	{
 		if(GET_PLAYER(kTradeConnection.m_eDestOwner).isMinorCiv())
 		{
 			if(GET_PLAYER(kTradeConnection.m_eDestOwner).GetMinorCivAI()->IsAllies(kTradeConnection.m_eOriginOwner))
 			{
-				int iAllyGold = (/*2*/ GD_INT_GET(TRADE_ROUTE_CS_ALLY_GOLD) * 100);
-				if(iAllyGold > 0 && (GET_PLAYER(kTradeConnection.m_eOriginOwner).GetCurrentEra() > 0))
+				int iAllyGoldTimes100 = (/*2*/ GD_INT_GET(TRADE_ROUTE_CS_ALLY_GOLD) * 100);
+				if(iAllyGoldTimes100 > 0 && (GET_PLAYER(kTradeConnection.m_eOriginOwner).GetCurrentEra() > 0))
 				{
-					iAllyGold *= GET_PLAYER(kTradeConnection.m_eOriginOwner).GetCurrentEra();
+					iAllyGoldTimes100 *= GET_PLAYER(kTradeConnection.m_eOriginOwner).GetCurrentEra();
 				}
-				iResult = iAllyGold;
+				iResultTimes100 = iAllyGoldTimes100;
 			}
 			else if(GET_PLAYER(kTradeConnection.m_eDestOwner).GetMinorCivAI()->IsFriends(kTradeConnection.m_eOriginOwner))
 			{
-				int iFriendGold = (/*1*/ GD_INT_GET(TRADE_ROUTE_CS_FRIEND_GOLD) * 100);
-				if(iFriendGold > 0 && (GET_PLAYER(kTradeConnection.m_eOriginOwner).GetCurrentEra() > 0))
+				int iFriendGoldTimes100 = (/*1*/ GD_INT_GET(TRADE_ROUTE_CS_FRIEND_GOLD) * 100);
+				if(iFriendGoldTimes100 > 0 && (GET_PLAYER(kTradeConnection.m_eOriginOwner).GetCurrentEra() > 0))
 				{
-					iFriendGold *= GET_PLAYER(kTradeConnection.m_eOriginOwner).GetCurrentEra();
+					iFriendGoldTimes100 *= GET_PLAYER(kTradeConnection.m_eOriginOwner).GetCurrentEra();
 				}
-				iResult = iFriendGold;
+				iResultTimes100 = iFriendGoldTimes100;
 			}
 		}
 		// gold internal trade routes get bonus gold as if trading with an allied city state
 		else if (MOD_TRADE_INTERNAL_GOLD_ROUTES && kTradeConnection.m_eConnectionType == TRADE_CONNECTION_GOLD_INTERNAL)
 		{
-			int iAllyGold = (/*2*/ GD_INT_GET(TRADE_ROUTE_CS_ALLY_GOLD) * 100);
-			if (iAllyGold > 0 && (GET_PLAYER(kTradeConnection.m_eOriginOwner).GetCurrentEra() > 0))
+			int iAllyGoldTimes100 = (/*2*/ GD_INT_GET(TRADE_ROUTE_CS_ALLY_GOLD) * 100);
+			if (iAllyGoldTimes100 > 0 && (GET_PLAYER(kTradeConnection.m_eOriginOwner).GetCurrentEra() > 0))
 			{
-				iAllyGold *= GET_PLAYER(kTradeConnection.m_eOriginOwner).GetCurrentEra();
+				iAllyGoldTimes100 *= GET_PLAYER(kTradeConnection.m_eOriginOwner).GetCurrentEra();
 			}
-			iResult = iAllyGold;
+			iResultTimes100 = iAllyGoldTimes100;
 		}
 	}
-	return iResult;
+	return iResultTimes100;
 }
 
 //	--------------------------------------------------------------------------------
@@ -3235,14 +3235,14 @@ int CvPlayerTrade::GetTradeConnectionTheirBuildingValueTimes100(const TradeConne
 		return 0;
 	}
 
-	int iBonus = 0;
+	int iBonusTimes100 = 0;
 
 	// minor civs should not get bonuses for others trading with them
 	if (!GET_PLAYER(kTradeConnection.m_eDestOwner).isMinorCiv() && !GET_PLAYER(kTradeConnection.m_eOriginOwner).isMinorCiv())
 	{
 		if (kTradeConnection.m_eOriginOwner == m_pPlayer->GetID())
 		{
-			iBonus += pDestCity->GetTradeRouteTargetBonus() * 100;
+			iBonusTimes100 += pDestCity->GetTradeRouteTargetBonus() * 100;
 
 			CorporationTypes eCorporation = GET_PLAYER(kTradeConnection.m_eDestOwner).GetCorporations()->GetFoundedCorporation();
 			if (eCorporation != NO_CORPORATION)
@@ -3250,14 +3250,14 @@ int CvPlayerTrade::GetTradeConnectionTheirBuildingValueTimes100(const TradeConne
 				CvCorporationEntry* pkCorporation = GC.getCorporationInfo(eCorporation);
 				if (pkCorporation)
 				{
-					iBonus += pkCorporation->GetTradeRouteTargetBonus() * 100;
+					iBonusTimes100 += pkCorporation->GetTradeRouteTargetBonus() * 100;
 				}
 			}
 		}
 
 		if (kTradeConnection.m_eDestOwner == m_pPlayer->GetID())
 		{
-			iBonus += pDestCity->GetTradeRouteRecipientBonus() * 100;
+			iBonusTimes100 += pDestCity->GetTradeRouteRecipientBonus() * 100;
 
 			CorporationTypes eCorporation = GET_PLAYER(kTradeConnection.m_eOriginOwner).GetCorporations()->GetFoundedCorporation();
 			if (eCorporation != NO_CORPORATION)
@@ -3265,7 +3265,7 @@ int CvPlayerTrade::GetTradeConnectionTheirBuildingValueTimes100(const TradeConne
 				CvCorporationEntry* pkCorporation = GC.getCorporationInfo(eCorporation);
 				if (pkCorporation)
 				{
-					iBonus += pkCorporation->GetTradeRouteRecipientBonus() * 100;
+					iBonusTimes100 += pkCorporation->GetTradeRouteRecipientBonus() * 100;
 				}
 			}
 		}
@@ -3273,16 +3273,16 @@ int CvPlayerTrade::GetTradeConnectionTheirBuildingValueTimes100(const TradeConne
 
 	if (bAsOriginPlayer)
 	{
-		iBonus *= (100 + GET_PLAYER(kTradeConnection.m_eOriginOwner).GetPlayerTraits()->GetTradeBuildingModifier());
-		iBonus /= 100;
+		iBonusTimes100 *= (100 + GET_PLAYER(kTradeConnection.m_eOriginOwner).GetPlayerTraits()->GetTradeBuildingModifier());
+		iBonusTimes100 /= 100;
 	}
 	else
 	{
-		iBonus *= (100 + GET_PLAYER(kTradeConnection.m_eDestOwner).GetPlayerTraits()->GetTradeBuildingModifier());
-		iBonus /= 100;
-	}	
+		iBonusTimes100 *= (100 + GET_PLAYER(kTradeConnection.m_eDestOwner).GetPlayerTraits()->GetTradeBuildingModifier());
+		iBonusTimes100 /= 100;
+	}
 
-	return iBonus;
+	return iBonusTimes100;
 }
 
 //	--------------------------------------------------------------------------------
@@ -3417,20 +3417,20 @@ int CvPlayerTrade::GetTradeConnectionPolicyValueTimes100(const TradeConnection& 
 //	--------------------------------------------------------------------------------
 int CvPlayerTrade::GetTradeConnectionOtherTraitValueTimes100(const TradeConnection& kTradeConnection, YieldTypes eYield, bool bAsOriginPlayer)
 {
-	int iValue = 0;
+	int iValueTimes100 = 0;
 	if (kTradeConnection.m_eConnectionType == TRADE_CONNECTION_INTERNATIONAL || (MOD_TRADE_INTERNAL_GOLD_ROUTES && kTradeConnection.m_eConnectionType == TRADE_CONNECTION_GOLD_INTERNAL))
 	{
 		if (bAsOriginPlayer)
 		{
-			iValue += GET_PLAYER(kTradeConnection.m_eDestOwner).GetPlayerTraits()->GetYieldChangeIncomingTradeRoute(eYield) * 100;
+			iValueTimes100 += GET_PLAYER(kTradeConnection.m_eDestOwner).GetPlayerTraits()->GetYieldChangeIncomingTradeRoute(eYield) * 100;
 		}
 	}
 	else
 	{
-		iValue += GET_PLAYER(kTradeConnection.m_eOriginOwner).GetPlayerTraits()->GetYieldChangeIncomingTradeRoute(eYield) * 100;
+		iValueTimes100 += GET_PLAYER(kTradeConnection.m_eOriginOwner).GetPlayerTraits()->GetYieldChangeIncomingTradeRoute(eYield) * 100;
 	}
 
-	return iValue;
+	return iValueTimes100;
 }
 
 //	--------------------------------------------------------------------------------
@@ -3700,7 +3700,7 @@ int CvPlayerTrade::GetTradeConnectionValueTimes100 (const TradeConnection& kTrad
 	}
 
 	CvGameTrade* pTrade = GC.getGame().GetGameTrade();
-	int iValue = 0;
+	int iValueTimes100 = 0;
 
 	if (bAsOriginPlayer)
 	{
@@ -3710,58 +3710,58 @@ int CvPlayerTrade::GetTradeConnectionValueTimes100 (const TradeConnection& kTrad
 			{
 			case YIELD_GOLD:
 				{
-					int iBaseValue = GetTradeConnectionBaseValueTimes100(kTradeConnection, eYield, bAsOriginPlayer);
-					int iOriginPerTurnBonus = GetTradeConnectionGPTValueTimes100(kTradeConnection, eYield, bAsOriginPlayer, true);
-					int iDestPerTurnBonus = GetTradeConnectionGPTValueTimes100(kTradeConnection, eYield, bAsOriginPlayer, false);
-					int iResourceBonus = MOD_BALANCE_RESOURCE_MONOPOLIES ? 0 : GetTradeConnectionResourceValueTimes100(kTradeConnection, eYield, bAsOriginPlayer);
-					int iExclusiveBonus = GetTradeConnectionExclusiveValueTimes100(kTradeConnection, eYield);
-					int iPolicyBonus = GetTradeConnectionPolicyValueTimes100(kTradeConnection, eYield);
-					int iYourBuildingBonus = GetTradeConnectionYourBuildingValueTimes100(kTradeConnection, eYield, bAsOriginPlayer);
-					int iTheirBuildingBonus = GetTradeConnectionTheirBuildingValueTimes100(kTradeConnection, eYield, bAsOriginPlayer);
-					int iTraitBonus = GetTradeConnectionOtherTraitValueTimes100(kTradeConnection, eYield, bAsOriginPlayer);
+					int iBaseValueTimes100 = GetTradeConnectionBaseValueTimes100(kTradeConnection, eYield, bAsOriginPlayer);
+					int iOriginPerTurnBonusTimes100 = GetTradeConnectionGPTValueTimes100(kTradeConnection, eYield, bAsOriginPlayer, true);
+					int iDestPerTurnBonusTimes100 = GetTradeConnectionGPTValueTimes100(kTradeConnection, eYield, bAsOriginPlayer, false);
+					int iResourceBonusTimes100 = MOD_BALANCE_RESOURCE_MONOPOLIES ? 0 : GetTradeConnectionResourceValueTimes100(kTradeConnection, eYield, bAsOriginPlayer);
+					int iExclusiveBonusTimes100 = GetTradeConnectionExclusiveValueTimes100(kTradeConnection, eYield);
+					int iPolicyBonusTimes100 = GetTradeConnectionPolicyValueTimes100(kTradeConnection, eYield);
+					int iYourBuildingBonusTimes100 = GetTradeConnectionYourBuildingValueTimes100(kTradeConnection, eYield, bAsOriginPlayer);
+					int iTheirBuildingBonusTimes100 = GetTradeConnectionTheirBuildingValueTimes100(kTradeConnection, eYield, bAsOriginPlayer);
+					int iTraitBonusTimes100 = GetTradeConnectionOtherTraitValueTimes100(kTradeConnection, eYield, bAsOriginPlayer);
 
 					// Cultural influence bump
-					int iInfluenceBoost = MOD_BALANCE_VP ? GET_PLAYER(kTradeConnection.m_eOriginOwner).GetCulture()->GetInfluenceTradeRouteGoldBonus(kTradeConnection.m_eDestOwner) : 0;
+					int iInfluenceBoostTimes100 = MOD_BALANCE_VP ? GET_PLAYER(kTradeConnection.m_eOriginOwner).GetCulture()->GetInfluenceTradeRouteGoldBonus(kTradeConnection.m_eDestOwner) : 0;
 					//Minor Civ Bump
-					int iMinorCivGold = MOD_BALANCE_VP ? GetMinorCivGoldBonus(kTradeConnection, eYield, true) : 0;
+					int iMinorCivGoldTimes100 = MOD_BALANCE_VP ? GetMinorCivGoldBonusTimes100(kTradeConnection, eYield, true) : 0;
 
-					int iModifier = 100;
-					int iDistanceModifier = GetTradeConnectionDistanceValueModifierTimes100(kTradeConnection);
-					int iDomainModifier = GetTradeConnectionDomainValueModifierTimes100(kTradeConnection, eYield);
-					int iResourceModifier = MOD_BALANCE_RESOURCE_MONOPOLIES ? GetTradeConnectionResourceValueTimes100(kTradeConnection, eYield, bAsOriginPlayer) : 0;
-					int iOriginRiverModifier = GetTradeConnectionRiverValueModifierTimes100(kTradeConnection, eYield, bAsOriginPlayer);
-					int iDiplomatModifier = GetTradeConnectionDiplomatModifierTimes100(kTradeConnection, eYield);
-					int iCorporationModifier = GetTradeConnectionCorporationModifierTimes100(kTradeConnection, eYield, bAsOriginPlayer);
-					int iOpenBordersModifier = GetTradeConnectionOpenBordersModifierTimes100(kTradeConnection, eYield, bAsOriginPlayer);
+					int iModifierTimes100 = 100;
+					int iDistanceModifierTimes100 = GetTradeConnectionDistanceValueModifierTimes100(kTradeConnection);
+					int iDomainModifierTimes100 = GetTradeConnectionDomainValueModifierTimes100(kTradeConnection, eYield);
+					int iResourceModifierTimes100 = MOD_BALANCE_RESOURCE_MONOPOLIES ? GetTradeConnectionResourceValueTimes100(kTradeConnection, eYield, bAsOriginPlayer) : 0;
+					int iOriginRiverModifierTimes100 = GetTradeConnectionRiverValueModifierTimes100(kTradeConnection, eYield, bAsOriginPlayer);
+					int iDiplomatModifierTimes100 = GetTradeConnectionDiplomatModifierTimes100(kTradeConnection, eYield);
+					int iCorporationModifierTimes100 = GetTradeConnectionCorporationModifierTimes100(kTradeConnection, eYield, bAsOriginPlayer);
+					int iOpenBordersModifierTimes100 = GetTradeConnectionOpenBordersModifierTimes100(kTradeConnection, eYield, bAsOriginPlayer);
 
 #if defined(HH_MOD_API_TRADEROUTE_MODIFIERS)
-					int iPolicyModifier = GetTradeConnectionPolicyModifierTimes100(kTradeConnection, eYield, bAsOriginPlayer);
+					int iPolicyModifierTimes100 = GetTradeConnectionPolicyModifierTimes100(kTradeConnection, eYield, bAsOriginPlayer);
 #endif
 
-					iValue = iBaseValue;
-					iValue += iOriginPerTurnBonus;
-					iValue += iDestPerTurnBonus;
-					iValue += iResourceBonus;
-					iValue += iExclusiveBonus;
-					iValue += iYourBuildingBonus;
-					iValue += iTheirBuildingBonus;
-					iValue += iPolicyBonus;
-					iValue += iTraitBonus;
+					iValueTimes100 = iBaseValueTimes100;
+					iValueTimes100 += iOriginPerTurnBonusTimes100;
+					iValueTimes100 += iDestPerTurnBonusTimes100;
+					iValueTimes100 += iResourceBonusTimes100;
+					iValueTimes100 += iExclusiveBonusTimes100;
+					iValueTimes100 += iYourBuildingBonusTimes100;
+					iValueTimes100 += iTheirBuildingBonusTimes100;
+					iValueTimes100 += iPolicyBonusTimes100;
+					iValueTimes100 += iTraitBonusTimes100;
 
 					// Cultural influence bump
-					iValue += iInfluenceBoost;
-					iValue += iMinorCivGold;
+					iValueTimes100 += iInfluenceBoostTimes100;
+					iValueTimes100 += iMinorCivGoldTimes100;
 
-					iModifier -= iDistanceModifier;
-					iModifier += iDomainModifier;
-					iModifier += iResourceModifier;
-					iModifier += iOriginRiverModifier;
-					iModifier += iDiplomatModifier;
-					iModifier += iCorporationModifier;
-					iModifier += iOpenBordersModifier;
+					iModifierTimes100 -= iDistanceModifierTimes100;
+					iModifierTimes100 += iDomainModifierTimes100;
+					iModifierTimes100 += iResourceModifierTimes100;
+					iModifierTimes100 += iOriginRiverModifierTimes100;
+					iModifierTimes100 += iDiplomatModifierTimes100;
+					iModifierTimes100 += iCorporationModifierTimes100;
+					iModifierTimes100 += iOpenBordersModifierTimes100;
 
 #if defined(HH_MOD_API_TRADEROUTE_MODIFIERS)
-					iModifier += iPolicyModifier;
+					iModifierTimes100 += iPolicyModifierTimes100;
 #endif
 
 					CvCity* pOriginCity = NULL;
@@ -3773,14 +3773,14 @@ int CvPlayerTrade::GetTradeConnectionValueTimes100 (const TradeConnection& kTrad
 					if (pOriginCity != NULL)
 					{
 						if (pOriginCity == GET_PLAYER(kTradeConnection.m_eOriginOwner).getCapitalCity() || pOriginCity->GetCityReligions()->IsHolyCityAnyReligion())
-							iModifier += GET_PLAYER(kTradeConnection.m_eOriginOwner).GetPlayerPolicies()->GetNumericModifier(POLICYMOD_TRADE_CAPITAL_MODIFIER);
+							iModifierTimes100 += GET_PLAYER(kTradeConnection.m_eOriginOwner).GetPlayerPolicies()->GetNumericModifier(POLICYMOD_TRADE_CAPITAL_MODIFIER);
 
-						iModifier += GET_PLAYER(kTradeConnection.m_eOriginOwner).GetPlayerPolicies()->GetNumericModifier(POLICYMOD_TRADE_MODIFIER);
+						iModifierTimes100 += GET_PLAYER(kTradeConnection.m_eOriginOwner).GetPlayerPolicies()->GetNumericModifier(POLICYMOD_TRADE_MODIFIER);
 					}
 
-					iValue *= iModifier;
-					iValue /= 100;
-					iValue = max(100, iValue);
+					iValueTimes100 *= iModifierTimes100;
+					iValueTimes100 /= 100;
+					iValueTimes100 = max(100, iValueTimes100);
 				}
 				break;
 			case YIELD_CULTURE:
@@ -3789,27 +3789,27 @@ int CvPlayerTrade::GetTradeConnectionValueTimes100 (const TradeConnection& kTrad
 			case YIELD_GOLDEN_AGE_POINTS:
 			case YIELD_SCIENCE:
 				{
-					int iBaseValue = GetTradeConnectionBaseValueTimes100(kTradeConnection, eYield, bAsOriginPlayer);
-					int iPolicyBonus = GetTradeConnectionPolicyValueTimes100(kTradeConnection, eYield);
-					int iTraitBonus = GetTradeConnectionOtherTraitValueTimes100(kTradeConnection, eYield, bAsOriginPlayer);
+					int iBaseValueTimes100 = GetTradeConnectionBaseValueTimes100(kTradeConnection, eYield, bAsOriginPlayer);
+					int iPolicyBonusTimes100 = GetTradeConnectionPolicyValueTimes100(kTradeConnection, eYield);
+					int iTraitBonusTimes100 = GetTradeConnectionOtherTraitValueTimes100(kTradeConnection, eYield, bAsOriginPlayer);
 
-					iValue = iBaseValue;
-					iValue += iPolicyBonus;
-					iValue += iTraitBonus;
+					iValueTimes100 = iBaseValueTimes100;
+					iValueTimes100 += iPolicyBonusTimes100;
+					iValueTimes100 += iTraitBonusTimes100;
 
-					int iModifier = 100;
-					int iCorporationModifier = GetTradeConnectionCorporationModifierTimes100(kTradeConnection, eYield, bAsOriginPlayer);
-					int iDistanceModifier = GetTradeConnectionDistanceValueModifierTimes100(kTradeConnection);
+					int iModifierTimes100 = 100;
+					int iCorporationModifierTimes100 = GetTradeConnectionCorporationModifierTimes100(kTradeConnection, eYield, bAsOriginPlayer);
+					int iDistanceModifierTimes100 = GetTradeConnectionDistanceValueModifierTimes100(kTradeConnection);
 					if (eYield == YIELD_CULTURE || eYield == YIELD_SCIENCE)
 					{
-						iDistanceModifier = 0;
+						iDistanceModifierTimes100 = 0;
 					}
-					iModifier -= iDistanceModifier;
-					iModifier += iCorporationModifier;
+					iModifierTimes100 -= iDistanceModifierTimes100;
+					iModifierTimes100 += iCorporationModifierTimes100;
 
 #if defined(HH_MOD_API_TRADEROUTE_MODIFIERS)
-					int iPolicyModifier = GetTradeConnectionPolicyModifierTimes100(kTradeConnection, eYield, bAsOriginPlayer);
-					iModifier += iPolicyModifier;
+					int iPolicyModifierTimes100 = GetTradeConnectionPolicyModifierTimes100(kTradeConnection, eYield, bAsOriginPlayer);
+					iModifierTimes100 += iPolicyModifierTimes100;
 #endif
 
 					CvCity* pOriginCity = NULL;
@@ -3821,13 +3821,13 @@ int CvPlayerTrade::GetTradeConnectionValueTimes100 (const TradeConnection& kTrad
 					if (pOriginCity != NULL)
 					{
 						if (pOriginCity == GET_PLAYER(kTradeConnection.m_eOriginOwner).getCapitalCity() || pOriginCity->GetCityReligions()->IsHolyCityAnyReligion())
-							iModifier += GET_PLAYER(kTradeConnection.m_eOriginOwner).GetPlayerPolicies()->GetNumericModifier(POLICYMOD_TRADE_CAPITAL_MODIFIER);
+							iModifierTimes100 += GET_PLAYER(kTradeConnection.m_eOriginOwner).GetPlayerPolicies()->GetNumericModifier(POLICYMOD_TRADE_CAPITAL_MODIFIER);
 
-						iModifier += GET_PLAYER(kTradeConnection.m_eOriginOwner).GetPlayerPolicies()->GetNumericModifier(POLICYMOD_TRADE_MODIFIER);
+						iModifierTimes100 += GET_PLAYER(kTradeConnection.m_eOriginOwner).GetPlayerPolicies()->GetNumericModifier(POLICYMOD_TRADE_MODIFIER);
 					}
 				
-					iValue *= iModifier;
-					iValue /= 100;
+					iValueTimes100 *= iModifierTimes100;
+					iValueTimes100 /= 100;
 				}
 				break;
 #if defined(HH_MOD_API_TRADEROUTE_MODIFIERS)
@@ -3837,41 +3837,41 @@ int CvPlayerTrade::GetTradeConnectionValueTimes100 (const TradeConnection& kTrad
 				{
 					if (GET_PLAYER(kTradeConnection.m_eDestOwner).isMinorCiv() && GET_PLAYER(kTradeConnection.m_eDestOwner).GetMinorCivAI()->IsSiphoned(kTradeConnection.m_eOriginOwner))
 					{
-						int iBaseValue = GetTradeConnectionBaseValueTimes100(kTradeConnection, YIELD_GOLD, bAsOriginPlayer);
-						int iOriginPerTurnBonus = GetTradeConnectionGPTValueTimes100(kTradeConnection, YIELD_GOLD, bAsOriginPlayer, true);
-						int iDestPerTurnBonus = GetTradeConnectionGPTValueTimes100(kTradeConnection, YIELD_GOLD, bAsOriginPlayer, false);
-						int iResourceBonus = MOD_BALANCE_RESOURCE_MONOPOLIES ? 0 : GetTradeConnectionResourceValueTimes100(kTradeConnection, YIELD_GOLD, bAsOriginPlayer);
-						int iExclusiveBonus = GetTradeConnectionExclusiveValueTimes100(kTradeConnection, YIELD_GOLD);
-						int iPolicyBonus = GetTradeConnectionPolicyValueTimes100(kTradeConnection, YIELD_GOLD);
-						int iYourBuildingBonus = GetTradeConnectionYourBuildingValueTimes100(kTradeConnection, YIELD_GOLD, bAsOriginPlayer);
-						int iTheirBuildingBonus = GetTradeConnectionTheirBuildingValueTimes100(kTradeConnection, YIELD_GOLD, bAsOriginPlayer);
-						int iTraitBonus = GetTradeConnectionOtherTraitValueTimes100(kTradeConnection, YIELD_GOLD, bAsOriginPlayer);
-						int iInfluenceBoost = GET_PLAYER(kTradeConnection.m_eOriginOwner).GetCulture()->GetInfluenceTradeRouteGoldBonus(kTradeConnection.m_eDestOwner);
-						int iModifier = 100;
-						int iDistanceModifier = GetTradeConnectionDistanceValueModifierTimes100(kTradeConnection);
-						int iDomainModifier = GetTradeConnectionDomainValueModifierTimes100(kTradeConnection, YIELD_GOLD);
-						int iResourceModifier = MOD_BALANCE_RESOURCE_MONOPOLIES ? GetTradeConnectionResourceValueTimes100(kTradeConnection, YIELD_GOLD, bAsOriginPlayer) : 0;
-						int iOriginRiverModifier = GetTradeConnectionRiverValueModifierTimes100(kTradeConnection, YIELD_GOLD, bAsOriginPlayer);
-						int iCorporationModifier = GetTradeConnectionCorporationModifierTimes100(kTradeConnection, YIELD_GOLD, bAsOriginPlayer);
-						int iOpenBordersModifier = GetTradeConnectionOpenBordersModifierTimes100(kTradeConnection, YIELD_GOLD, bAsOriginPlayer);
+						int iBaseValueTimes100 = GetTradeConnectionBaseValueTimes100(kTradeConnection, YIELD_GOLD, bAsOriginPlayer);
+						int iOriginPerTurnBonusTimes100 = GetTradeConnectionGPTValueTimes100(kTradeConnection, YIELD_GOLD, bAsOriginPlayer, true);
+						int iDestPerTurnBonusTimes100 = GetTradeConnectionGPTValueTimes100(kTradeConnection, YIELD_GOLD, bAsOriginPlayer, false);
+						int iResourceBonusTimes100 = MOD_BALANCE_RESOURCE_MONOPOLIES ? 0 : GetTradeConnectionResourceValueTimes100(kTradeConnection, YIELD_GOLD, bAsOriginPlayer);
+						int iExclusiveBonusTimes100 = GetTradeConnectionExclusiveValueTimes100(kTradeConnection, YIELD_GOLD);
+						int iPolicyBonusTimes100 = GetTradeConnectionPolicyValueTimes100(kTradeConnection, YIELD_GOLD);
+						int iYourBuildingBonusTimes100 = GetTradeConnectionYourBuildingValueTimes100(kTradeConnection, YIELD_GOLD, bAsOriginPlayer);
+						int iTheirBuildingBonusTimes100 = GetTradeConnectionTheirBuildingValueTimes100(kTradeConnection, YIELD_GOLD, bAsOriginPlayer);
+						int iTraitBonusTimes100 = GetTradeConnectionOtherTraitValueTimes100(kTradeConnection, YIELD_GOLD, bAsOriginPlayer);
+						int iInfluenceBoostTimes100 = GET_PLAYER(kTradeConnection.m_eOriginOwner).GetCulture()->GetInfluenceTradeRouteGoldBonus(kTradeConnection.m_eDestOwner);
+						int iModifierTimes100 = 100;
+						int iDistanceModifierTimes100 = GetTradeConnectionDistanceValueModifierTimes100(kTradeConnection);
+						int iDomainModifierTimes100 = GetTradeConnectionDomainValueModifierTimes100(kTradeConnection, YIELD_GOLD);
+						int iResourceModifierTimes100 = MOD_BALANCE_RESOURCE_MONOPOLIES ? GetTradeConnectionResourceValueTimes100(kTradeConnection, YIELD_GOLD, bAsOriginPlayer) : 0;
+						int iOriginRiverModifierTimes100 = GetTradeConnectionRiverValueModifierTimes100(kTradeConnection, YIELD_GOLD, bAsOriginPlayer);
+						int iCorporationModifierTimes100 = GetTradeConnectionCorporationModifierTimes100(kTradeConnection, YIELD_GOLD, bAsOriginPlayer);
+						int iOpenBordersModifierTimes100 = GetTradeConnectionOpenBordersModifierTimes100(kTradeConnection, YIELD_GOLD, bAsOriginPlayer);
 
-						iValue = iBaseValue;
-						iValue += iOriginPerTurnBonus;
-						iValue += iDestPerTurnBonus;
-						iValue += iResourceBonus;
-						iValue += iExclusiveBonus;
-						iValue += iYourBuildingBonus;
-						iValue += iTheirBuildingBonus;
-						iValue += iPolicyBonus;
-						iValue += iTraitBonus;
-						iValue += iInfluenceBoost;
+						iValueTimes100 = iBaseValueTimes100;
+						iValueTimes100 += iOriginPerTurnBonusTimes100;
+						iValueTimes100 += iDestPerTurnBonusTimes100;
+						iValueTimes100 += iResourceBonusTimes100;
+						iValueTimes100 += iExclusiveBonusTimes100;
+						iValueTimes100 += iYourBuildingBonusTimes100;
+						iValueTimes100 += iTheirBuildingBonusTimes100;
+						iValueTimes100 += iPolicyBonusTimes100;
+						iValueTimes100 += iTraitBonusTimes100;
+						iValueTimes100 += iInfluenceBoostTimes100;
 
-						iModifier -= iDistanceModifier;
-						iModifier += iDomainModifier;
-						iModifier += iResourceModifier;
-						iModifier += iOriginRiverModifier;
-						iModifier += iCorporationModifier;
-						iModifier += iOpenBordersModifier;
+						iModifierTimes100 -= iDistanceModifierTimes100;
+						iModifierTimes100 += iDomainModifierTimes100;
+						iModifierTimes100 += iResourceModifierTimes100;
+						iModifierTimes100 += iOriginRiverModifierTimes100;
+						iModifierTimes100 += iCorporationModifierTimes100;
+						iModifierTimes100 += iOpenBordersModifierTimes100;
 
 						CvCity* pOriginCity = NULL;
 						CvPlot* pStartPlot = GC.getMap().plot(kTradeConnection.m_iOriginX, kTradeConnection.m_iOriginY);
@@ -3880,24 +3880,24 @@ int CvPlayerTrade::GetTradeConnectionValueTimes100 (const TradeConnection& kTrad
 							pOriginCity = pStartPlot->getPlotCity();
 						}
 						if (pOriginCity == GET_PLAYER(kTradeConnection.m_eOriginOwner).getCapitalCity() || pOriginCity->GetCityReligions()->IsHolyCityAnyReligion())
-							iModifier += GET_PLAYER(kTradeConnection.m_eOriginOwner).GetPlayerPolicies()->GetNumericModifier(POLICYMOD_TRADE_CAPITAL_MODIFIER);
+							iModifierTimes100 += GET_PLAYER(kTradeConnection.m_eOriginOwner).GetPlayerPolicies()->GetNumericModifier(POLICYMOD_TRADE_CAPITAL_MODIFIER);
 
-						iModifier += GET_PLAYER(kTradeConnection.m_eOriginOwner).GetPlayerPolicies()->GetNumericModifier(POLICYMOD_TRADE_MODIFIER);
+						iModifierTimes100 += GET_PLAYER(kTradeConnection.m_eOriginOwner).GetPlayerPolicies()->GetNumericModifier(POLICYMOD_TRADE_MODIFIER);
 
-						iValue *= iModifier;
+						iValueTimes100 *= iModifierTimes100;
 						if(GET_PLAYER(kTradeConnection.m_eDestOwner).GetMinorCivAI()->IsAllies(kTradeConnection.m_eOriginOwner))
 						{
-							iValue /= 150;
+							iValueTimes100 /= 150;
 						}
 						else if(GET_PLAYER(kTradeConnection.m_eDestOwner).GetMinorCivAI()->IsFriends(kTradeConnection.m_eOriginOwner))
 						{
-							iValue /= 200;
+							iValueTimes100 /= 200;
 						}
 						else
 						{
-							iValue /= 250;
+							iValueTimes100 /= 250;
 						}
-						iValue = max(100, iValue);
+						iValueTimes100 = max(100, iValueTimes100);
 					}
 				}
 				break;
@@ -3905,39 +3905,39 @@ int CvPlayerTrade::GetTradeConnectionValueTimes100 (const TradeConnection& kTrad
 				{
 					if (GET_PLAYER(kTradeConnection.m_eDestOwner).isMinorCiv() && GET_PLAYER(kTradeConnection.m_eDestOwner).GetMinorCivAI()->IsSiphoned(kTradeConnection.m_eOriginOwner))
 					{
-						int iBaseValue = GetTradeConnectionBaseValueTimes100(kTradeConnection, YIELD_GOLD, bAsOriginPlayer);
-						int iOriginPerTurnBonus = GetTradeConnectionGPTValueTimes100(kTradeConnection, YIELD_GOLD, bAsOriginPlayer, true);
-						int iDestPerTurnBonus = GetTradeConnectionGPTValueTimes100(kTradeConnection, YIELD_GOLD, bAsOriginPlayer, false);
-						int iResourceBonus = MOD_BALANCE_RESOURCE_MONOPOLIES ? 0 : GetTradeConnectionResourceValueTimes100(kTradeConnection, YIELD_GOLD, bAsOriginPlayer);
-						int iExclusiveBonus = GetTradeConnectionExclusiveValueTimes100(kTradeConnection, YIELD_GOLD);
-						int iPolicyBonus = GetTradeConnectionPolicyValueTimes100(kTradeConnection, YIELD_GOLD);
-						int iYourBuildingBonus = GetTradeConnectionYourBuildingValueTimes100(kTradeConnection, YIELD_GOLD, bAsOriginPlayer);
-						int iTheirBuildingBonus = GetTradeConnectionTheirBuildingValueTimes100(kTradeConnection, YIELD_GOLD, bAsOriginPlayer);
-						int iTraitBonus = GetTradeConnectionOtherTraitValueTimes100(kTradeConnection, YIELD_GOLD, bAsOriginPlayer);
+						int iBaseValueTimes100 = GetTradeConnectionBaseValueTimes100(kTradeConnection, YIELD_GOLD, bAsOriginPlayer);
+						int iOriginPerTurnBonusTimes100 = GetTradeConnectionGPTValueTimes100(kTradeConnection, YIELD_GOLD, bAsOriginPlayer, true);
+						int iDestPerTurnBonusTimes100 = GetTradeConnectionGPTValueTimes100(kTradeConnection, YIELD_GOLD, bAsOriginPlayer, false);
+						int iResourceBonusTimes100 = MOD_BALANCE_RESOURCE_MONOPOLIES ? 0 : GetTradeConnectionResourceValueTimes100(kTradeConnection, YIELD_GOLD, bAsOriginPlayer);
+						int iExclusiveBonusTimes100 = GetTradeConnectionExclusiveValueTimes100(kTradeConnection, YIELD_GOLD);
+						int iPolicyBonusTimes100 = GetTradeConnectionPolicyValueTimes100(kTradeConnection, YIELD_GOLD);
+						int iYourBuildingBonusTimes100 = GetTradeConnectionYourBuildingValueTimes100(kTradeConnection, YIELD_GOLD, bAsOriginPlayer);
+						int iTheirBuildingBonusTimes100 = GetTradeConnectionTheirBuildingValueTimes100(kTradeConnection, YIELD_GOLD, bAsOriginPlayer);
+						int iTraitBonusTimes100 = GetTradeConnectionOtherTraitValueTimes100(kTradeConnection, YIELD_GOLD, bAsOriginPlayer);
 
-						int iModifier = 100;
-						int iDistanceModifier = GetTradeConnectionDistanceValueModifierTimes100(kTradeConnection);
-						int iDomainModifier = GetTradeConnectionDomainValueModifierTimes100(kTradeConnection, YIELD_GOLD);
-						int iResourceModifier = MOD_BALANCE_RESOURCE_MONOPOLIES ? GetTradeConnectionResourceValueTimes100(kTradeConnection, YIELD_GOLD, bAsOriginPlayer) : 0;
-						int iOriginRiverModifier = GetTradeConnectionRiverValueModifierTimes100(kTradeConnection, YIELD_GOLD, bAsOriginPlayer);
-						int iCorporationModifier = GetTradeConnectionCorporationModifierTimes100(kTradeConnection, YIELD_GOLD, bAsOriginPlayer);
-						int iOpenBordersModifier = GetTradeConnectionOpenBordersModifierTimes100(kTradeConnection, YIELD_GOLD, bAsOriginPlayer);
+						int iModifierTimes100 = 100;
+						int iDistanceModifierTimes100 = GetTradeConnectionDistanceValueModifierTimes100(kTradeConnection);
+						int iDomainModifierTimes100 = GetTradeConnectionDomainValueModifierTimes100(kTradeConnection, YIELD_GOLD);
+						int iResourceModifierTimes100 = MOD_BALANCE_RESOURCE_MONOPOLIES ? GetTradeConnectionResourceValueTimes100(kTradeConnection, YIELD_GOLD, bAsOriginPlayer) : 0;
+						int iOriginRiverModifierTimes100 = GetTradeConnectionRiverValueModifierTimes100(kTradeConnection, YIELD_GOLD, bAsOriginPlayer);
+						int iCorporationModifierTimes100 = GetTradeConnectionCorporationModifierTimes100(kTradeConnection, YIELD_GOLD, bAsOriginPlayer);
+						int iOpenBordersModifierTimes100 = GetTradeConnectionOpenBordersModifierTimes100(kTradeConnection, YIELD_GOLD, bAsOriginPlayer);
 
-						iValue = iBaseValue;
-						iValue += iOriginPerTurnBonus;
-						iValue += iDestPerTurnBonus;
-						iValue += iResourceBonus;
-						iValue += iExclusiveBonus;
-						iValue += iYourBuildingBonus;
-						iValue += iTheirBuildingBonus;
-						iValue += iPolicyBonus;
-						iValue += iTraitBonus;
-						iModifier -= iDistanceModifier;
-						iModifier += iDomainModifier;
-						iModifier += iResourceModifier;
-						iModifier += iOriginRiverModifier;
-						iModifier += iCorporationModifier;
-						iModifier += iOpenBordersModifier;
+						iValueTimes100 = iBaseValueTimes100;
+						iValueTimes100 += iOriginPerTurnBonusTimes100;
+						iValueTimes100 += iDestPerTurnBonusTimes100;
+						iValueTimes100 += iResourceBonusTimes100;
+						iValueTimes100 += iExclusiveBonusTimes100;
+						iValueTimes100 += iYourBuildingBonusTimes100;
+						iValueTimes100 += iTheirBuildingBonusTimes100;
+						iValueTimes100 += iPolicyBonusTimes100;
+						iValueTimes100 += iTraitBonusTimes100;
+						iModifierTimes100 -= iDistanceModifierTimes100;
+						iModifierTimes100 += iDomainModifierTimes100;
+						iModifierTimes100 += iResourceModifierTimes100;
+						iModifierTimes100 += iOriginRiverModifierTimes100;
+						iModifierTimes100 += iCorporationModifierTimes100;
+						iModifierTimes100 += iOpenBordersModifierTimes100;
 
 						CvCity* pOriginCity = NULL;
 						CvPlot* pStartPlot = GC.getMap().plot(kTradeConnection.m_iOriginX, kTradeConnection.m_iOriginY);
@@ -3946,24 +3946,24 @@ int CvPlayerTrade::GetTradeConnectionValueTimes100 (const TradeConnection& kTrad
 							pOriginCity = pStartPlot->getPlotCity();
 						}
 						if (pOriginCity == GET_PLAYER(kTradeConnection.m_eOriginOwner).getCapitalCity() || pOriginCity->GetCityReligions()->IsHolyCityAnyReligion())
-							iModifier += GET_PLAYER(kTradeConnection.m_eOriginOwner).GetPlayerPolicies()->GetNumericModifier(POLICYMOD_TRADE_CAPITAL_MODIFIER);
+							iModifierTimes100 += GET_PLAYER(kTradeConnection.m_eOriginOwner).GetPlayerPolicies()->GetNumericModifier(POLICYMOD_TRADE_CAPITAL_MODIFIER);
 
-						iModifier += GET_PLAYER(kTradeConnection.m_eOriginOwner).GetPlayerPolicies()->GetNumericModifier(POLICYMOD_TRADE_MODIFIER);
+						iModifierTimes100 += GET_PLAYER(kTradeConnection.m_eOriginOwner).GetPlayerPolicies()->GetNumericModifier(POLICYMOD_TRADE_MODIFIER);
 
-						iValue *= iModifier;
+						iValueTimes100 *= iModifierTimes100;
 						if(GET_PLAYER(kTradeConnection.m_eDestOwner).GetMinorCivAI()->IsAllies(kTradeConnection.m_eOriginOwner))
 						{
-							iValue /= 200;
+							iValueTimes100 /= 200;
 						}
 						else if(GET_PLAYER(kTradeConnection.m_eDestOwner).GetMinorCivAI()->IsFriends(kTradeConnection.m_eOriginOwner))
 						{
-							iValue /= 300;
+							iValueTimes100 /= 300;
 						}
 						else
 						{
-							iValue /= 400;
+							iValueTimes100 /= 400;
 						}
-						iValue = max(100, iValue);
+						iValueTimes100 = max(100, iValueTimes100);
 					}
 				}
 				break;
@@ -3978,47 +3978,47 @@ int CvPlayerTrade::GetTradeConnectionValueTimes100 (const TradeConnection& kTrad
 			{
 			case YIELD_GOLD:
 				{
-					int iBaseValue = GetTradeConnectionBaseValueTimes100(kTradeConnection, eYield, bAsOriginPlayer);
-					int iOriginPerTurnBonus = GetTradeConnectionGPTValueTimes100(kTradeConnection, eYield, bAsOriginPlayer, true);
-					int iDestPerTurnBonus = GetTradeConnectionGPTValueTimes100(kTradeConnection, eYield, bAsOriginPlayer, false);
-					int iResourceBonus = MOD_BALANCE_RESOURCE_MONOPOLIES ? 0 : GetTradeConnectionResourceValueTimes100(kTradeConnection, eYield, bAsOriginPlayer);
-					int iExclusiveBonus = GetTradeConnectionExclusiveValueTimes100(kTradeConnection, eYield);
-					int iPolicyBonus = GetTradeConnectionPolicyValueTimes100(kTradeConnection, eYield);
-					int iYourBuildingBonus = GetTradeConnectionYourBuildingValueTimes100(kTradeConnection, eYield, bAsOriginPlayer);
-					int iTheirBuildingBonus = GetTradeConnectionTheirBuildingValueTimes100(kTradeConnection, eYield, bAsOriginPlayer);
-					int iTraitBonus = GetTradeConnectionOtherTraitValueTimes100(kTradeConnection, eYield, bAsOriginPlayer);
+					int iBaseValueTimes100 = GetTradeConnectionBaseValueTimes100(kTradeConnection, eYield, bAsOriginPlayer);
+					int iOriginPerTurnBonusTimes100 = GetTradeConnectionGPTValueTimes100(kTradeConnection, eYield, bAsOriginPlayer, true);
+					int iDestPerTurnBonusTimes100 = GetTradeConnectionGPTValueTimes100(kTradeConnection, eYield, bAsOriginPlayer, false);
+					int iResourceBonusTimes100 = MOD_BALANCE_RESOURCE_MONOPOLIES ? 0 : GetTradeConnectionResourceValueTimes100(kTradeConnection, eYield, bAsOriginPlayer);
+					int iExclusiveBonusTimes100 = GetTradeConnectionExclusiveValueTimes100(kTradeConnection, eYield);
+					int iPolicyBonusTimes100 = GetTradeConnectionPolicyValueTimes100(kTradeConnection, eYield);
+					int iYourBuildingBonusTimes100 = GetTradeConnectionYourBuildingValueTimes100(kTradeConnection, eYield, bAsOriginPlayer);
+					int iTheirBuildingBonusTimes100 = GetTradeConnectionTheirBuildingValueTimes100(kTradeConnection, eYield, bAsOriginPlayer);
+					int iTraitBonusTimes100 = GetTradeConnectionOtherTraitValueTimes100(kTradeConnection, eYield, bAsOriginPlayer);
 					//Minor Civ Bump
-					int iMinorCivGold = GetMinorCivGoldBonus(kTradeConnection, eYield, true);
+					int iMinorCivGoldTimes100 = GetMinorCivGoldBonusTimes100(kTradeConnection, eYield, true);
 
-					int iModifier = 100;
-					int iDistanceModifier = GetTradeConnectionDistanceValueModifierTimes100(kTradeConnection);
-					int iDomainModifier = GetTradeConnectionDomainValueModifierTimes100(kTradeConnection, eYield);
-					int iResourceModifier = MOD_BALANCE_RESOURCE_MONOPOLIES ? GetTradeConnectionResourceValueTimes100(kTradeConnection, eYield, bAsOriginPlayer) : 0;
-					int iOriginRiverModifier = GetTradeConnectionRiverValueModifierTimes100(kTradeConnection, eYield, bAsOriginPlayer);
-					int iCorporationModifier = GetTradeConnectionCorporationModifierTimes100(kTradeConnection, eYield, bAsOriginPlayer);
-					int iOpenBordersModifier = GetTradeConnectionOpenBordersModifierTimes100(kTradeConnection, eYield, bAsOriginPlayer);
+					int iModifierTimes100 = 100;
+					int iDistanceModifierTimes100 = GetTradeConnectionDistanceValueModifierTimes100(kTradeConnection);
+					int iDomainModifierTimes100 = GetTradeConnectionDomainValueModifierTimes100(kTradeConnection, eYield);
+					int iResourceModifierTimes100 = MOD_BALANCE_RESOURCE_MONOPOLIES ? GetTradeConnectionResourceValueTimes100(kTradeConnection, eYield, bAsOriginPlayer) : 0;
+					int iOriginRiverModifierTimes100 = GetTradeConnectionRiverValueModifierTimes100(kTradeConnection, eYield, bAsOriginPlayer);
+					int iCorporationModifierTimes100 = GetTradeConnectionCorporationModifierTimes100(kTradeConnection, eYield, bAsOriginPlayer);
+					int iOpenBordersModifierTimes100 = GetTradeConnectionOpenBordersModifierTimes100(kTradeConnection, eYield, bAsOriginPlayer);
 #if defined(HH_MOD_API_TRADEROUTE_MODIFIERS)
-					int iPolicyModifier = GetTradeConnectionPolicyModifierTimes100(kTradeConnection, eYield, bAsOriginPlayer);
+					int iPolicyModifierTimes100 = GetTradeConnectionPolicyModifierTimes100(kTradeConnection, eYield, bAsOriginPlayer);
 #endif
 
-					iValue = iBaseValue;
-					iValue += iOriginPerTurnBonus;
-					iValue += iDestPerTurnBonus;
-					iValue += iResourceBonus;
-					iValue += iExclusiveBonus;
-					iValue += iYourBuildingBonus;
-					iValue += iTheirBuildingBonus;
-					iValue += iPolicyBonus;
-					iValue += iTraitBonus;
-					iValue += iMinorCivGold;
-					iModifier -= iDistanceModifier;
-					iModifier += iDomainModifier;
-					iModifier += iResourceModifier;
-					iModifier += iOriginRiverModifier;
-					iModifier += iCorporationModifier;
-					iModifier += iOpenBordersModifier;
+					iValueTimes100 = iBaseValueTimes100;
+					iValueTimes100 += iOriginPerTurnBonusTimes100;
+					iValueTimes100 += iDestPerTurnBonusTimes100;
+					iValueTimes100 += iResourceBonusTimes100;
+					iValueTimes100 += iExclusiveBonusTimes100;
+					iValueTimes100 += iYourBuildingBonusTimes100;
+					iValueTimes100 += iTheirBuildingBonusTimes100;
+					iValueTimes100 += iPolicyBonusTimes100;
+					iValueTimes100 += iTraitBonusTimes100;
+					iValueTimes100 += iMinorCivGoldTimes100;
+					iModifierTimes100 -= iDistanceModifierTimes100;
+					iModifierTimes100 += iDomainModifierTimes100;
+					iModifierTimes100 += iResourceModifierTimes100;
+					iModifierTimes100 += iOriginRiverModifierTimes100;
+					iModifierTimes100 += iCorporationModifierTimes100;
+					iModifierTimes100 += iOpenBordersModifierTimes100;
 #if defined(HH_MOD_API_TRADEROUTE_MODIFIERS)
-					iModifier += iPolicyModifier;
+					iModifierTimes100 += iPolicyModifierTimes100;
 #endif
 
 					CvCity* pOriginCity = NULL;
@@ -4028,12 +4028,12 @@ int CvPlayerTrade::GetTradeConnectionValueTimes100 (const TradeConnection& kTrad
 						pOriginCity = pStartPlot->getPlotCity();
 					}
 					if (pOriginCity == GET_PLAYER(kTradeConnection.m_eOriginOwner).getCapitalCity() || pOriginCity->GetCityReligions()->IsHolyCityAnyReligion())
-						iModifier += GET_PLAYER(kTradeConnection.m_eOriginOwner).GetPlayerPolicies()->GetNumericModifier(POLICYMOD_TRADE_CAPITAL_MODIFIER);
+						iModifierTimes100 += GET_PLAYER(kTradeConnection.m_eOriginOwner).GetPlayerPolicies()->GetNumericModifier(POLICYMOD_TRADE_CAPITAL_MODIFIER);
 
-					iModifier += GET_PLAYER(kTradeConnection.m_eOriginOwner).GetPlayerPolicies()->GetNumericModifier(POLICYMOD_TRADE_MODIFIER);
+					iModifierTimes100 += GET_PLAYER(kTradeConnection.m_eOriginOwner).GetPlayerPolicies()->GetNumericModifier(POLICYMOD_TRADE_MODIFIER);
 
-					iValue *= iModifier;
-					iValue /= 100;
+					iValueTimes100 *= iModifierTimes100;
+					iValueTimes100 /= 100;
 				}
 				break;
 			case YIELD_CULTURE:
@@ -4042,27 +4042,27 @@ int CvPlayerTrade::GetTradeConnectionValueTimes100 (const TradeConnection& kTrad
 			case YIELD_GOLDEN_AGE_POINTS:
 			case YIELD_SCIENCE:
 				{
-					int iBaseValue = GetTradeConnectionBaseValueTimes100(kTradeConnection, eYield, bAsOriginPlayer);
-					int iPolicyBonus = GetTradeConnectionPolicyValueTimes100(kTradeConnection, eYield);
-					int iTraitBonus = GetTradeConnectionOtherTraitValueTimes100(kTradeConnection, eYield, bAsOriginPlayer);
+					int iBaseValueTimes100 = GetTradeConnectionBaseValueTimes100(kTradeConnection, eYield, bAsOriginPlayer);
+					int iPolicyBonusTimes100 = GetTradeConnectionPolicyValueTimes100(kTradeConnection, eYield);
+					int iTraitBonusTimes100 = GetTradeConnectionOtherTraitValueTimes100(kTradeConnection, eYield, bAsOriginPlayer);
 
-					iValue = iBaseValue;
-					iValue += iPolicyBonus;
-					iValue += iTraitBonus;
+					iValueTimes100 = iBaseValueTimes100;
+					iValueTimes100 += iPolicyBonusTimes100;
+					iValueTimes100 += iTraitBonusTimes100;
 
-					int iModifier = 100;
-					int iCorporationModifier = GetTradeConnectionCorporationModifierTimes100(kTradeConnection, eYield, bAsOriginPlayer);
-					int iDistanceModifier = GetTradeConnectionDistanceValueModifierTimes100(kTradeConnection);
+					int iModifierTimes100 = 100;
+					int iCorporationModifierTimes100 = GetTradeConnectionCorporationModifierTimes100(kTradeConnection, eYield, bAsOriginPlayer);
+					int iDistanceModifierTimes100 = GetTradeConnectionDistanceValueModifierTimes100(kTradeConnection);
 					if (eYield == YIELD_CULTURE || eYield == YIELD_SCIENCE)
 					{
-						iDistanceModifier = 0;
+						iDistanceModifierTimes100 = 0;
 					}
-					iModifier -= iDistanceModifier;
-					iModifier += iCorporationModifier;
+					iModifierTimes100 -= iDistanceModifierTimes100;
+					iModifierTimes100 += iCorporationModifierTimes100;
 
 #if defined(HH_MOD_API_TRADEROUTE_MODIFIERS)
-					int iPolicyModifier = GetTradeConnectionPolicyModifierTimes100(kTradeConnection, eYield, bAsOriginPlayer);
-					iModifier += iPolicyModifier;
+					int iPolicyModifierTimes100 = GetTradeConnectionPolicyModifierTimes100(kTradeConnection, eYield, bAsOriginPlayer);
+					iModifierTimes100 += iPolicyModifierTimes100;
 #endif
 
 					CvCity* pOriginCity = NULL;
@@ -4072,12 +4072,12 @@ int CvPlayerTrade::GetTradeConnectionValueTimes100 (const TradeConnection& kTrad
 						pOriginCity = pStartPlot->getPlotCity();
 					}
 					if (pOriginCity == GET_PLAYER(kTradeConnection.m_eOriginOwner).getCapitalCity() || pOriginCity->GetCityReligions()->IsHolyCityAnyReligion())
-						iModifier += GET_PLAYER(kTradeConnection.m_eOriginOwner).GetPlayerPolicies()->GetNumericModifier(POLICYMOD_TRADE_CAPITAL_MODIFIER);
+						iModifierTimes100 += GET_PLAYER(kTradeConnection.m_eOriginOwner).GetPlayerPolicies()->GetNumericModifier(POLICYMOD_TRADE_CAPITAL_MODIFIER);
 
-					iModifier += GET_PLAYER(kTradeConnection.m_eOriginOwner).GetPlayerPolicies()->GetNumericModifier(POLICYMOD_TRADE_MODIFIER);
+					iModifierTimes100 += GET_PLAYER(kTradeConnection.m_eOriginOwner).GetPlayerPolicies()->GetNumericModifier(POLICYMOD_TRADE_MODIFIER);
 
-					iValue *= iModifier;
-					iValue /= 100;
+					iValueTimes100 *= iModifierTimes100;
+					iValueTimes100 /= 100;
 				}
 				break;
 
@@ -4100,41 +4100,41 @@ int CvPlayerTrade::GetTradeConnectionValueTimes100 (const TradeConnection& kTrad
 				{
 				case YIELD_GOLD:
 					{
-						int iBaseValue = GetTradeConnectionBaseValueTimes100(kTradeConnection, eYield, bAsOriginPlayer);
-						int iYourBuildingBonus = GetTradeConnectionYourBuildingValueTimes100(kTradeConnection, eYield, bAsOriginPlayer);
-						int iTheirBuildingBonus = GetTradeConnectionTheirBuildingValueTimes100(kTradeConnection, eYield, bAsOriginPlayer);
+						int iBaseValueTimes100 = GetTradeConnectionBaseValueTimes100(kTradeConnection, eYield, bAsOriginPlayer);
+						int iYourBuildingBonusTimes100 = GetTradeConnectionYourBuildingValueTimes100(kTradeConnection, eYield, bAsOriginPlayer);
+						int iTheirBuildingBonusTimes100 = GetTradeConnectionTheirBuildingValueTimes100(kTradeConnection, eYield, bAsOriginPlayer);
 
 						// Cultural influence bump
-						int iInfluenceBoost = GET_PLAYER(kTradeConnection.m_eDestOwner).GetCulture()->GetInfluenceTradeRouteGoldBonus(kTradeConnection.m_eOriginOwner);
+						int iInfluenceBoostTimes100 = GET_PLAYER(kTradeConnection.m_eDestOwner).GetCulture()->GetInfluenceTradeRouteGoldBonus(kTradeConnection.m_eOriginOwner);
 
-						int iModifier = 100;
-						int iDistanceModifier = GetTradeConnectionDistanceValueModifierTimes100(kTradeConnection);
-						int iDomainModifier = GetTradeConnectionDomainValueModifierTimes100(kTradeConnection, eYield);
-						int iDestRiverModifier = GetTradeConnectionRiverValueModifierTimes100(kTradeConnection, eYield, false);
-						int iDestDiplomatModifier = GetTradeConnectionDiplomatModifierTimes100(kTradeConnection, eYield);
-						int iTraitBonus = GetTradeConnectionOtherTraitValueTimes100(kTradeConnection, eYield, false);
+						int iModifierTimes100 = 100;
+						int iDistanceModifierTimes100 = GetTradeConnectionDistanceValueModifierTimes100(kTradeConnection);
+						int iDomainModifierTimes100 = GetTradeConnectionDomainValueModifierTimes100(kTradeConnection, eYield);
+						int iDestRiverModifierTimes100 = GetTradeConnectionRiverValueModifierTimes100(kTradeConnection, eYield, false);
+						int iDestDiplomatModifierTimes100 = GetTradeConnectionDiplomatModifierTimes100(kTradeConnection, eYield);
+						int iTraitBonusTimes100 = GetTradeConnectionOtherTraitValueTimes100(kTradeConnection, eYield, false);
 #if defined(HH_MOD_API_TRADEROUTE_MODIFIERS)
-						int iPolicyModifier = GetTradeConnectionPolicyModifierTimes100(kTradeConnection, eYield, false /*bAsOriginPlayer*/);
+						int iPolicyModifierTimes100 = GetTradeConnectionPolicyModifierTimes100(kTradeConnection, eYield, false /*bAsOriginPlayer*/);
 #endif
 
-						iValue = iBaseValue;
-						iValue += iYourBuildingBonus;
-						iValue += iTheirBuildingBonus;
-						iValue += iTraitBonus;
+						iValueTimes100 = iBaseValueTimes100;
+						iValueTimes100 += iYourBuildingBonusTimes100;
+						iValueTimes100 += iTheirBuildingBonusTimes100;
+						iValueTimes100 += iTraitBonusTimes100;
 
 						// Cultural influence bump
-						iValue += iInfluenceBoost;
+						iValueTimes100 += iInfluenceBoostTimes100;
 
-						iModifier -= iDistanceModifier;
-						iModifier += iDomainModifier;
-						iModifier += iDestRiverModifier;
-						iModifier += iDestDiplomatModifier;
+						iModifierTimes100 -= iDistanceModifierTimes100;
+						iModifierTimes100 += iDomainModifierTimes100;
+						iModifierTimes100 += iDestRiverModifierTimes100;
+						iModifierTimes100 += iDestDiplomatModifierTimes100;
 #if defined(HH_MOD_API_TRADEROUTE_MODIFIERS)
-						iModifier += iPolicyModifier;
+						iModifierTimes100 += iPolicyModifierTimes100;
 #endif
 
-						iValue *= iModifier;
-						iValue /= 100;
+						iValueTimes100 *= iModifierTimes100;
+						iValueTimes100 /= 100;
 					}
 					break;
 				case YIELD_CULTURE:
@@ -4143,25 +4143,25 @@ int CvPlayerTrade::GetTradeConnectionValueTimes100 (const TradeConnection& kTrad
 				case YIELD_GOLDEN_AGE_POINTS:
 				case YIELD_SCIENCE:
 					{
-						int iBaseValue = GetTradeConnectionBaseValueTimes100(kTradeConnection, eYield, bAsOriginPlayer);
-						int iTraitBonus = GetTradeConnectionOtherTraitValueTimes100(kTradeConnection, eYield, false);
+						int iBaseValueTimes100 = GetTradeConnectionBaseValueTimes100(kTradeConnection, eYield, bAsOriginPlayer);
+						int iTraitBonusTimes100 = GetTradeConnectionOtherTraitValueTimes100(kTradeConnection, eYield, false);
 
-						int iModifier = 100;
+						int iModifierTimes100 = 100;
 
-						int iDistanceModifier = GetTradeConnectionDistanceValueModifierTimes100(kTradeConnection);
+						int iDistanceModifierTimes100 = GetTradeConnectionDistanceValueModifierTimes100(kTradeConnection);
 						if (eYield == YIELD_CULTURE || eYield == YIELD_SCIENCE)
 						{
-							iDistanceModifier = 0;
+							iDistanceModifierTimes100 = 0;
 						}
-						int iPolicyModifier = GetTradeConnectionPolicyModifierTimes100(kTradeConnection, eYield, false /*bAsOriginPlayer*/);
-						iModifier -= iDistanceModifier;
-						iModifier += iPolicyModifier;
+						int iPolicyModifierTimes100 = GetTradeConnectionPolicyModifierTimes100(kTradeConnection, eYield, false /*bAsOriginPlayer*/);
+						iModifierTimes100 -= iDistanceModifierTimes100;
+						iModifierTimes100 += iPolicyModifierTimes100;
 
-						iValue = iBaseValue;
-						iValue += iTraitBonus;
+						iValueTimes100 = iBaseValueTimes100;
+						iValueTimes100 += iTraitBonusTimes100;
 
-						iValue *= iModifier;
-						iValue /= 100;						
+						iValueTimes100 *= iModifierTimes100;
+						iValueTimes100 /= 100;						
 					}
 					break;
 				case YIELD_FOOD:
@@ -4180,13 +4180,13 @@ int CvPlayerTrade::GetTradeConnectionValueTimes100 (const TradeConnection& kTrad
 			case TRADE_CONNECTION_FOOD:
 				if (eYield == YIELD_FOOD)
 				{
-					iValue = /*300 in CP, 600 in VP*/ GD_INT_GET(TRADE_ROUTE_BASE_FOOD_VALUE);
+					iValueTimes100 = /*300 in CP, 600 in VP*/ GD_INT_GET(TRADE_ROUTE_BASE_FOOD_VALUE);
 
-					iValue += GetTradeConnectionPolicyValueTimes100(kTradeConnection, eYield);
-					iValue += GetTradeConnectionOtherTraitValueTimes100(kTradeConnection, eYield, false);
-					iValue += GC.getEraInfo(GET_PLAYER(kTradeConnection.m_eDestOwner).GetCurrentEra())->getTradeRouteFoodBonusTimes100();
-					iValue *= GC.getEraInfo(GC.getGame().getStartEra())->getGrowthPercent();
-					iValue /= 100;
+					iValueTimes100 += GetTradeConnectionPolicyValueTimes100(kTradeConnection, eYield);
+					iValueTimes100 += GetTradeConnectionOtherTraitValueTimes100(kTradeConnection, eYield, false);
+					iValueTimes100 += GC.getEraInfo(GET_PLAYER(kTradeConnection.m_eDestOwner).GetCurrentEra())->getTradeRouteFoodBonusTimes100();
+					iValueTimes100 *= GC.getEraInfo(GC.getGame().getStartEra())->getGrowthPercent();
+					iValueTimes100 /= 100;
 
 					CvCity* pOriginCity = NULL;
 					CvPlot* pStartPlot = GC.getMap().plot(kTradeConnection.m_iOriginX, kTradeConnection.m_iOriginY);
@@ -4207,53 +4207,53 @@ int CvPlayerTrade::GetTradeConnectionValueTimes100 (const TradeConnection& kTrad
 						if(iStartCityPop > iEndCityPop)
 						{
 							int iDelta = ((iStartCityPop - iEndCityPop) / 3);
-							iValue += max((iDelta * 100), 100);
+							iValueTimes100 += max((iDelta * 100), 100);
 						}
 
 						// Tech Progress increases City Strength
 						int iTechProgress = GET_TEAM(pOriginCity->getTeam()).GetTeamTechs()->GetNumTechsKnown() * 100 / GC.getNumTechInfos();
 						iTechProgress /= 2;
 
-						iValue *= (iTechProgress + 100);
-						iValue /= 100;
+						iValueTimes100 *= (iTechProgress + 100);
+						iValueTimes100 /= 100;
 					}
 
 					if (GET_PLAYER(kTradeConnection.m_eDestOwner).GetPlayerTraits()->IsConquestOfTheWorld() && GET_PLAYER(kTradeConnection.m_eDestOwner).isGoldenAge())
 					{
-						iValue *= 2;
+						iValueTimes100 *= 2;
 					}
 
 					if (pOriginCity != NULL)
 					{
-						iValue += pOriginCity->GetYieldFromInternalTR(YIELD_FOOD) * 100;
+						iValueTimes100 += pOriginCity->GetYieldFromInternalTR(YIELD_FOOD) * 100;
 					}
 
-					int iModifier = 100;
-					int iDistanceModifier = GetTradeConnectionDistanceValueModifierTimes100(kTradeConnection);
-					int iDomainModifier = GetTradeConnectionDomainValueModifierTimes100(kTradeConnection, eYield);
-					iModifier -= iDistanceModifier;
-					iModifier += iDomainModifier;
-					iModifier += GET_PLAYER(kTradeConnection.m_eDestOwner).GetPlayerPolicies()->GetNumericModifier(POLICYMOD_INTERNAL_TRADE_MODIFIER);
+					int iModifierTimes100 = 100;
+					int iDistanceModifierTimes100 = GetTradeConnectionDistanceValueModifierTimes100(kTradeConnection);
+					int iDomainModifierTimes100 = GetTradeConnectionDomainValueModifierTimes100(kTradeConnection, eYield);
+					iModifierTimes100 -= iDistanceModifierTimes100;
+					iModifierTimes100 += iDomainModifierTimes100;
+					iModifierTimes100 += GET_PLAYER(kTradeConnection.m_eDestOwner).GetPlayerPolicies()->GetNumericModifier(POLICYMOD_INTERNAL_TRADE_MODIFIER);
 			
 					if (pOriginCity != NULL && (pOriginCity == GET_PLAYER(kTradeConnection.m_eOriginOwner).getCapitalCity() || pOriginCity->GetCityReligions()->IsHolyCityAnyReligion()))
 					{
-						iModifier += GET_PLAYER(kTradeConnection.m_eOriginOwner).GetPlayerPolicies()->GetNumericModifier(POLICYMOD_INTERNAL_TRADE_CAPITAL_MODIFIER);
+						iModifierTimes100 += GET_PLAYER(kTradeConnection.m_eOriginOwner).GetPlayerPolicies()->GetNumericModifier(POLICYMOD_INTERNAL_TRADE_CAPITAL_MODIFIER);
 					}
 
-					iValue *= iModifier;
-					iValue /= 100;
+					iValueTimes100 *= iModifierTimes100;
+					iValueTimes100 /= 100;
 				}
 				break;
 			case TRADE_CONNECTION_PRODUCTION:
 				if (eYield == YIELD_PRODUCTION)
 				{
-					iValue = /*300 in CP, 600 in VP*/ GD_INT_GET(TRADE_ROUTE_BASE_PRODUCTION_VALUE);
+					iValueTimes100 = /*300 in CP, 600 in VP*/ GD_INT_GET(TRADE_ROUTE_BASE_PRODUCTION_VALUE);
 
-					iValue += GetTradeConnectionPolicyValueTimes100(kTradeConnection, eYield);
-					iValue += GetTradeConnectionOtherTraitValueTimes100(kTradeConnection, eYield, false);
-					iValue += GC.getEraInfo(GET_PLAYER(kTradeConnection.m_eDestOwner).GetCurrentEra())->getTradeRouteProductionBonusTimes100();
-					iValue *= (GC.getEraInfo(GC.getGame().getStartEra())->getConstructPercent() + GC.getEraInfo(GC.getGame().getStartEra())->getTrainPercent()) / 2;
-					iValue /= 100;
+					iValueTimes100 += GetTradeConnectionPolicyValueTimes100(kTradeConnection, eYield);
+					iValueTimes100 += GetTradeConnectionOtherTraitValueTimes100(kTradeConnection, eYield, false);
+					iValueTimes100 += GC.getEraInfo(GET_PLAYER(kTradeConnection.m_eDestOwner).GetCurrentEra())->getTradeRouteProductionBonusTimes100();
+					iValueTimes100 *= (GC.getEraInfo(GC.getGame().getStartEra())->getConstructPercent() + GC.getEraInfo(GC.getGame().getStartEra())->getTrainPercent()) / 2;
+					iValueTimes100 /= 100;
 
 					CvCity* pOriginCity = NULL;
 					CvPlot* pStartPlot = GC.getMap().plot(kTradeConnection.m_iOriginX, kTradeConnection.m_iOriginY);
@@ -4274,34 +4274,34 @@ int CvPlayerTrade::GetTradeConnectionValueTimes100 (const TradeConnection& kTrad
 						if (iStartCityPop > iEndCityPop)
 						{
 							int iDelta = ((iStartCityPop - iEndCityPop) / 3);
-							iValue += max((iDelta * 100), 100);
+							iValueTimes100 += max((iDelta * 100), 100);
 						}
 					}
 
 					if (GET_PLAYER(kTradeConnection.m_eDestOwner).GetPlayerTraits()->IsConquestOfTheWorld() && GET_PLAYER(kTradeConnection.m_eDestOwner).isGoldenAge())
 					{
-						iValue *= 2;
+						iValueTimes100 *= 2;
 					}
 
 					if (pOriginCity != NULL)
 					{
-						iValue += pOriginCity->GetYieldFromInternalTR(YIELD_PRODUCTION) * 100;
+						iValueTimes100 += pOriginCity->GetYieldFromInternalTR(YIELD_PRODUCTION) * 100;
 					}
 
-					int iModifier = 100;
-					int iDistanceModifier = GetTradeConnectionDistanceValueModifierTimes100(kTradeConnection);
-					int iDomainModifier = GetTradeConnectionDomainValueModifierTimes100(kTradeConnection, eYield);
-					iModifier -= iDistanceModifier;
-					iModifier += iDomainModifier;
-					iModifier += GET_PLAYER(kTradeConnection.m_eDestOwner).GetPlayerPolicies()->GetNumericModifier(POLICYMOD_INTERNAL_TRADE_MODIFIER);
+					int iModifierTimes100 = 100;
+					int iDistanceModifierTimes100 = GetTradeConnectionDistanceValueModifierTimes100(kTradeConnection);
+					int iDomainModifierTimes100 = GetTradeConnectionDomainValueModifierTimes100(kTradeConnection, eYield);
+					iModifierTimes100 -= iDistanceModifierTimes100;
+					iModifierTimes100 += iDomainModifierTimes100;
+					iModifierTimes100 += GET_PLAYER(kTradeConnection.m_eDestOwner).GetPlayerPolicies()->GetNumericModifier(POLICYMOD_INTERNAL_TRADE_MODIFIER);
 
 					if (pOriginCity != NULL && (pOriginCity == GET_PLAYER(kTradeConnection.m_eOriginOwner).getCapitalCity() || pOriginCity->GetCityReligions()->IsHolyCityAnyReligion()))
 					{
-						iModifier += GET_PLAYER(kTradeConnection.m_eOriginOwner).GetPlayerPolicies()->GetNumericModifier(POLICYMOD_INTERNAL_TRADE_CAPITAL_MODIFIER);
+						iModifierTimes100 += GET_PLAYER(kTradeConnection.m_eOriginOwner).GetPlayerPolicies()->GetNumericModifier(POLICYMOD_INTERNAL_TRADE_CAPITAL_MODIFIER);
 					}
 
-					iValue *= iModifier;
-					iValue /= 100;
+					iValueTimes100 *= iModifierTimes100;
+					iValueTimes100 /= 100;
 				}
 				break;
 			case TRADE_CONNECTION_WONDER_RESOURCE:
@@ -4313,7 +4313,7 @@ int CvPlayerTrade::GetTradeConnectionValueTimes100 (const TradeConnection& kTrad
 		}
 	}
 
-	return iValue;
+	return iValueTimes100;
 }
 
 //	--------------------------------------------------------------------------------
@@ -5056,7 +5056,7 @@ bool CvPlayerTrade::PlunderTradeRoute(int iTradeConnectionID, CvUnit* pUnit)
 	TeamTypes eOwningTeam = GET_PLAYER(eOwningPlayer).getTeam();
 	TeamTypes eDestTeam = GET_PLAYER(eDestPlayer).getTeam();
 	CvPlot* pPlunderPlot = GC.getMap().plot(pTradeConnection->m_aPlotList[pTradeConnection->m_iTradeUnitLocationIndex].m_iX, pTradeConnection->m_aPlotList[pTradeConnection->m_iTradeUnitLocationIndex].m_iY);
-	int iDomainModifier = GetTradeConnectionDomainValueModifierTimes100(*pTradeConnection, YIELD_GOLD);
+	int iDomainModifierTimes100 = GetTradeConnectionDomainValueModifierTimes100(*pTradeConnection, YIELD_GOLD);
 
 	// add trade connnection to broken list
 	GET_PLAYER(eOwningPlayer).GetTrade()->AddTradeConnectionWasPlundered(*pTradeConnection);
@@ -5077,7 +5077,7 @@ bool CvPlayerTrade::PlunderTradeRoute(int iTradeConnectionID, CvUnit* pUnit)
 	}
 
 	int iPlunderGoldValue = /*100*/ GD_INT_GET(TRADE_ROUTE_BASE_PLUNDER_GOLD);
-	iPlunderGoldValue *= 100 + iDomainModifier;
+	iPlunderGoldValue *= 100 + iDomainModifierTimes100;
 	iPlunderGoldValue /= 100;
 
 	iPlunderGoldValue *= GC.getGame().getGameSpeedInfo().getInstantYieldPercent();
@@ -6182,16 +6182,16 @@ void CvTradeAI::GetPrioritizedTradeRoutes(TradeConnectionList& aTradeConnectionL
 	// If no priority target, simply target below average cities
 	if (!bFoundPriorityTarget)
 	{
-		int iAvgProd = 0;
+		int iAvgProdTimes100 = 0;
 		for (CvCity* pCity = m_pPlayer->firstCity(&iCityLoop); pCity != NULL; pCity = m_pPlayer->nextCity(&iCityLoop))
 		{
-			iAvgProd += pCity->getBaseYieldRateTimes100(YIELD_PRODUCTION);
+			iAvgProdTimes100 += pCity->getBaseYieldRateTimes100(YIELD_PRODUCTION);
 		}
-		iAvgProd /= m_pPlayer->getNumCities();
+		iAvgProdTimes100 /= m_pPlayer->getNumCities();
 
 		for (CvCity* pCity = m_pPlayer->firstCity(&iCityLoop); pCity != NULL; pCity = m_pPlayer->nextCity(&iCityLoop))
 		{
-			if (pCity->getBaseYieldRateTimes100(YIELD_PRODUCTION) < iAvgProd)
+			if (pCity->getBaseYieldRateTimes100(YIELD_PRODUCTION) < iAvgProdTimes100)
 				siProductionTargetCities.insert(pCity->GetID());
 		}
 	}
@@ -6213,17 +6213,17 @@ void CvTradeAI::GetPrioritizedTradeRoutes(TradeConnectionList& aTradeConnectionL
 	if (!m_pPlayer->IsEmpireUnhappy() || m_pPlayer->GetUnhappinessFromFamine() > 0)
 	{
 		// - Find avg city food yield
-		int iAvgFood = 0;
+		int iAvgFoodTimes100 = 0;
 		int iCityLoop = 0;
 		for (CvCity* pCity = m_pPlayer->firstCity(&iCityLoop); pCity != NULL; pCity = m_pPlayer->nextCity(&iCityLoop))
 		{
-			iAvgFood += pCity->getBaseYieldRateTimes100(YIELD_FOOD);
+			iAvgFoodTimes100 += pCity->getBaseYieldRateTimes100(YIELD_FOOD);
 		}
-		iAvgFood /= m_pPlayer->getNumCities();
+		iAvgFoodTimes100 /= m_pPlayer->getNumCities();
 
 		for (CvCity* pCity = m_pPlayer->firstCity(&iCityLoop); pCity != NULL; pCity = m_pPlayer->nextCity(&iCityLoop))
 		{
-			if (pCity->getBaseYieldRateTimes100(YIELD_FOOD) < iAvgFood || pCity->GetUnhappinessFromFamine() > 0)
+			if (pCity->getBaseYieldRateTimes100(YIELD_FOOD) < iAvgFoodTimes100 || pCity->GetUnhappinessFromFamine() > 0)
 			{
 				siFoodTargetCities.insert(pCity->GetID());
 			}
@@ -6660,7 +6660,7 @@ CvTradeAI::TRSortElement CvTradeAI::ScoreInternationalTR(const TradeConnection& 
 	CvPlayerTrade* pOtherPlayerTrade = GET_PLAYER(kTradeConnection.m_eDestOwner).GetTrade();
 
 	// gold
-	int iGoldAmount = pPlayerTrade->GetTradeConnectionValueTimes100(kTradeConnection, YIELD_GOLD, true);
+	int iGoldAmountTimes100 = pPlayerTrade->GetTradeConnectionValueTimes100(kTradeConnection, YIELD_GOLD, true);
 	
 	int iPlayerEra = max((int)m_pPlayer->GetCurrentEra(), 1);
 	int iOtherPlayerEra = max((int)GET_PLAYER(kTradeConnection.m_eDestOwner).GetCurrentEra(), 1);
@@ -6674,13 +6674,13 @@ CvTradeAI::TRSortElement CvTradeAI::ScoreInternationalTR(const TradeConnection& 
 		iTraitGold += GET_PLAYER(kTradeConnection.m_eDestOwner).GetPlayerTraits()->GetYieldFromRouteMovementInForeignTerritory(YIELD_GOLD, true) * iPlayerEra;
 
 		// We divide by 2 here, because the trade unit spends half of its time in foreign territory (rough estimate)
-		iGoldAmount += iTraitGold / 2;
+		iGoldAmountTimes100 += iTraitGold * 100 / 2;
 	}
 
 	//emphasize gold if we're in the red
 	int iGPT = m_pPlayer->GetTreasury()->CalculateBaseNetGold();
 	if(iGPT < -1)
-		iGoldAmount *= (int)sqrt((float)-iGPT);
+		iGoldAmountTimes100 *= (int)sqrt((float)-iGPT);
 
 	// if a city is impoverished, let's send trade routes from there
 	if (MOD_BALANCE_VP)
@@ -6688,7 +6688,7 @@ CvTradeAI::TRSortElement CvTradeAI::ScoreInternationalTR(const TradeConnection& 
 		int iPoverty = pFromCity->GetPoverty(false);
 		if (iPoverty > 0)
 		{
-			iGoldAmount += iPoverty * 10;
+			iGoldAmountTimes100 += iPoverty * 10 * 100;
 		}
 	}
 
@@ -6697,7 +6697,7 @@ CvTradeAI::TRSortElement CvTradeAI::ScoreInternationalTR(const TradeConnection& 
 	{
 		int iTurnsToComplete = GC.getGame().GetGameTrade()->GetTradeRouteTurns(pFromCity, pToCity, kTradeConnection.m_eDomain, NULL);
 		ASSERT(iTurnsToComplete > 0);
-		iGoldAmount += pFromCity->GetYieldFromInternationalTREnd(YIELD_GOLD) / iTurnsToComplete;
+		iGoldAmountTimes100 += pFromCity->GetYieldFromInternationalTREnd(YIELD_GOLD) * 100 / iTurnsToComplete;
 	}
 
 	//If we are somewhat influential, let's count that here.
@@ -6708,21 +6708,21 @@ CvTradeAI::TRSortElement CvTradeAI::ScoreInternationalTR(const TradeConnection& 
 		{
 			if(pFromCity->GetLandTourismBonus() > 0)
 			{
-				iGoldAmount += pFromCity->GetLandTourismBonus();
+				iGoldAmountTimes100 += pFromCity->GetLandTourismBonus() * 100;
 				//If our influence is pretty good, double the bonus. Not if we're already influential, though.
 				if(GET_PLAYER(kTradeConnection.m_eDestOwner).isMajorCiv() && GET_PLAYER(kTradeConnection.m_eOriginOwner).GetCulture()->GetInfluenceLevel(kTradeConnection.m_eDestOwner) >= INFLUENCE_LEVEL_FAMILIAR && GET_PLAYER(kTradeConnection.m_eOriginOwner).GetCulture()->GetInfluenceLevel(kTradeConnection.m_eDestOwner) < INFLUENCE_LEVEL_INFLUENTIAL)
 				{
 					if (GET_PLAYER(kTradeConnection.m_eOriginOwner).GetCulture()->GetCivLowestInfluence(/*bCheckOpenBorders*/ false, /*bExcludeWar*/ true) == kTradeConnection.m_eDestOwner)
 					{
-						iGoldAmount += pFromCity->GetLandTourismBonus() * 1000;
+						iGoldAmountTimes100 += pFromCity->GetLandTourismBonus() * 100 * 1000;
 					}
 					else if (GET_PLAYER(kTradeConnection.m_eOriginOwner).GetCulture()->GetInfluenceTrend(kTradeConnection.m_eDestOwner) >= INFLUENCE_TREND_RISING)
 					{
-						iGoldAmount += pFromCity->GetLandTourismBonus() * 500;
+						iGoldAmountTimes100 += pFromCity->GetLandTourismBonus() * 100 * 500;
 					}
 					else
 					{
-						iGoldAmount += pFromCity->GetLandTourismBonus() * 250;
+						iGoldAmountTimes100 += pFromCity->GetLandTourismBonus() * 100 * 250;
 					}
 				}
 			}
@@ -6732,28 +6732,28 @@ CvTradeAI::TRSortElement CvTradeAI::ScoreInternationalTR(const TradeConnection& 
 		{
 			if(pFromCity->GetSeaTourismBonus() > 0)
 			{
-				iGoldAmount += pFromCity->GetSeaTourismBonus();
+				iGoldAmountTimes100 += pFromCity->GetSeaTourismBonus() * 100;
 				//If our influence is pretty good, double the bonus. Not if we're already influential, though.
 				if(GET_PLAYER(kTradeConnection.m_eDestOwner).isMajorCiv() && GET_PLAYER(kTradeConnection.m_eOriginOwner).GetCulture()->GetInfluenceLevel(kTradeConnection.m_eDestOwner) >= INFLUENCE_LEVEL_FAMILIAR && GET_PLAYER(kTradeConnection.m_eOriginOwner).GetCulture()->GetInfluenceLevel(kTradeConnection.m_eDestOwner) < INFLUENCE_LEVEL_INFLUENTIAL)
 				{
 					if (GET_PLAYER(kTradeConnection.m_eOriginOwner).GetCulture()->GetCivLowestInfluence(/*bCheckOpenBorders*/ false, /*bExcludeWar*/ true) == kTradeConnection.m_eDestOwner)
 					{
-						iGoldAmount += pFromCity->GetSeaTourismBonus() * 1000;
+						iGoldAmountTimes100 += pFromCity->GetSeaTourismBonus() * 100 * 1000;
 					}
 					else if (GET_PLAYER(kTradeConnection.m_eOriginOwner).GetCulture()->GetInfluenceTrend(kTradeConnection.m_eDestOwner) >= INFLUENCE_TREND_RISING)
 					{
-						iGoldAmount += pFromCity->GetSeaTourismBonus() * 500;
+						iGoldAmountTimes100 += pFromCity->GetSeaTourismBonus() * 100 * 500;
 					}
 					else
 					{
-						iGoldAmount += pFromCity->GetSeaTourismBonus() * 250;
+						iGoldAmountTimes100 += pFromCity->GetSeaTourismBonus() * 100 * 250;
 					}
 				}
 			}
 		}
 	}
 
-	int iOtherGoldAmount = pOtherPlayerTrade->GetTradeConnectionValueTimes100(kTradeConnection, YIELD_GOLD, false);
+	int iOtherGoldAmountTimes100 = pOtherPlayerTrade->GetTradeConnectionValueTimes100(kTradeConnection, YIELD_GOLD, false);
 
 	if (MOD_TRAITS_YIELD_FROM_ROUTE_MOVEMENT_IN_FOREIGN_TERRITORY)
 	{
@@ -6763,12 +6763,12 @@ CvTradeAI::TRSortElement CvTradeAI::ScoreInternationalTR(const TradeConnection& 
 		iTraitGold += GET_PLAYER(kTradeConnection.m_eDestOwner).GetPlayerTraits()->GetYieldFromRouteMovementInForeignTerritory(YIELD_GOLD, false) * iOtherPlayerEra;
 
 		// We divide by 2 here, because the trade unit spends half of its time in foreign territory (rough estimate)
-		iOtherGoldAmount += iTraitGold / 2;
+		iOtherGoldAmountTimes100 += iTraitGold * 100 / 2;
 	}
 
 	if (GET_PLAYER(kTradeConnection.m_eDestOwner).isMinorCiv())
 	{
-		iOtherGoldAmount = 0;
+		iOtherGoldAmountTimes100 = 0;
 	}
 
 	//If we are friends with the player, let's not care about how much gold they make.
@@ -6778,17 +6778,17 @@ CvTradeAI::TRSortElement CvTradeAI::ScoreInternationalTR(const TradeConnection& 
 	CivOpinionTypes eOpinion = m_pPlayer->GetDiplomacyAI()->GetCivOpinion(kTradeConnection.m_eDestOwner);
 	if (bFriendOrAlly || bStrategicTradePartner || eApproach == CIV_APPROACH_FRIENDLY || eOpinion >= CIV_OPINION_NEUTRAL)
 	{
-		iOtherGoldAmount /= 10;
+		iOtherGoldAmountTimes100 /= 10;
 	}
 
-	int iGoldDelta = iGoldAmount - iOtherGoldAmount;
+	int iGoldDeltaTimes100 = iGoldAmountTimes100 - iOtherGoldAmountTimes100;
 
 	// getting out of a logjam at the beginning of the game on an archipelago map
 	// if the player has made a trade unit but all the trade routes yields will be negative to the player
 	// still try to trade with some of the minor civs
-	if (iGoldDelta <= 0 && GET_PLAYER(kTradeConnection.m_eDestOwner).isMinorCiv())
+	if (iGoldDeltaTimes100 <= 0 && GET_PLAYER(kTradeConnection.m_eDestOwner).isMinorCiv())
 	{
-		iGoldDelta = 1;
+		iGoldDeltaTimes100 = 1;
 	}
 
 	// tech
@@ -7009,13 +7009,13 @@ CvTradeAI::TRSortElement CvTradeAI::ScoreInternationalTR(const TradeConnection& 
 	int iFlavorScience = m_pPlayer->GetGrandStrategyAI()->GetPersonalityAndGrandStrategy((FlavorTypes)GC.getInfoTypeForString("FLAVOR_SCIENCE"));
 	int iFlavorReligion = m_pPlayer->GetGrandStrategyAI()->GetPersonalityAndGrandStrategy((FlavorTypes)GC.getInfoTypeForString("FLAVOR_RELIGION"));
 	int iFlavorCulture = m_pPlayer->GetGrandStrategyAI()->GetPersonalityAndGrandStrategy((FlavorTypes)GC.getInfoTypeForString("FLAVOR_CULTURE"));
-	int iGoldScore = iGoldDelta / max(1, (10-iFlavorGold));
+	int iGoldScoreTimes100 = iGoldDeltaTimes100 / max(1, (10-iFlavorGold));
 	int iScienceScore = (iTechDelta *  iFlavorScience);
 	int iCultureScore = (iCultureDelta * iFlavorCulture);
 	int iReligionScore = (iReligionDelta * (iFlavorReligion / 2));
 
 	//add it all up
-	long long iScore = iGoldScore + iScienceScore + iCultureScore + iReligionScore;
+	long long iScore = iGoldScoreTimes100 + iScienceScore + iCultureScore + iReligionScore;
 
 	const STradePathInfo* pPathInfo = GC.getGame().GetGameTrade()->GetCachedTradePathInfo(pFromCity, pToCity, kTradeConnection.m_eDomain);
 	ASSERT(pPathInfo, "Trade route path valid, but no path found in cache");
@@ -7248,7 +7248,7 @@ CvTradeAI::TRSortElement CvTradeAI::ScoreInternationalTR(const TradeConnection& 
 
 	ret.m_iScore = (int)min(iScore, (long long)INT_MAX);
 	ret.m_iCultureScore = iCultureScore;
-	ret.m_iGoldScore = iGoldScore;
+	ret.m_iGoldScore = iGoldScoreTimes100;
 	ret.m_iScienceScore = iScienceScore;
 	ret.m_iReligionScore = iReligionScore;
 	return ret;
@@ -7284,12 +7284,12 @@ CvTradeAI::TRSortElement CvTradeAI::ScoreGoldInternalTR(const TradeConnection& k
 	CvPlayerTrade* pPlayerTrade = m_pPlayer->GetTrade();
 
 	// gold
-	int iGoldAmount = pPlayerTrade->GetTradeConnectionValueTimes100(kTradeConnection, YIELD_GOLD, true);
+	int iGoldAmountTimes100 = pPlayerTrade->GetTradeConnectionValueTimes100(kTradeConnection, YIELD_GOLD, true);
 
 	int iGPT = m_pPlayer->GetTreasury()->CalculateBaseNetGold();
 	if (iGPT <= 0)
 	{
-		iGoldAmount *= (iGPT * -2);
+		iGoldAmountTimes100 *= (iGPT * -2);
 	}
 
 	//if a city is impoverished, let's send trade routes from there (multiply based on amount of unhappiness).
@@ -7298,7 +7298,7 @@ CvTradeAI::TRSortElement CvTradeAI::ScoreGoldInternalTR(const TradeConnection& k
 		int iPoverty = pFromCity->GetPoverty(false);
 		if (iPoverty > 0)
 		{
-			iGoldAmount *= iPoverty * 10;
+			iGoldAmountTimes100 *= iPoverty * 10;
 		}
 	}
 
@@ -7326,7 +7326,7 @@ CvTradeAI::TRSortElement CvTradeAI::ScoreGoldInternalTR(const TradeConnection& k
 		int iIlliteracy = pFromCity->GetIlliteracy(false);
 		if (iIlliteracy > 0)
 		{
-			iAdjustedScienceAmount *= iIlliteracy * 10;
+			iAdjustedScienceAmount += iIlliteracy;
 		}
 	}
 
@@ -7353,7 +7353,7 @@ CvTradeAI::TRSortElement CvTradeAI::ScoreGoldInternalTR(const TradeConnection& k
 		int iBoredom = pFromCity->GetBoredom(false);
 		if (iBoredom > 0)
 		{
-			iAdjustedCultureAmount *= iBoredom * 10;
+			iAdjustedCultureAmount += iBoredom;
 		}
 	}
 
@@ -7398,13 +7398,13 @@ CvTradeAI::TRSortElement CvTradeAI::ScoreGoldInternalTR(const TradeConnection& k
 	int iFlavorScience = m_pPlayer->GetGrandStrategyAI()->GetPersonalityAndGrandStrategy((FlavorTypes)GC.getInfoTypeForString("FLAVOR_SCIENCE"));
 	int iFlavorReligion = m_pPlayer->GetGrandStrategyAI()->GetPersonalityAndGrandStrategy((FlavorTypes)GC.getInfoTypeForString("FLAVOR_RELIGION"));
 	int iFlavorCulture = m_pPlayer->GetGrandStrategyAI()->GetPersonalityAndGrandStrategy((FlavorTypes)GC.getInfoTypeForString("FLAVOR_CULTURE"));
-	int iGoldScore = iGoldAmount / max(1, (10 - iFlavorGold));
+	int iGoldScoreTimes100 = iGoldAmountTimes100 / max(1, (10 - iFlavorGold));
 	int iScienceScore = (iAdjustedScienceAmount *  iFlavorScience);
 	int iCultureScore = (iAdjustedCultureAmount * iFlavorCulture);
 	int iReligionScore = (iReligionDelta *  (iFlavorReligion / 2));
 
 	//add it all up
-	int iScore = iGoldScore + iScienceScore + iCultureScore + iReligionScore;
+	int iScore = iGoldScoreTimes100 + iScienceScore + iCultureScore + iReligionScore;
 
 	const STradePathInfo* pPathInfo = GC.getGame().GetGameTrade()->GetCachedTradePathInfo(pFromCity, pToCity, kTradeConnection.m_eDomain);
 	ASSERT(pPathInfo, "Trade route path valid, but no path found in cache");
@@ -7439,7 +7439,7 @@ CvTradeAI::TRSortElement CvTradeAI::ScoreGoldInternalTR(const TradeConnection& k
 	//finally
 	ret.m_iScore = iScore;
 	ret.m_iCultureScore = iCultureScore;
-	ret.m_iGoldScore = iGoldScore;
+	ret.m_iGoldScore = iGoldScoreTimes100;
 	ret.m_iScienceScore = iScienceScore;
 	ret.m_iReligionScore = iReligionScore;
 	return ret;
