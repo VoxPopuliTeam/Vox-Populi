@@ -12755,7 +12755,7 @@ int CvMinorCivAI::GetScienceFriendshipBonus()
 
 int CvMinorCivAI::GetScienceFriendshipBonusTimes100()
 {
-	int iResult = GET_PLAYER(m_pPlayer->GetID()).GetScienceTimes100() * /*25*/ GD_INT_GET(MINOR_CIV_SCIENCE_BONUS_MULTIPLIER);
+	int iResult = GET_PLAYER(m_pPlayer->GetID()).GetScienceTimes100WithoutDeficit() * /*25*/ GD_INT_GET(MINOR_CIV_SCIENCE_BONUS_MULTIPLIER);
 	iResult /= 100;
 
 	return iResult;
