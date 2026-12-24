@@ -66,6 +66,15 @@ local function SetTooltip(tooltip, strTooltip)
 	tooltip.CityViewTooltipGrid:DoAutoSize();
 end
 
+-- World Congress projects finish; only continuous processes must end the queue.
+local function IsContinuousProcess(eOrder, eItem)
+	if eOrder ~= OrderTypes.ORDER_MAINTAIN then
+		return false;
+	end
+	local kProcessInfo = GameInfo.Processes[eItem];
+	return not GameInfo.LeagueProjects{Process = kProcessInfo.Type}();
+end
+
 ---------------------------------------------------------------
 -- Set up update triggers
 -- Instead of updating instantly, use SetUpdate to update every few frames when update is needed
@@ -706,7 +715,7 @@ local function BuildProductionBox(pCity, ePlayer)
 		end);
 
 		Show(box);
-		return (eOrder == OrderTypes.ORDER_MAINTAIN);
+		return IsContinuousProcess(eOrder, eItem);
 	end
 
 	local iQueueLength = pCity:GetOrderQueueLength();
