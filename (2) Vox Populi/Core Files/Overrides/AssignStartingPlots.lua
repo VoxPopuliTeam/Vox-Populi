@@ -2239,9 +2239,10 @@ function ASP:PlaceImpactAndRipples(x, y)
 	self.playerCollisionData[impactPlotIndex] = true;
 
 	-- Place Ripples
+	local iMapW = Map.GetGridSize();
 	for iLoopX, iLoopY, iDistance in Plot_GetPlotCoordinatesInCircle(Map.GetPlot(x, y), #ripple_values) do
 		-- Record ripple data for this plot.
-		local iPlotIndex = GetLuaPlotIndexFromCoordinates(iLoopX, iLoopY);
+		local iPlotIndex = GetLuaPlotIndexFromCoordinates(iLoopX, iLoopY, iMapW);
 		if self.impactData[ImpactLayers.LAYER_MAJOR][iPlotIndex] > 0 then -- This plot is already in range of at least one other civ!
 			-- First choose the greater of the two, existing value or current ripple.
 			local iStrongerValue = math.max(self.impactData[ImpactLayers.LAYER_MAJOR][iPlotIndex], ripple_values[iDistance]);
@@ -3841,14 +3842,17 @@ function ASP:ExaminePlotForNaturalWondersEligibility(x, y)
 	for pNearPlot in Plot_GetPlotsInCircle(pPlot, 1, 3) do
 		if pNearPlot:GetPlotType() == PlotTypes.PLOT_LAND then
 			bHasLand = true;
+			break;
 		end
 	end
+
 	if not bHasLand then
 		return false, false;
 	end
 
 	-- Must be a decent city site
-	local fFertility = Plot_GetFertilityInRange(pPlot, 3);
+	-- GenerateCandidatePlotListsForSpecificNW sets the cache: the map does not change while it scans, so each plot is scored once
+	local fFertility = Plot_GetFertilityInRange(pPlot, 3, nil, self.tNaturalWonderPlotFertility);
 	if fFertility < 20 then
 		return false, false;
 	elseif fFertility < 28 then
@@ -3862,6 +3866,19 @@ function ASP:ExamineCandidatePlotForNaturalWondersEligibility(x, y)
 	return self:ExaminePlotForNaturalWondersEligibility(x, y);
 end
 ------------------------------------------------------------------------------
+--- Whether all six plots around (x, y) exist, i.e. the plot is not on a map edge
+--- @param x integer
+--- @param y integer
+--- @return boolean
+local function HasAllAdjacentPlots(x, y)
+	for direction = 1, 6 do
+		if not Map.PlotDirection(x, y, direction) then
+			return false;
+		end
+	end
+	return true;
+end
+------------------------------------------------------------------------------
 --- Check a candidate plot for eligibility to host the supplied wonder type.
 --- @param x integer
 --- @param y integer
@@ -3871,16 +3888,12 @@ function ASP:CanBeThisNaturalWonderType(x, y, kPlacementInfo)
 	local plot = Map.GetPlot(x, y);
 	local plotIndex = GetLuaPlotIndexFromCoordinates(x, y);
 
-	-- Check whether adjacent plots are valid
-	for direction = 1, 6 do
-		local adjPlot = Map.PlotDirection(x, y, direction);
-		if not adjPlot then
-			return false;
-		end
-	end
-
 	-- Use Custom Eligibility method if indicated.
 	if kPlacementInfo.EligibilityMethodNumber ~= -1 then
+		-- Custom methods read the adjacent plots, so check they exist first
+		if not HasAllAdjacentPlots(x, y) then
+			return false;
+		end
 		if NWCustomEligibility(x, y, kPlacementInfo.EligibilityMethodNumber) then
 			return true;
 		end
@@ -4282,6 +4295,11 @@ function ASP:CanBeThisNaturalWonderType(x, y, kPlacementInfo)
 		end
 	end
 
+	-- Checked last: it costs six engine calls and only fails on map edges
+	if not HasAllAdjacentPlots(x, y) then
+		return false;
+	end
+
 	-- This plot has survived all tests and is eligible to host this wonder type.
 	return true;
 end
@@ -4295,6 +4313,7 @@ function ASP:GenerateCandidatePlotListsForSpecificNW()
 	for i = 0, NUM_NATURAL_WONDERS - 1 do
 		tEligibilityLists[i] = {};
 	end
+	self.tNaturalWonderPlotFertility = {};
 	for y = 0, iH - 1 do
 		for x = 0, iW - 1 do
 			local landEligibility, seaEligibility = self:ExaminePlotForNaturalWondersEligibility(x, y);
@@ -4317,6 +4336,7 @@ function ASP:GenerateCandidatePlotListsForSpecificNW()
 			end
 		end
 	end
+	self.tNaturalWonderPlotFertility = nil;
 	return tEligibilityLists;
 end
 ------------------------------------------------------------------------------
@@ -4853,6 +4873,12 @@ function ASP:AssignCityStatesToRegionsOrToUninhabited()
 end
 ------------------------------------------------------------------------------
 function ASP:CanPlaceCityStateAt(x, y, area_ID, force_it, ignore_collisions)
+	-- Cheapest check first: a table lookup, before the ice ring and fertility below
+	local iPlotIndex = GetLuaPlotIndexFromCoordinates(x, y);
+	if self.impactData[ImpactLayers.LAYER_CITY_STATE][iPlotIndex] > 0 and not force_it then
+		return false;
+	end
+
 	local iW, iH = Map.GetGridSize();
 	local plot = Map.GetPlot(x, y);
 	if self.bArea and area_ID ~= -1 and area_ID ~= plot:GetArea() then
@@ -4880,14 +4906,9 @@ function ASP:CanPlaceCityStateAt(x, y, area_ID, force_it, ignore_collisions)
 	end
 
 	-- Reserve the best city sites for major civs
-	local fertility = Plot_GetFertilityInRange(plot, 2);
+	local fertility = Plot_GetFertilityInRange(plot, 2, nil, self.tCityStatePlotFertility);
 	if fertility > 30 then
 		-- print("CanPlaceCityStateAt: avoided fertility: ", fertility);
-		return false;
-	end
-
-	local iPlotIndex = GetLuaPlotIndexFromCoordinates(x, y);
-	if self.impactData[ImpactLayers.LAYER_CITY_STATE][iPlotIndex] > 0 and not force_it then
 		return false;
 	end
 
@@ -5088,6 +5109,11 @@ function ASP:PlaceCityStates()
 	-- This is because some city state placements are made in compensation for drawing
 	-- the short straw in regard to multiple regions being assigned the same luxury type.
 
+	-- Fertility of each plot, shared by all CanPlaceCityStateAt calls below.
+	-- Placing a city state only changes the plots it clears of ice, and
+	-- GenerateLuxuryPlotListsAtCitySite drops those from the table.
+	self.tCityStatePlotFertility = {};
+
 	self:AssignCityStatesToRegionsOrToUninhabited();
 
 	print("-"); print("--- City State Placement Results ---");
@@ -5205,6 +5231,8 @@ function ASP:PlaceCityStates()
 			print("-"); print("-"); print("ALERT: No eligible city state sites remain. DISCARDING", self.iNumCityStatesDiscarded, "city states. BYE BYE!"); print("-");
 		end
 	end
+
+	self.tCityStatePlotFertility = nil;
 end
 ------------------------------------------------------------------------------
 --- Similar to the version for normalizing civ starts, but less placed, no third-ring considerations and different weightings.
@@ -5627,7 +5655,7 @@ end
 --- @param radius integer
 function ASP:PlaceResourceImpact(x, y, impact_table_number, radius)
 	local impact_value = 99;
-	local _, iMapH = Map.GetGridSize();
+	local iMapW, iMapH = Map.GetGridSize();
 
 	-- Place Impact
 	local impactPlotIndex = GetLuaPlotIndexFromCoordinates(x, y);
@@ -5642,7 +5670,7 @@ function ASP:PlaceResourceImpact(x, y, impact_table_number, radius)
 	if radius > 0 and radius < iMapH / 2 then
 		for iLoopX, iLoopY, iDistance in Plot_GetPlotCoordinatesInCircle(Map.GetPlot(x, y), radius) do
 			local iRippleValue = radius - iDistance + 1;
-			local iPlotIndex = GetLuaPlotIndexFromCoordinates(iLoopX, iLoopY);
+			local iPlotIndex = GetLuaPlotIndexFromCoordinates(iLoopX, iLoopY, iMapW);
 			if impact_table_number == ImpactLayers.LAYER_CITY_STATE or
 				impact_table_number == ImpactLayers.LAYER_MARBLE or
 				impact_table_number == ImpactLayers.LAYER_IVORY then
@@ -5821,8 +5849,14 @@ function ASP:PlaceSpecificNumberOfResources(resource_ID, quantity, amount, ratio
 	local bIsLuxury = (Game.GetResourceUsageType(resource_ID) == ResourceUsageTypes.RESOURCEUSAGE_LUXURY);
 
 	-- Main loop
+	-- A plot skipped here stays skipped for the rest of this call: resources are only added, and impact values never go back to 0.
+	-- So each placement continues from where the previous one stopped, instead of scanning the list from the start.
+	local iNextIndex = 1;
 	for _ = 1, iNumResources do
-		for _, plotIndex in ipairs(plot_list) do
+		local bPlaced = false;
+		while not bPlaced and plot_list[iNextIndex] do
+			local plotIndex = plot_list[iNextIndex];
+			iNextIndex = iNextIndex + 1;
 			if not bCheckImpact or impact_table[plotIndex] == 0 then
 				local x, y = GetCoordinatesFromLuaPlotIndex(plotIndex);
 				local res_plot = Map.GetPlot(x, y);
@@ -5857,10 +5891,14 @@ function ASP:PlaceSpecificNumberOfResources(resource_ID, quantity, amount, ratio
 							local radius = GetRandomFromRangeInclusive(min_radius, max_radius);
 							self:PlaceResourceImpact(x, y, impact_table_number, radius);
 						end
-						break;
+						bPlaced = true;
 					end
 				end
 			end
+		end
+		if not bPlaced then
+			-- The whole list has been checked
+			break;
 		end
 	end
 	return iNumLeftToPlace;
@@ -6364,6 +6402,10 @@ function ASP:GenerateLuxuryPlotListsAtCitySite(x, y, radius, bRemoveFeatureIce)
 		if bRemoveFeatureIce then
 			if pLoopPlot:GetFeatureType() == FeatureTypes.FEATURE_ICE then
 				pLoopPlot:SetFeatureType(FeatureTypes.NO_FEATURE);
+				-- Its fertility changed: drop it from the city state placement table
+				if self.tCityStatePlotFertility then
+					self.tCityStatePlotFertility[pLoopPlot:GetIndex()] = nil;
+				end
 			end
 		-- Otherwise generate the plot lists.
 		else
