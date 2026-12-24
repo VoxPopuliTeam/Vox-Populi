@@ -729,7 +729,7 @@
 			<Text>Tarkhan were nobles and high-ranking commanders within the armies of the Xiongnu and Hunnic empires. The term spread throughout the languages and peoples of the steppes, appearing as a title within Turkic, Mongol and Iranian cultures, even becoming a common boys name. Analogous to modern day commanders, the Tarkhan were the protectors and conquerors of the Hunnic empire, spurring their civilization forward to greatness.</Text>
 		</Row>
 		<Row Tag="TXT_KEY_UNIT_TARKHAN_STRATEGY">
-			<Text></Text>
+			<Text>The Tarkhan requires no [ICON_RES_HORSE] Horses to train and heals your adjacent Units whenever it Pillages an Improvement. This makes it devastating on raids and City sieges, letting your army sustain its momentum and stay healthy while making it much harder for defenders to repel your invasion.[NEWLINE][NEWLINE]Beware that you will need [ICON_RES_HORSE] Horses again when upgrading it to a Knight, though!</Text>
 		</Row>
 
 		<Row Tag="TXT_KEY_BUILDING_ULTICUR">
@@ -742,7 +742,7 @@
 			<Text>The Huns' origins remain shrouded in mystery, but one clue to their Xiongnu heritage is their rule by an Ulticur, or "Six-Horns Council". The Ulticur was a small council of nobles, the most powerful men within the Hunnic Empire besides the emperor himself. Each was seated according to their standing with the emperor, with the emperor's favorite seated to his immediate right.[NEWLINE][NEWLINE]An emperor's legitimacy depended heavily on the tributes he could extract from the surrounding kingdoms and distribute to his nobles. It is surmised that insufficient tributes from the Chinese and other client tribes triggered the decline and disappearance of the Xiongnu in East Asia, only for them reappear as the Huns of Eastern Europe.</Text>
 		</Row>
 		<Row Tag="TXT_KEY_BUILDING_ULTICUR_STRATEGY">
-			<Text></Text>
+			<Text>The Ulticur grants bonus [ICON_HAPPINESS_1] Happiness and [ICON_PRODUCTION] Production toward Military Units in all Cities for every Major Civilization at war with your Empire. This rewards a highly aggressive playstyle and synergizes with your Unique Ability to inflict more and receive less War Weariness. Plan to stay at war for most of the game, and consider declaring multiple wars at once, ideally against distant Civilizations that cannot easily threaten your borders. It also boosts yields on all Stables and Arenas, so prioritize building them across your Empire.</Text>
 		</Row>
 
 		<!-- Inca -->
