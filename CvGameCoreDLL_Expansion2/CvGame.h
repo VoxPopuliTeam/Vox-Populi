@@ -144,7 +144,6 @@ public:
 	PlayerTypes getFirstAlivePlayer() const;
 
 	int getNumHumanPlayers();
-	int getNumHumansInHumanWars(PlayerTypes ignorePlayer = NO_PLAYER);
 	int getNumSequentialHumans(PlayerTypes ignorePlayer = NO_PLAYER);
 
 	int getGameTurn() const;
@@ -242,13 +241,11 @@ public:
 	void setAIAutoPlay(int iNewValue, PlayerTypes eReturnAsPlayer);
 	void changeAIAutoPlay(int iChange);
 
-	unsigned int getInitialTime() const;
 	void setInitialTime(unsigned int uiNewValue);
 
 	bool isScoreDirty() const;
 	void setScoreDirty(bool bNewValue);
 
-	TechTypes getOceanPassableTech() const;
 	bool isCircumnavigated() const;
 	void makeCircumnavigated();
 	bool circumnavigationAvailable() const;
@@ -265,16 +262,13 @@ public:
 	// DEPRECATED
 	int GetUnitedNationsCountdown() const;
 	void SetUnitedNationsCountdown(int iValue);
-	void ChangeUnitedNationsCountdown(int iChange);
 	int GetNumVictoryVotesTallied() const;
 	void SetNumVictoryVotesTallied(int iValue, bool bPreliminaryVote);
 	void ChangeNumVictoryVotesTallied(int iChange, bool bPreliminaryVote);
 	int GetNumVictoryVotesExpected() const;
-	void SetNumVictoryVotesExpected(int iValue);
 	TeamTypes GetVoteCast(TeamTypes eVotingTeam) const;
 	void SetVoteCast(TeamTypes eVotingTeam, TeamTypes eVote, bool bPreliminaryVote = false);
 	TeamTypes GetPreviousVoteCast(TeamTypes eVotingTeam) const;
-	void SetPreviousVoteCast(TeamTypes eVotingTeam, TeamTypes eVotingTarget);
 	int GetNumVotesForTeam(TeamTypes eTeam) const;
 	void SetNumVotesForTeam(TeamTypes eTeam, int iValue);
 	void ChangeNumVotesForTeam(TeamTypes eTeam, int iChange);
@@ -324,9 +318,7 @@ public:
 	};
 
 	bool getPbemTurnSent() const;
-	void setPbemTurnSent(bool bNewValue);
 
-	bool getHotPbemBetweenTurns() const;
 	void setHotPbemBetweenTurns(bool bNewValue);
 
 	bool isPlayerOptionsSent() const;
@@ -341,7 +333,6 @@ public:
 
 	const CvHandicapInfo& getHandicapInfo() const;
 	HandicapTypes getHandicapType() const;
-	void setHandicapType(HandicapTypes eHandicap);
 
 	PlayerTypes getPausePlayer();
 	bool isPaused();
@@ -376,14 +367,11 @@ public:
 	void setVictoryRandomizationDone(bool bValue);
 
 	bool isVictoryAvailable(VictoryTypes eVictory) const;
-	int GetNextAvailableVictoryCompetitionRank(VictoryTypes eVictory) const;
 	void DoPlaceTeamInVictoryCompetition(VictoryTypes eNewVictory, TeamTypes eTeam);
 	TeamTypes getTeamVictoryRank(VictoryTypes eNewVictory, int iRank) const;
 	void setTeamVictoryRank(VictoryTypes eNewVictory, int iRank, TeamTypes eTeam);
 
 	int GetWorldMilitaryStrengthAverage(PlayerTypes ePlayer, bool bIncludeMe, bool bIncludeOnlyKnown);
-
-	int GetResearchLeftToTech(TeamTypes eTeam, TechTypes eTech);
 
 	GameStateTypes getGameState();
 	void setGameState(GameStateTypes eNewValue);
@@ -395,9 +383,6 @@ public:
 
 	const CvGameSpeedInfo& getGameSpeedInfo() const;
 	GameSpeedTypes getGameSpeedType() const;
-
-	int getEndTurnMessagesReceived(int iIndex);
-	void incrementEndTurnMessagesReceived(int iIndex);
 
 	PlayerTypes getRankPlayer(int iRank);
 	void setRankPlayer(int iRank, PlayerTypes ePlayer);
@@ -466,7 +451,6 @@ public:
 
 	CvRandom& getJonRand();
 	int getJonRandNum(int iNum, const char* pszLog);
-	int getJonRandNumVA(int iNum, const char* pszLog, ...);
 	int getAsyncRandNum(int iNum, const char* pszLog);
 
 	/// Generates a pseudo-random 32-bit number using the game's current state and an extra seed.
@@ -591,7 +575,6 @@ public:
 	void DoBarbCountdown();
 
 	void SetLastTurnCSAnnexed(int iValue);
-	int GetLastTurnCSAnnexed() const;
 
 	template<typename Game, typename Visitor>
 	static void Serialize(Game& game, Visitor& visitor);
@@ -615,11 +598,9 @@ public:
 
 	int getPlotExtraYield(int iX, int iY, YieldTypes eYield) const;
 	void setPlotExtraYield(int iX, int iY, YieldTypes eYield, int iExtraYield);
-	void removePlotExtraYield(int iX, int iY);
 
 	int getPlotExtraCost(int iX, int iY) const;
 	void changePlotExtraCost(int iX, int iY, int iCost);
-	void removePlotExtraCost(int iX, int iY);
 
 	bool isCivEverActive(CivilizationTypes eCivilization) const;
 	bool isLeaderEverActive(LeaderHeadTypes eLeader) const;
@@ -631,7 +612,6 @@ public:
 
 	ImprovementTypes GetBarbarianCampImprovementType();
 	int GetBarbarianReleaseTurn() const;
-	void SetBarbarianReleaseTurn(int iValue);
 
 	UnitTypes GetRandomUniqueUnitType(bool bIncludeCivsInGame, bool bIncludeStartEra, bool bIncludeOldEras, bool bIncludeRanged, bool bCoastal, int iPlotX, int iPlotY);
 
@@ -672,11 +652,8 @@ public:
 	void DoTestConquestVictory();
 
 	PlayerTypes GetBestWondersPlayer();
-	void SetBestWondersPlayer(PlayerTypes ePlayer, int iWonderCount);
 	PlayerTypes GetBestPoliciesPlayer();
-	void SetBestPoliciesPlayer(PlayerTypes ePlayer, int iPolicyCount);
 	PlayerTypes GetBestGreatPeoplePlayer();
-	void SetBestGreatPeoplePlayer(PlayerTypes ePlayer, int iGreatPeopleCount);
 
 	bool IsEndGameTechResearched() const;
 	void SetEndGameTechResearched(bool bValue);
@@ -1013,7 +990,6 @@ protected:
 
 	void setInitialItems(CvGameInitialItemsOverrides& kInitialItemOverrides);
 	void CheckGenerateArchaeology();
-	void regenerateMap();
 
 	void testExtendedGame();
 
