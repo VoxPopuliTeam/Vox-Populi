@@ -14,6 +14,7 @@
 #include "CvMinorCivAI.h"
 #include "CvDiplomacyAI.h"
 #include "CvInfosSerializationHelper.h"
+#include "CvEnumMapSerialization.h"
 // include this after all other headers
 #include "LintFree.h"
 
@@ -65,6 +66,7 @@ void CvWonderProductionAI::Reset()
 template<typename WonderProductionAI, typename Visitor>
 void CvWonderProductionAI::Serialize(WonderProductionAI& wonderProductionAI, Visitor& visitor)
 {
+	visitor(wonderProductionAI.m_piLatestFlavorValues);
 	visitor(wonderProductionAI.m_WonderAIWeights);
 }
 
