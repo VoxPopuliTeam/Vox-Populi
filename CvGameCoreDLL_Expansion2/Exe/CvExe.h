@@ -99,6 +99,15 @@ namespace Exe
 	//! terrain (nothing changed).
 	Reason CanCompactTerrain();
 	Reason TryCompactTerrain();
+
+	//! DX9: the renderer draws the 3D map with its own 2048x2048 depth
+	//! buffer, so a window wider or taller than 2048 shows no map past that
+	//! edge. TryFitDepthBufferToScreen replaces that buffer with one as big
+	//! as the back buffer. The renderer makes its 2048x2048 buffer again on
+	//! every device reset, so call it every frame; it changes nothing while
+	//! the buffer fits. UI thread only. Does not log a refusal.
+	Reason CanFitDepthBufferToScreen();
+	Reason TryFitDepthBufferToScreen();
 }
 
 #endif // CV_EXE_H

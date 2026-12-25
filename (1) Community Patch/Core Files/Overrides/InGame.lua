@@ -24,6 +24,7 @@ local alertTable = {};
 local mustRefreshAlerts = false;
 
 local g_IsGrowingUICommandStream = true
+local g_IsFittingDepthBuffer = Exe.CanFitDepthBufferToScreen()
 
 local bHideDebug = true;
 local g_ShowWorkerRecommendation = not Game.IsNetworkMultiPlayer();
@@ -1079,6 +1080,16 @@ function OnUpdate(fDTime)
 
 		if ok or reason ~= "pending" then
 			g_IsGrowingUICommandStream = false
+		end
+	end
+
+	-- DX9: the game's depth buffer is 2048x2048 and is made again on each
+	-- device reset; without this the map ends at x = 2048 in wider windows
+	if g_IsFittingDepthBuffer then
+		local ok, reason = Exe.TryFitDepthBufferToScreen()
+
+		if not ok and reason ~= "unavailable" then
+			g_IsFittingDepthBuffer = false
 		end
 	end
 

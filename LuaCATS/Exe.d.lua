@@ -88,3 +88,17 @@ function Exe.CanGetUICommandStreamUsage() end
 --- @return ExeRefusal reason
 --- @overload fun(): true, { used: number, capacity: number }
 function Exe.TryGetUICommandStreamUsage() end
+
+--- Whether TryFitDepthBufferToScreen would work now. DX9 only.
+--- @return boolean ok
+--- @return ExeRefusal? reason
+function Exe.CanFitDepthBufferToScreen() end
+
+--- DX9: gives the 3D map a depth buffer as big as the window. The game's
+--- own is 2048x2048, so in a window wider or taller than 2048 the map ends
+--- at that edge. The game makes its own again whenever the window size
+--- changes or the device is reset: call once per frame (it does nothing
+--- while the buffer fits).
+--- @return boolean ok
+--- @return ExeRefusal? reason
+function Exe.TryFitDepthBufferToScreen() end
