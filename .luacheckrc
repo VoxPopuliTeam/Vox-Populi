@@ -218,5 +218,7 @@ files["**/Overrides/**"] = {
 		"TestMembership",
 		-- copies of base-game include functions
 		"ApplyGenericEntrySettings", "VecSub",
+		-- MPGameDefaults (base-game include)
+		"ResetMultiplayerOptions",
 	},
 }
