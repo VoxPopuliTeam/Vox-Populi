@@ -436,7 +436,7 @@ protected:
 	map<int, PlannedRoute> m_bestRouteForPlot;
 	set<int> m_canalWantedPlots; //serialized
 	vector<BuilderDirective> m_directives;
-	map<int, BuilderDirective> m_assignedDirectives;
+	map<int, BuilderDirective> m_assignedDirectives; // serialized, CvUnit::DoFinishBuildIfSafe needs it before the next update
 	map<const CvCity*, int> m_worstCityPlotValues;
 	std::tr1::unordered_map<ImprovementTypes, std::tr1::unordered_map<YieldTypes, int>> m_futureYieldBonuses;
 
