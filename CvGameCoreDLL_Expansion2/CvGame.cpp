@@ -69,6 +69,7 @@ extern "C" __declspec(dllimport) long __stdcall CoCreateGuid(GUID* pguid);
 #include "CvCityManager.h"
 #include "CvPlayerManager.h"
 #include "CvDllContext.h"
+#include "Exe/CvExe.h"
 
 #include "CvSpanSerialization.h"
 #include "CvEnumMapSerialization.h"
@@ -1231,6 +1232,10 @@ void CvGame::uninit()
 	m_bSavedOnce = false;
 #endif
 	m_bFinalInitialized = false;
+#if defined(MOD_GLOBAL_MAX_MAJOR_CIVS)
+	for (int iI = 0; iI < MAX_MAJOR_CIVS; iI++)
+		m_aiLeaderSceneTurn[iI] = -1;
+#endif
 	m_eWaitDiploPlayer = NO_PLAYER;
 	m_bPbemTurnSent = false;
 	m_bHotPbemBetweenTurns = false;
@@ -6243,6 +6248,48 @@ void CvGame::setFinalInitialized(bool bNewValue)
 	}
 }
 
+//	--------------------------------------------------------------------------------
+// The game loads the 3D leader scenes of AI players 0 to MAX_PREGAME_MAJOR_CIVS - 1 when a game starts or loads. Ask it for
+// the others right before they are shown for the first time: every scene that was loaded once keeps some memory.
+// Call this before each leader message.
+void CvGame::RequestLeaderScene(PlayerTypes ePlayer)
+{
+#if defined(MOD_GLOBAL_MAX_MAJOR_CIVS)
+	// network games show no leader scenes
+	if (ePlayer < 0 || ePlayer >= MAX_MAJOR_CIVS || isNetworkMultiPlayer())
+		return;
+
+	// The game handles a request at once, but a message only after the open leader screen closes. The scene on that screen
+	// must stay loaded, so let the game keep one more for every request since it came up. An open leader screen blocks the
+	// end of the player's turn, so it came up during this turn or the one before.
+	unsigned int uiRecentRequests = 0;
+	for (int iI = MAX_PREGAME_MAJOR_CIVS; iI < MAX_MAJOR_CIVS; iI++)
+	{
+		if (m_aiLeaderSceneTurn[iI] != -1 && m_aiLeaderSceneTurn[iI] >= getGameTurn() - 1)
+			uiRecentRequests++;
+	}
+
+	const bool bRequest = ePlayer >= MAX_PREGAME_MAJOR_CIVS && m_aiLeaderSceneTurn[ePlayer] == -1;
+	if (Exe::TryKeepMoreLeaderScenes(uiRecentRequests + (bRequest ? 1 : 0)) != Exe::REASON_OK || !bRequest)
+		return;
+
+	gDLL->NotifySpecificAILeaderInGame(ePlayer);
+	m_aiLeaderSceneTurn[ePlayer] = getGameTurn();
+#endif
+}
+
+//	--------------------------------------------------------------------------------
+// Whether RequestLeaderScene asked the game for this player's 3D leader scene in this game. The leader screens show the
+// leader's picture for players past MAX_PREGAME_MAJOR_CIVS - 1 whose scene was never asked for: network games, or an EXE
+// whose leader scene limit the DLL cannot raise.
+bool CvGame::IsLeaderSceneRequested(PlayerTypes ePlayer) const
+{
+#if defined(MOD_GLOBAL_MAX_MAJOR_CIVS)
+	return ePlayer >= MAX_PREGAME_MAJOR_CIVS && ePlayer < MAX_MAJOR_CIVS && m_aiLeaderSceneTurn[ePlayer] != -1;
+#else
+	return false;
+#endif
+}
 
 //	--------------------------------------------------------------------------------
 bool CvGame::getPbemTurnSent() const

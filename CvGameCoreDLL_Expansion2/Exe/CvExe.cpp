@@ -127,6 +127,15 @@ const int CITY_ART_DIRTY_PALACE = 13;
 // Buildings with this PreferredDisplayPosition go to the Palace position
 const int CITY_ART_PALACE_POSITION = 32;
 
+const ExeSymbol LEADER_SCENE_SYMBOLS[] =
+{
+	EXE_g_MaxResidentLeaderScenes,
+};
+
+const DWORD LEADER_SCENES_NO_LIMIT = 0xFFFFFFFF;
+const DWORD LEADER_SCENES_LIMIT = 4;
+DWORD s_dwLeaderSceneLimit = 0; // without the ones kept on top; 0 until a game starts
+
 const ExeSymbol TERRAIN_RESERVE_SYMBOLS[] =
 {
 	EXE_g_cvTerrainSampler,
@@ -982,6 +991,69 @@ Exe::Reason Exe::TryCompactTerrain()
 		uiFreedKB, (unsigned int)(GetTickCount() - dwStart));
 
 	return eWords;
+}
+
+//------------------------------------------------------------------------------
+Exe::Reason Exe::CanLimitLeaderScenes()
+{
+	if (!MOD_BIN_HOOKS)
+	{
+		return REASON_BIN_HOOKS_OFF;
+	}
+
+	if (!HasSymbols(LEADER_SCENE_SYMBOLS, _countof(LEADER_SCENE_SYMBOLS)))
+	{
+		return REASON_UNSUPPORTED_EXE;
+	}
+
+	return REASON_OK;
+}
+
+Exe::Reason Exe::TryLimitLeaderScenes()
+{
+	const Reason eReason = CanLimitLeaderScenes();
+
+	if (eReason != REASON_OK)
+	{
+		return Refuse("TryLimitLeaderScenes", eReason);
+	}
+
+	DWORD* pdwLimit = ExeApi::g_MaxResidentLeaderScenes();
+
+	// A game played before this one may have left it raised
+	if (s_dwLeaderSceneLimit != 0)
+	{
+		*pdwLimit = s_dwLeaderSceneLimit;
+	}
+
+	// Leave a limit that the player or a lower quality set
+	if (*pdwLimit == LEADER_SCENES_NO_LIMIT)
+	{
+		*pdwLimit = LEADER_SCENES_LIMIT;
+		CUSTOMLOG("Exe: TryLimitLeaderScenes: keeping the last %u leader scenes",
+			(unsigned int)LEADER_SCENES_LIMIT);
+	}
+
+	s_dwLeaderSceneLimit = *pdwLimit;
+	return REASON_OK;
+}
+
+Exe::Reason Exe::TryKeepMoreLeaderScenes(unsigned int uiMore)
+{
+	const Reason eReason = CanLimitLeaderScenes();
+
+	if (eReason != REASON_OK)
+	{
+		return eReason;
+	}
+
+	if (s_dwLeaderSceneLimit == 0)
+	{
+		return REASON_UNAVAILABLE;
+	}
+
+	*ExeApi::g_MaxResidentLeaderScenes() = s_dwLeaderSceneLimit + uiMore;
+	return REASON_OK;
 }
 
 //------------------------------------------------------------------------------

@@ -8,6 +8,7 @@
 
 #include "CvGameCoreDLLPCH.h"
 #include "CvUnit.h"
+#include "CvDiplomacyRequests.h"
 
 #include "CvAStar.h"
 #include "CvAchievementUnlocker.h"
@@ -12873,7 +12874,7 @@ void CvUnit::PerformCultureBomb(int iRadius)
 
 					DLLUI->SetForceDiscussionModeQuitOnBack(true);		// Set force quit so that when discuss mode pops up the Back button won't go to leader root
 					const char* strText = pPlayer->GetDiplomacyAI()->GetDiploStringForMessage(DIPLO_MESSAGE_CULTURE_BOMBED);
-					gDLL->GameplayDiplomacyAILeaderMessage(pPlayer->GetID(), DIPLO_UI_STATE_BLANK_DISCUSSION, strText, LEADERHEAD_ANIM_HATE_NEGATIVE);
+					CvDiplomacyRequests::ShowLeaderMessage(pPlayer->GetID(), DIPLO_UI_STATE_BLANK_DISCUSSION, strText, LEADERHEAD_ANIM_HATE_NEGATIVE);
 				}
 			}
 		}

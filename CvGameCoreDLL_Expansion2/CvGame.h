@@ -314,6 +314,9 @@ public:
 	bool isFinalInitialized() const;
 	void setFinalInitialized(bool bNewValue);
 
+	void RequestLeaderScene(PlayerTypes ePlayer);
+	bool IsLeaderSceneRequested(PlayerTypes ePlayer) const;
+
 	bool IsWaitingForBlockingInput() const
 	{
 		return (m_eWaitDiploPlayer != NO_PLAYER);
@@ -862,6 +865,9 @@ protected:
 	bool m_bDebugMode;
 	bool m_bDebugModeCache;
 	bool m_bFinalInitialized;
+#if defined(MOD_GLOBAL_MAX_MAJOR_CIVS)
+	int m_aiLeaderSceneTurn[MAX_MAJOR_CIVS]; // turn RequestLeaderScene asked for it, -1 = not yet. Not saved: the game drops its scenes when it leaves a game
+#endif
 	bool m_bPbemTurnSent;
 	bool m_bHotPbemBetweenTurns;
 	bool m_bPlayerOptionsSent;

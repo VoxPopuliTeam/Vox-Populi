@@ -300,6 +300,10 @@ void CvDllGame::Init(HandicapTypes eHandicap)
 {
 	// Before the engine builds this game's map
 	Exe::TryReleaseTerrainReserve();
+#if defined(MOD_GLOBAL_MAX_MAJOR_CIVS)
+	// Before the engine loads the first leader scenes
+	Exe::TryLimitLeaderScenes();
+#endif
 	m_pGame->init(eHandicap);
 }
 //------------------------------------------------------------------------------
@@ -513,6 +517,9 @@ void CvDllGame::Read(FDataStream& kStream)
 {
 	// Before the load allocates the game's data and the engine builds its map
 	Exe::TryReleaseTerrainReserve();
+#if defined(MOD_GLOBAL_MAX_MAJOR_CIVS)
+	Exe::TryLimitLeaderScenes();
+#endif
 	m_pGame->Read(CvBufferedReadStream::Begin(kStream));
 	Exe::OnGameLoaded();
 }

@@ -274,6 +274,7 @@ protected:
 	static int lIsEverAttackedTutorial(lua_State* L);
 
 	static int lGameplayDiplomacyAILeaderMessage(lua_State* L);
+	static int lIsLeaderSceneRequested(lua_State* L);
 
 	static int lGetResourceUsageType(lua_State* L);
 

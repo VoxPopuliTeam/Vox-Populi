@@ -1372,8 +1372,6 @@
     <File md5="DB4760E989199CEA1C62FE3EDACCBB31" import="1">LUA/DiploList.lua</File>
     <File md5="67F4F6A874C0519432E97C82B8E999A0" import="1">LUA/HappinessInfo.lua</File>
     <File md5="EB1DABE644906CD1AA3312C36CE166AE" import="1">LUA/HappinessInfo.xml</File>
-    <File md5="187A9F0C5DB88126F9D672849F1FE7D7" import="1">LUA/LeaderHeadRoot.lua</File>
-    <File md5="F78BC96D218E6401821E6A8E5422E199" import="1">LUA/LeaderHeadRoot.xml</File>
     <File md5="690E3BDA1C64C7B210B7296E46E1A2F0" import="1">LUA/LoadScreen.lua</File>
     <File md5="682F9C799CF8109B56AA3C345C296FBF" import="1">LUA/LoadScreen.xml</File>
     <File md5="B0A3565E6A1D71A5D4056FB98C0489D5" import="1">LUA/NotificationPanel.lua</File>

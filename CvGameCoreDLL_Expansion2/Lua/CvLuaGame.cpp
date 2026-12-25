@@ -15,6 +15,7 @@
 //+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 #include "CvGameCoreDLLPCH.h"
 #include "../CvGameCoreDLLPCH.h"
+#include "../CvDiplomacyRequests.h"
 #include "../CustomMods.h"
 #include "CvLuaGame.h"
 #include "CvLuaArgsHandle.h"
@@ -279,6 +280,7 @@ void CvLuaGame::Register(ScriptingApiCollection::Object& kType)
 	Method(IsEverAttackedTutorial);
 
 	Method(GameplayDiplomacyAILeaderMessage);
+	Method(IsLeaderSceneRequested);
 
 	Method(GetResourceUsageType);
 
@@ -2020,8 +2022,16 @@ int CvLuaGame::lGameplayDiplomacyAILeaderMessage(lua_State* L)
 	const int iPlayer = lua_tointeger(L, 1);
 	const int eMessage = lua_tointeger(L, 2);
 	const int iData1 = lua_tointeger(L, 3);
-	gDLL->GameplayDiplomacyAILeaderMessage((PlayerTypes) iPlayer, DIPLO_UI_STATE_DEFAULT_ROOT, "TEMP", (LeaderheadAnimationTypes) eMessage, iData1);
+	CvDiplomacyRequests::ShowLeaderMessage((PlayerTypes) iPlayer, DIPLO_UI_STATE_DEFAULT_ROOT, "TEMP", (LeaderheadAnimationTypes) eMessage, iData1);
 
+	return 1;
+}
+//------------------------------------------------------------------------------
+//bool IsLeaderSceneRequested(PlayerTypes ePlayer);
+int CvLuaGame::lIsLeaderSceneRequested(lua_State* L)
+{
+	const PlayerTypes ePlayer = (PlayerTypes)lua_tointeger(L, 1);
+	lua_pushboolean(L, GC.getGame().IsLeaderSceneRequested(ePlayer));
 	return 1;
 }
 

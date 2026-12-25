@@ -115,6 +115,9 @@ namespace ExeApi
 	DWORD TerrainBlockGrid_Live();
 	DWORD TerrainBlockGrid_Blocks();
 
+	// ---- CvLeaderHeadSystem: how many 3D leader scenes stay loaded
+	DWORD* g_MaxResidentLeaderScenes();
+
 	// ---- CvZLibStream / FMemoryStream: the save stream; see
 	// CvExeAddresses.h
 	DWORD CvZLibStream_vftable();

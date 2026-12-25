@@ -195,6 +195,13 @@ void ExeApi::cvCityVisSystem_RemoveWonder(void* pThis, const void* pHandle,
 }
 
 //------------------------------------------------------------------------------
+DWORD* ExeApi::g_MaxResidentLeaderScenes()
+{
+	return reinterpret_cast<DWORD*>(
+		ExeSymbols::Get(EXE_g_MaxResidentLeaderScenes));
+}
+
+//------------------------------------------------------------------------------
 BYTE* ExeApi::g_cvTerrainSampler()
 {
 	return reinterpret_cast<BYTE*>(ExeSymbols::Get(EXE_g_cvTerrainSampler));
