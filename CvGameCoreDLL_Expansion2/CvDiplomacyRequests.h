@@ -43,11 +43,9 @@ public:
 	void Update(void);
 	void BeginTurn(void);
 	void EndTurn(void);
-#if defined(MOD_ACTIVE_DIPLOMACY)
 	void ActivateAllFrom(PlayerTypes eFromPlayer);
 	void CheckRemainingNotifications();
 	void ClearAllRequests();
-#endif
 	bool Add(PlayerTypes eFromPlayer, DiploUIStateTypes eDiploType, const char* pszMessage, LeaderheadAnimationTypes eAnimationType, int iExtraGameData = -1);
 
 	void  ActiveRequestComplete();
@@ -75,19 +73,15 @@ public:
 	static void SendRequest(PlayerTypes eFromPlayer, PlayerTypes eToPlayer, DiploUIStateTypes eDiploType, const char* pszMessage, LeaderheadAnimationTypes eAnimationType, int iExtraGameData = -1);
 	static void SendDealRequest(PlayerTypes eFromPlayer, PlayerTypes eToPlayer, CvDeal* pkDeal, DiploUIStateTypes eDiploType, const char* pszMessage, LeaderheadAnimationTypes eAnimationType, bool bRenew = false);
 
-#if defined(MOD_ACTIVE_DIPLOMACY)
 	static void DoAIMPDiplomacyWithHumans();
 
 	// activated human players since last human diplo check.
 	static std::vector<PlayerTypes> s_aDiploHumans;
-#endif
 	static bool HasActiveDiploRequestWithHuman(PlayerTypes eSourcePlayer);
 
 	//---------------------------------------PROTECTED MEMBER VARIABLES---------------------------------
 protected:
-#if defined(MOD_ACTIVE_DIPLOMACY)
 	void ActivateNext();
-#endif
 	void Send(PlayerTypes eFromPlayer, DiploUIStateTypes eDiploType, const char* pszMessage, LeaderheadAnimationTypes eAnimationType, int iExtraGameData = -1);
 
 	PlayerTypes m_ePlayer;

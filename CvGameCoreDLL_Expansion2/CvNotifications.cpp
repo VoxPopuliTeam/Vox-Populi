@@ -14,9 +14,7 @@
 #include "ICvDLLUserInterface.h"
 #include "CvEnumSerialization.h"
 #include "CvDllPlot.h"
-#if defined(MOD_ACTIVE_DIPLOMACY)
 #include "CvDiplomacyRequests.h"
-#endif
 
 // Include this after all other headers.
 #include "LintFree.h"
@@ -261,7 +259,6 @@ int CvNotifications::Add(NotificationTypes eNotificationType, const char* strMes
 	newNotification.m_bDismissed = false;
 	newNotification.m_bWaitExtraTurn = false;
 
-#if defined(MOD_ACTIVE_DIPLOMACY)
 	// Hack to get human-human deals showing with the diplomacy icon with proper civ background - otherwise they have the question mark background.
 	// Deals from AI are coming through with the sending player ID in m_iGameDataIndex, but humans have it in iX (and m_iGameDataIndex is -1). I can't see iX myself where I need it in the Lua so I am hacking it across here.
 	// There is probably something else afoot but this seems to work for the minute and appears safe.
@@ -270,7 +267,6 @@ int CvNotifications::Add(NotificationTypes eNotificationType, const char* strMes
 			newNotification.m_iGameDataIndex = iX;
 		}
 	}
-#endif
 
 	// Is this notification being added during the player's auto-moves and will it expire at the end of the turn?
 	// If so, set a flag so the notification will stick around for an extra turn.
@@ -890,7 +886,6 @@ void CvNotifications::Activate(Notification& notification)
 	break;
 	case NOTIFICATION_PLAYER_DEAL_RECEIVED:
 	{
-#if defined(MOD_ACTIVE_DIPLOMACY)
 		if(GC.getGame().isReallyNetworkMultiPlayer() && MOD_ACTIVE_DIPLOMACY)
 		{
 			// JdH => we need to switch behaviour for AI vs Human players.
@@ -914,9 +909,6 @@ void CvNotifications::Activate(Notification& notification)
 		{
 			GC.GetEngineUserInterface()->OpenPlayerDealScreen((PlayerTypes) notification.m_iX);
 		}
-#else
-		GC.GetEngineUserInterface()->OpenPlayerDealScreen((PlayerTypes) notification.m_iX);
-#endif
 	}
 	break;
 	case NOTIFICATION_FREE_GREAT_PERSON:
@@ -1711,7 +1703,6 @@ bool CvNotifications::IsNotificationExpired(int iIndex)
 	{
 		CvGame& game = GC.getGame();
 
-#if defined(MOD_ACTIVE_DIPLOMACY)
 		PlayerTypes eFrom = static_cast<PlayerTypes>(m_aNotifications[iIndex].m_iX);
 		if ((!GET_PLAYER(m_ePlayer).isHuman(ISHUMAN_AI_DIPLOMACY) || !GET_PLAYER(eFrom).isHuman(ISHUMAN_AI_DIPLOMACY)) && GC.getGame().isReallyNetworkMultiPlayer() && MOD_ACTIVE_DIPLOMACY)
 		{
@@ -1727,19 +1718,11 @@ bool CvNotifications::IsNotificationExpired(int iIndex)
 				return true;
 			}
 		}
-#else
-		if(!game.GetGameDeals().ProposedDealExists(m_ePlayer, (PlayerTypes)(m_aNotifications[iIndex].m_iX)))
-
-		{
-			return true;
-		}
-#endif
 	}
 	break;
 	case NOTIFICATION_PLAYER_DEAL_RECEIVED:
 	{
 		CvGame& game = GC.getGame();
-#if defined(MOD_ACTIVE_DIPLOMACY)
 		PlayerTypes eFrom = static_cast<PlayerTypes>(m_aNotifications[iIndex].m_iX);
 		// DN: Not understanding the rationale behind this code and it seems there is more to it but skipping it for human-human deals fixes not getting notifications for those deals and doesn't *seem* to break anything (although some code may be redundant now)
 		if((!GET_PLAYER(m_ePlayer).isHuman(ISHUMAN_AI_DIPLOMACY) || !GET_PLAYER(eFrom).isHuman(ISHUMAN_AI_DIPLOMACY)) && GC.getGame().isReallyNetworkMultiPlayer() && MOD_ACTIVE_DIPLOMACY)
@@ -1766,12 +1749,6 @@ bool CvNotifications::IsNotificationExpired(int iIndex)
 				return true;
 			}
 		}
-#else
-		if(!game.GetGameDeals().ProposedDealExists((PlayerTypes)(m_aNotifications[iIndex].m_iX),  m_ePlayer))
-		{
-			return true;
-		}
-#endif
 	}
 	break;
 	case NOTIFICATION_DEMAND_RESOURCE:

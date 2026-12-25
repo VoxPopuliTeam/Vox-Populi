@@ -134,9 +134,7 @@ void CvLuaPlot::Register(ScriptingApiCollection::Object& kType)
 	Method(getNumFriendlyUnitsOfType);
 	Method(IsFighting);
 
-#if defined(MOD_GLOBAL_STACKING_RULES)
 	Method(GetUnitLimit);
-#endif
 
 	Method(IsRoute);
 	Method(IsTradeRoute);
@@ -1128,14 +1126,12 @@ int CvLuaPlot::lIsFighting(lua_State* L)
 {
 	return BasicLuaMethod(L, &CvPlot::isFighting);
 }
-#if defined(MOD_GLOBAL_STACKING_RULES)
 //------------------------------------------------------------------------------
 //int getUnitLimit();
 int CvLuaPlot::lGetUnitLimit(lua_State* L)
 {
 	return BasicLuaMethod(L, &CvPlot::getUnitLimit);
 }
-#endif
 //------------------------------------------------------------------------------
 //bool isRoute();
 int CvLuaPlot::lIsRoute(lua_State* L)

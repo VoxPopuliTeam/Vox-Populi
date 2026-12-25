@@ -64,9 +64,7 @@ int CvImprovementResourceInfo::getYieldChange(int i) const
 CvImprovementEntry::CvImprovementEntry(void):
 	m_iGoldMaintenance(0),
 	m_iCultureBombRadius(0),
-#if defined(MOD_GLOBAL_STACKING_RULES)
 	m_iAdditionalUnits(0),
-#endif
 	m_iTilesPerGoody(0),
 	m_iFeatureGrowthProbability(0),
 	m_iUpgradeTime(0),
@@ -222,9 +220,7 @@ bool CvImprovementEntry::CacheResults(Database::Results& kResults, CvDatabaseUti
 	m_iRequiresXAdjacentLand = kResults.GetInt("RequiresXAdjacentLand");
 	m_iRequiresXAdjacentWater = kResults.GetInt("RequiresXAdjacentWater");
 	m_bNoFollowUp = kResults.GetBool("NoFollowUp");
-#if defined(MOD_GLOBAL_STACKING_RULES)
 	m_iAdditionalUnits = kResults.GetInt("AdditionalUnits");
-#endif
 	m_bAllowsRebaseTo = kResults.GetBool("AllowsRebaseTo");
 	m_bAllowsAirliftFrom = kResults.GetBool("AllowsAirliftFrom");
 	m_bAllowsAirliftTo = kResults.GetBool("AllowsAirliftTo");
@@ -840,13 +836,11 @@ bool CvImprovementEntry::IsNoFollowUp() const
 	return m_bNoFollowUp;
 }
 
-#if defined(MOD_GLOBAL_STACKING_RULES)
 /// Additional units that can stack in this improvement
 int CvImprovementEntry::GetAdditionalUnits() const
 {
 	return m_iAdditionalUnits;
 }
-#endif
 
 /// Bonus yield if another improvement is adjacent
 fraction CvImprovementEntry::GetYieldPerXAdjacentImprovement(YieldTypes eYield, ImprovementTypes eImprovement) const

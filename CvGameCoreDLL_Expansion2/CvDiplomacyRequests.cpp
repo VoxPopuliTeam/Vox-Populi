@@ -13,9 +13,7 @@
 #include "CvEnumSerialization.h"
 #include "CvDiplomacyAI.h"
 #include "CvDllInterfaces.h"
-#if defined(MOD_ACTIVE_DIPLOMACY)
 #include "CvDealAI.h"
-#endif
 
 // Include this after all other headers.
 #include "LintFree.h"
@@ -213,16 +211,13 @@ bool CvDiplomacyRequests::Add(PlayerTypes eFromPlayer, DiploUIStateTypes eDiploT
 	newRequest.m_iExtraGameData = iExtraGameData;
 	newRequest.m_eAnimationType = eAnimationType;
 	newRequest.m_iTurn = GC.getGame().getGameTurn();
-#if defined(MOD_ACTIVE_DIPLOMACY)
 	if(GC.getGame().isReallyNetworkMultiPlayer() && MOD_ACTIVE_DIPLOMACY)
 	{
 		BeginTurn(); // this adds notifications, if necessary
 		Update(); // this activates requests if appropriate
 	}
-#endif
 	return true;
 }
-#if defined(MOD_ACTIVE_DIPLOMACY)
 //	----------------------------------------------------------------------------
 //	Called from within CvPlayer at the end of turn
 void CvDiplomacyRequests::CheckRemainingNotifications()
@@ -418,7 +413,6 @@ void CvDiplomacyRequests::ActivateAllFrom(PlayerTypes eFromPlayer)
 	m_eRequestActiveFromPlayer = eFromPlayer;
 	Update();
 }
-#endif
 //	----------------------------------------------------------------------------
 //	Send the request immediately
 void CvDiplomacyRequests::Send(PlayerTypes eFromPlayer, DiploUIStateTypes eDiploType, const char* pszMessage, LeaderheadAnimationTypes eAnimationType, int iExtraGameData /*= -1*/)

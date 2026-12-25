@@ -55,9 +55,7 @@ public:
 	int GetGoldMaintenance() const;
 	int GetCultureBombRadius() const;
 
-#if defined(MOD_GLOBAL_STACKING_RULES)
 	int GetAdditionalUnits() const;
-#endif
 
 	int GetTilesPerGoody() const;
 	int GetFeatureGrowthProbability() const;
@@ -233,9 +231,7 @@ protected:
 	int m_iCultureBombRadius;
 	int m_iCultureAdjacentSameType;
 
-#if defined(MOD_GLOBAL_STACKING_RULES)
 	int m_iAdditionalUnits;
-#endif
 
 	int m_iTilesPerGoody;
 	int m_iFeatureGrowthProbability;

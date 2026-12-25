@@ -1481,7 +1481,6 @@ void CvTeam::DoDeclareWar(PlayerTypes eOriginatingPlayer, bool bAggressor, TeamT
 		}
 	}
 
-#if defined(MOD_GLOBAL_STACKING_RULES)
 	// Bump Units out of places they shouldn't be
 	for (int iPlayerLoop = 0; iPlayerLoop < MAX_MAJOR_CIVS; iPlayerLoop++)
 	{
@@ -1491,7 +1490,6 @@ void CvTeam::DoDeclareWar(PlayerTypes eOriginatingPlayer, bool bAggressor, TeamT
 			GC.getMap().verifyUnitValidPlot(eLoopPlayer);
 		}
 	}
-#endif
 
 	setAtWar(eTeam, true, bAggressor);
 	GET_TEAM(eTeam).setAtWar(GetID(), true, !bAggressor);
@@ -8982,29 +8980,7 @@ void CvTeam::SetCurrentEra(EraTypes eNewValue)
 
 			if(pEraInfo->getSpiesGrantedForEveryone() > 0)
 			{
-#if !defined(MOD_EVENTS_NEW_ERA)
-				// check to see if anyone else has reached or surpassed this era yet
-				bool bAlreadyProvided = false;
-#endif
 				PlayerTypes ePlayer;
-#if !defined(MOD_EVENTS_NEW_ERA)
-				TeamTypes eTeam;
-				for(int iPlayerLoop = 0; iPlayerLoop < MAX_CIV_PLAYERS; iPlayerLoop++)
-				{
-					ePlayer = (PlayerTypes) iPlayerLoop;
-					CvPlayerAI& kPlayer = GET_PLAYER(ePlayer);
-					if (kPlayer.isEverAlive() && !kPlayer.isBarbarian() && !kPlayer.isMinorCiv())
-					{
-						eTeam = kPlayer.getTeam();
-
-						if(GET_TEAM(eTeam).GetCurrentEra() >= eNewValue)
-						{
-							bAlreadyProvided = true;
-							break;
-						}
-					}
-				}
-#endif
 
 				if(!bAlreadyProvided)
 				{

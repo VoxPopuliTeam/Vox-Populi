@@ -142,7 +142,6 @@ void CvHomelandAI::RecruitUnits()
 		m_CurrentTurnUnits.push_back(pLoopUnit->GetID());
 	}
 
-#if defined(MOD_CORE_DEBUGGING)
 	if (MOD_CORE_DEBUGGING)
 	{
 		for(list<int>::iterator it = m_CurrentTurnUnits.begin(); it != m_CurrentTurnUnits.end(); ++it)
@@ -154,7 +153,6 @@ void CvHomelandAI::RecruitUnits()
 			LogHomelandMessage( msg );
 		}
 	}
-#endif
 }
 
 /// Mark all the units that will be under tactical AI control this turn
