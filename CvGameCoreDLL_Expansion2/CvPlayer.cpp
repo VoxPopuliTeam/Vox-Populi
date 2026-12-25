@@ -3917,7 +3917,6 @@ CvCity* CvPlayer::acquireCity(CvCity* pCity, bool bConquest, bool bGift, bool bO
 	std::vector<int> viNumFreeBuilding(iNumBuildingInfos, 0);
 	std::vector<int> viBuildingOriginalOwner(iNumBuildingInfos, 0);
 	std::vector<int> viBuildingOriginalTime(iNumBuildingInfos, 0);
-	std::vector<BuildingYieldChange> vcBuildingYieldChange;
 	struct CopyGreatWorkData
 	{
 		int m_iGreatWork;
@@ -3967,25 +3966,6 @@ CvCity* CvPlayer::acquireCity(CvCity* pCity, bool bConquest, bool bGift, bool bO
 					}
 				}
 			}
-		}
-	}
-	for (int iI = 0; iI < iNumBuildingClassInfos; iI++)
-	{
-		BuildingClassTypes eBuildingClass = (BuildingClassTypes)iI;
-		CvBuildingClassInfo* pkBuildingClassInfo = GC.getBuildingClassInfo(eBuildingClass);
-		if (!pkBuildingClassInfo)
-			continue;
-
-		for (int iYield = 0; iYield < NUM_YIELD_TYPES; iYield++)
-		{
-			YieldTypes Yield = (YieldTypes)iYield;
-			BuildingYieldChange kChange;
-
-			kChange.eBuildingClass = eBuildingClass;
-			kChange.eYield = Yield;
-			kChange.iChange = pCity->GetCityBuildings()->GetBuildingYieldChange(eBuildingClass, Yield);
-			if (kChange.iChange != 0)
-				vcBuildingYieldChange.push_back(kChange);
 		}
 	}
 
@@ -4261,11 +4241,6 @@ CvCity* CvPlayer::acquireCity(CvCity* pCity, bool bConquest, bool bGift, bool bO
 				}
 			}
 		}
-	}
-	// Recursive: why is this cached? Shouldn't this be recomputed? Some buildings may have been destroyed!
-	for (std::vector<BuildingYieldChange>::iterator it = vcBuildingYieldChange.begin(); it != vcBuildingYieldChange.end(); it++)
-	{
-		pNewCity->GetCityBuildings()->SetBuildingYieldChange((*it).eBuildingClass, (*it).eYield, (*it).iChange);
 	}
 
 	// Distribute any remaining Great Works to other buildings
