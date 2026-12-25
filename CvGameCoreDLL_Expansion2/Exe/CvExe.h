@@ -99,6 +99,23 @@ namespace Exe
 	//! terrain (nothing changed).
 	Reason CanCompactTerrain();
 	Reason TryCompactTerrain();
+
+	struct MovementPathNode
+	{
+		short sX;
+		short sY;
+		short sTurn;
+	};
+
+	//! The engine draws the line for the selected unit's path with at most
+	//! 256 models and from at most 64 nodes, so the line of a path longer
+	//! than about 37 plots ends before the target. TryDrawFullMovementPath
+	//! draws such a line again for the whole path (kPath), with fewer dots
+	//! between the plots. Call from a DisplayMovementIndicator listener: the
+	//! engine's own comes first. REASON_OK: drawn, or the engine's line is
+	//! complete; REASON_UNAVAILABLE: the engine shows another path.
+	Reason CanDrawFullMovementPath();
+	Reason TryDrawFullMovementPath(const std::vector<MovementPathNode>& kPath);
 }
 
 #endif // CV_EXE_H

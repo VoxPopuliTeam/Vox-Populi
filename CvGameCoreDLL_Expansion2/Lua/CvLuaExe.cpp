@@ -115,6 +115,52 @@ static int lTryGetUICommandStreamUsage(lua_State* L)
 	return 2;
 }
 
+static int lCanDrawFullMovementPath(lua_State* L)
+{
+	return PushResultFromUIThread(L, Exe::CanDrawFullMovementPath);
+}
+
+// Exe.TryDrawFullMovementPath(tPath): the nodes of Events.UIPathFinderUpdate
+// ({x, y, turn}), with the ones past the game's limit
+static int lTryDrawFullMovementPath(lua_State* L)
+{
+	if (gDLL->IsGameCoreThread())
+	{
+		return PushResult(L, Exe::REASON_NOT_UI_THREAD);
+	}
+
+	luaL_checktype(L, 1, LUA_TTABLE);
+
+	const int iNumNodes = static_cast<int>(lua_objlen(L, 1));
+	std::vector<Exe::MovementPathNode> kPath;
+	kPath.reserve(iNumNodes);
+
+	for (int i = 1; i <= iNumNodes; ++i)
+	{
+		lua_rawgeti(L, 1, i);
+
+		if (!lua_istable(L, -1))
+		{
+			return luaL_error(L, "node %d is not a table", i);
+		}
+
+		lua_getfield(L, -1, "x");
+		lua_getfield(L, -2, "y");
+		lua_getfield(L, -3, "turn");
+
+		const Exe::MovementPathNode kNode = {
+			static_cast<short>(lua_tointeger(L, -3)),
+			static_cast<short>(lua_tointeger(L, -2)),
+			static_cast<short>(lua_tointeger(L, -1))
+		};
+
+		kPath.push_back(kNode);
+		lua_pop(L, 4);
+	}
+
+	return PushResult(L, Exe::TryDrawFullMovementPath(kPath));
+}
+
 //------------------------------------------------------------------------------
 static void RegisterExe(ScriptingApiCollection* coll)
 {
@@ -130,6 +176,8 @@ static void RegisterExe(ScriptingApiCollection* coll)
 	exe.registerFunction("TryGrowUICommandStream", lTryGrowUICommandStream);
 	exe.registerFunction("CanGetUICommandStreamUsage", lCanGetUICommandStreamUsage);
 	exe.registerFunction("TryGetUICommandStreamUsage", lTryGetUICommandStreamUsage);
+	exe.registerFunction("CanDrawFullMovementPath", lCanDrawFullMovementPath);
+	exe.registerFunction("TryDrawFullMovementPath", lTryDrawFullMovementPath);
 }
 
 REGISTER_SCRIPTING_LIBRARY(Exe, RegisterExe);
