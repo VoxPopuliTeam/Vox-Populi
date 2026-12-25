@@ -3061,9 +3061,9 @@ bool CvTeam::isObserver() const
 void CvTeam::updateTeamStatus()
 {
 	m_bIsMinorTeam = false;
-	m_bIsObserverTeam = false;
+	m_bIsObserverTeam = !m_members.empty();
 
-	//one member determines the result
+	//one minor civ makes it a minor team, but it only observes if every member does
 	for(std::vector<PlayerTypes>::const_iterator iI = m_members.begin(); iI != m_members.end(); ++iI)
 	{
 		if (CvPreGame::isMinorCiv(*iI))
@@ -3072,9 +3072,9 @@ void CvTeam::updateTeamStatus()
 		}
 
 		CvPlayer& kPlayer = GET_PLAYER(*iI);
-		if (kPlayer.isObserver())
+		if (!kPlayer.isObserver())
 		{
-			m_bIsObserverTeam = true;
+			m_bIsObserverTeam = false;
 		}
 	}
 }
