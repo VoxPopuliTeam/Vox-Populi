@@ -19,6 +19,10 @@ function Player:GetTeam() end
 --- @return string
 function Player:GetName() end
 
+--- Get the minor civ trait of Player, or crash the game if Player is not a minor civ
+--- @return MinorCivTraitType
+function Player:GetMinorCivTrait() end
+
 --- Get the modifier to trade bonuses on buildings from Player's trait(s)
 --- @return integer
 function Player:GetTradeBuildingModifier() end
@@ -75,3 +79,51 @@ function Player:OwnsReligion() end
 --- Get player's primary religion if they own the holy city, or NO_RELIGION otherwise
 --- @return ReligionType
 function Player:GetOwnedReligion() end
+
+--- Get Player's founded corporation, or NO_CORPORATION otherwise
+--- @return CorporationType
+function Player:GetCorporation() end
+
+--- Get the RGBA values of player's primary and secondary colors, in the range of 0-1
+--- @return Vector4 vPrimary
+--- @return Vector4 vSecondary
+function Player:GetPlayerColors() end
+
+--- @alias SpyRankKey
+--- | "TXT_KEY_SPY_RANK_0"
+--- | "TXT_KEY_SPY_RANK_1"
+--- | "TXT_KEY_SPY_RANK_2"
+
+--- @alias SpyStateKey
+--- | "TXT_KEY_SPY_STATE_UNASSIGNED"
+--- | "TXT_KEY_SPY_STATE_TRAVELLING"
+--- | "TXT_KEY_SPY_STATE_SURVEILLANCE"
+--- | "TXT_KEY_SPY_STATE_GATHERING_INTEL"
+--- | "TXT_KEY_SPY_STATE_RIGGING_ELECTION"
+--- | "TXT_KEY_SPY_STATE_COUNTER_INTEL"
+--- | "TXT_KEY_SPY_STATE_DEAD"
+--- | "TXT_KEY_SPY_STATE_MAKING_INTRODUCTIONS"
+--- | "TXT_KEY_SPY_STATE_SCHMOOZING"
+
+--- @class SpyInfo
+--- @field AgentID integer
+--- @field CityX integer
+--- @field CityY integer
+--- @field Name string
+--- @field Rank SpyRankKey
+--- @field State SpyStateKey
+--- @field TurnsLeft integer
+--- @field PercentComplete integer
+--- @field NetworkPointsStored integer
+--- @field MaxNetworkPointsStored integer
+--- @field RevealCityScreen boolean?
+--- @field NetworkPointsPerTurn integer
+--- @field NumTurnsMovementBlocked integer
+--- @field SpyFocus integer
+--- @field EstablishedSurveillance boolean
+--- @field IsDiplomat boolean
+--- @field VassalDiplomatPlayer PlayerId
+--- @field Passive boolean
+
+--- @return SpyInfo[]
+function Player:GetEspionageSpies() end

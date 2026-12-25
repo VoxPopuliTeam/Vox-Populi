@@ -14,6 +14,7 @@
 --- Below refer to the database row IDs
 --- @alias WorldSizeType integer
 --- @alias UnitType integer
+--- @alias EraType integer
 --- @alias TechType integer
 --- @alias YieldType integer
 --- @alias BuildingType integer
@@ -30,8 +31,6 @@
 --- @alias CivilizationType integer
 --- @alias TraitType integer
 --- @alias LeaderType integer
---- @alias BeliefType integer
---- @alias ReligionType integer
 --- @alias PolicyType integer
 --- @alias ProjectType integer
 --- @alias ProcessType integer
@@ -40,19 +39,7 @@
 --- @alias GreatPersonType integer
 --- @alias RegionType integer
 --- @alias NaturalWonderType integer # This corresponds to the Natural_Wonder_Placement table
-
---- Usually acceptable values for DLL calls, but may not be valid database row IDs
-
---- @type table<string, BeliefType>
-BeliefTypes = {
-	NO_BELIEF = -1,
-}
-
---- @type table<string, ReligionType>
-ReligionTypes = {
-	NO_RELIGION = -1,
-	RELIGION_PANTHEON = 0,
-}
+--- @alias ArtStyleType integer
 
 --- Pseudo tables
 

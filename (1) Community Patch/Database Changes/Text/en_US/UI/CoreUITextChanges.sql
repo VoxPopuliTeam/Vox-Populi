@@ -181,6 +181,22 @@ SET Text = 'Do you want to annex the puppet of {@1_CityName} into your empire? I
 WHERE Tag = 'TXT_KEY_POPUP_ANNEX_PUPPET';
 
 UPDATE Language_en_US
+SET Text = '{1_SpyRank} {2_SpyName} is in {3_CityName}. While {1_SpyRank} {2_SpyName} is in your City, they will perform counter-espionage operations to capture and kill any enemy spies that try to steal your technology.'
+WHERE Tag = 'TXT_KEY_CITY_SPY_YOUR_CITY_TT';
+
+UPDATE Language_en_US
+SET Text = '{1_SpyRank} {2_SpyName} is in {3_CityName}. While {1_SpyRank} {2_SpyName} is in the City, they establish surveillance and then attempt to steal any technology from that Civilization that you do not know. {1_SpyRank} {2_SpyName} will also inform you of any intrigue that they discover during their operations.'
+WHERE Tag = 'TXT_KEY_CITY_SPY_OTHER_CIV_TT';
+
+UPDATE Language_en_US
+SET Text = '{1_SpyRank} {2_SpyName} is in {3_CityName}. While {1_SpyRank} {2_SpyName} is in the City-State, they establish surveillance and then attempt to rig elections to increase your influence over the City-State. If other spies are present, you may not be able to rig every election.'
+WHERE Tag = 'TXT_KEY_CITY_SPY_CITY_STATE_TT';
+
+UPDATE Language_en_US
+SET Text = '{1_SpyRank} {2_SpyName} is in {3_CityName} as a Diplomat. While {1_SpyRank} {2_SpyName} is in the City, they establish surveillance and inform you on that Civilization''s World Congress voting. {1_SpyRank} {2_SpyName} will also inform you of any intrigue that they discover during their visit.'
+WHERE Tag = 'TXT_KEY_CITY_DIPLOMAT_OTHER_CIV_TT';
+
+UPDATE Language_en_US
 SET Text = '[NEWLINE]Requires {TXT_KEY_GRAMMAR_A_AN << {1_BuildingName:textkey}} in this City.'
 WHERE Tag = 'TXT_KEY_NO_ACTION_UNIT_REQUIRES_BUILDING';
 

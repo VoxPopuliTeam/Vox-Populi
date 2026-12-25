@@ -12,4 +12,10 @@
 			<Label ID="TechTreeTooltipText" Offset="12,12" String="Placeholder" WrapWidth="410" Font="TwCenMT16"/>
 		</Grid>
 	</ToolTipType>
+
+	<ToolTipType Name="CityBannerTooltip">
+		<Grid ID="CityBannerTooltipGrid" Size="500,90" Offset="8,0" Padding="8,8" Style="GridBlack8" NoClip="1">
+			<Label ID="CityBannerTooltipText" Offset="12,12" String="Placeholder" WrapWidth="470" Font="TwCenMT16"/>
+		</Grid>
+	</ToolTipType>
 </Context>

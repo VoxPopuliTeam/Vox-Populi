@@ -1,1257 +1,1023 @@
-------------------------------------------------- 
--- CityBannerManager
--------------------------------------------------
-include( "IconSupport" );
-include( "InstanceManager" );
-include( "InfoTooltipInclude" );
-include( "CityStateStatusHelper" );
+print("This is the modded CityBannerManager from Community Patch");
 
-local g_TeamIM  = InstanceManager:new( "TeamCityBanner",  "Anchor", Controls.CityBanners );
-local g_OtherIM = InstanceManager:new( "OtherCityBanner", "Anchor", Controls.CityBanners  );
-local g_SVStrikeIM = InstanceManager:new( "SVRangeStrikeButton", "Anchor", Controls.StrategicViewStrikeButtons );
+include("IconSupport");
+include("InfoTooltipInclude");
+include("CityStateStatusHelper");
+include("VPUI_core");
+include("CPK.lua");
 
--- Globals
-local Instances = {};
-local SVInstances = {};
-local WorldPositionOffset = { x = 0, y = 0, z = 35 };
+local L = Locale.Lookup;
 
-local BlackFog = 0; -- invisible
-local GreyFog  = 1; -- once seen
-local WhiteFog = 2; -- eyes on
+local IconHookupOrDefault = VP.IconHookupOrDefault;
 
-local defaultErrorTextureSheet = "CityBannerProductionImage.dds";
-local nullOffset = Vector2( 0, 0 );
+local Color = CPK.Text.Color;
+local Show = CPK.UI.Control.Show;
+local Hide = CPK.UI.Control.Hide;
+local Enable = CPK.UI.Control.Enable;
+local Refresh = CPK.UI.Control.Refresh;
+local ArgsEach = CPK.Args.Each;
+local CustomModOptionEnabled = CPK.Misc.CustomModOptionEnabled;
+local InstanceManager = CPK.UI.Control.Instance.Manager;
 
--------------------------------------------------
--- Determines whether or not to show the Range Strike Button
--------------------------------------------------
-function ShouldShowRangeStrikeButton(city) 
-	if city == nil then
-		return false;
-	end
-	
-	if (city:GetOwner() ~= Game.GetActivePlayer()) then
-		return false;
-	end
-		
-	return city:CanRangeStrikeNow();
+local WORLD_POSITION_OFFSET = {x = 0, y = 0, z = 35};
+
+--- @enum FOWStates
+local FOWStates = {
+	UNEXPLORED = 0,
+	EXPLORED = 1,
+	VISIBLE = 2,
+};
+
+local MOD_BALANCE_VP = CustomModOptionEnabled("BALANCE_VP");
+local NUM_CORPORATIONS = #GameInfo.Corporations;
+
+local tMinorTraitTooltipKey = {
+	[MinorCivTraitTypes.MINOR_CIV_TRAIT_CULTURED] = "TXT_KEY_CITY_STATE_CULTURED_TT_ANNEXED",
+	[MinorCivTraitTypes.MINOR_CIV_TRAIT_MILITARISTIC] = "TXT_KEY_CITY_STATE_MILITARISTIC_NO_UU_TT_ANNEXED",
+	[MinorCivTraitTypes.MINOR_CIV_TRAIT_MARITIME] = "TXT_KEY_CITY_STATE_MARITIME_TT_ANNEXED",
+	[MinorCivTraitTypes.MINOR_CIV_TRAIT_MERCANTILE] = "TXT_KEY_CITY_STATE_MERCANTILE_TT_ANNEXED",
+	[MinorCivTraitTypes.MINOR_CIV_TRAIT_RELIGIOUS] = "TXT_KEY_CITY_STATE_RELIGIOUS_TT_ANNEXED",
+};
+
+local tooltipInstance = {};
+TTManager:GetTypeControlTable("CityBannerTooltip", tooltipInstance);
+
+--- @type table<string, fun(pCity: City): string>
+local tTooltipTextFunc = {
+	BannerButton = GetCityBannerButtonTooltip,
+	ReligiousIcon = GetReligionTooltip,
+	ConnectedIcon = GetCityConnectionTooltip,
+	IndustrialConnectedIcon = GetCityIndustrialConnectionTooltip,
+	CityHasFranchise = GetCityFranchiseTooltip,
+	UnhappyIcon = GetCityUnhappinessTooltip,
+};
+
+--- @param control Control Void1 and Void2 need to be set to PlayerID and CityID respectively
+--- @return City | nil
+local function GetCityFromControl(control)
+	local pPlayer = Players[control:GetVoid1()];
+	return pPlayer and pPlayer:GetCityByID(control:GetVoid2());
 end
 
--------------------------------------------------
--- Show/hide the range strike icon
--------------------------------------------------
-function UpdateRangeStrikeIcon(cityBanner)
+--- Handle the behavior when a city banner is clicked.
+--- @param ePlayer PlayerId
+--- @param iCityID CityId
+local function OnBannerClick(ePlayer, iCityID)
+	local pPlayer = Players[ePlayer];
+	local pPlot = pPlayer:GetCityByID(iCityID):Plot();
+	local eActivePlayer = Game.GetActivePlayer();
 
-	local player = Players[cityBanner.playerID];		
-	if (player ~= nil) then
-		
-		local city = player:GetCityByID(cityBanner.cityID);
-		local controls = cityBanner.SubControls;
-	
-		local svStrikeButton = nil;	
-		if (SVInstances[cityBanner.playerID] ~= nil) then
-			svStrikeButton = SVInstances[cityBanner.playerID][cityBanner.cityID];
-		end
-		if ShouldShowRangeStrikeButton(city) then
-			if (controls.CityRangeStrikeButton ~= nil) then
-				controls.CityRangeStrikeButton:SetHide(false);
-				controls.CityRangeStrikeAnim:SetHide( false );
-			end
-			
-			if svStrikeButton ~= nil then
-				if (svStrikeButton.CityRangeStrikeButton ~= nil) then
-					svStrikeButton.CityRangeStrikeButton:SetHide(false);
-					svStrikeButton.CityRangeStrikeAnim:SetHide(false);
-				end
-			end
+	-- Active player city
+	if ePlayer == eActivePlayer then
+		UI.DoSelectCityAtPlot(pPlot);
+
+	-- Another player, which has been met
+	elseif Teams[Game.GetActiveTeam()]:IsHasMet(pPlayer:GetTeam()) then
+		if not pPlayer:IsMajorCiv() then
+			UI.DoSelectCityAtPlot(pPlot);
 		else
-			if (controls.CityRangeStrikeButton ~= nil) then
-				controls.CityRangeStrikeButton:SetHide(true);
-				controls.CityRangeStrikeAnim:SetHide( true );
+			-- Do nothing if it's not the active player's turn or the game is still processing
+			if not Players[eActivePlayer]:IsTurnActive() or Game.IsProcessingMessages() then
+				return;
 			end
-			
-			if svStrikeButton ~= nil then
-				if (svStrikeButton.CityRangeStrikeButton ~= nil) then
-					svStrikeButton.CityRangeStrikeButton:SetHide(true);
-					svStrikeButton.CityRangeStrikeAnim:SetHide(true);
-				end
+
+			if pPlayer:IsHuman() then
+				Events.OpenPlayerDealScreenEvent(ePlayer);
+			else
+				UI.SetRepeatActionPlayer(ePlayer);
+				UI.ChangeStartDiploRepeatCount(1);
+				pPlayer:DoBeginDiploWithHuman();
 			end
 		end
 	end
 end
--------------------------------------------------
--- Updates banner to reflect latest city info.
--------------------------------------------------
-function RefreshCityBanner(cityBanner, iActiveTeam, iActivePlayer)
-	if ( Instances[ cityBanner.playerID ] == nil or Instances[ cityBanner.playerID ][ cityBanner.cityID ] == nil ) then
-	    return;
-    end
-		
-	local strToolTip = "";
-	local player = Players[cityBanner.playerID];
-	
-	local team = Players[cityBanner.playerID]:GetTeam();
-	local isActivePlayerCity = (cityBanner.playerID == iActivePlayer);
-	local isActiveTeamCity = false;
-	if (iActiveTeam == team) then
-		isActiveTeamCity = true;
-	end	
-		
-	-- grab city using playerID and cityID
-	local city = player:GetCityByID(cityBanner.cityID);
-	-- for debugging purposes, we want to be able to create a city banner without a DLL-side city
-	--assert(city);
-	
+
+--- @param ePlayer PlayerId
+--- @param iCityID CityId
+local function InitCityRangeStrike(ePlayer, iCityID)
+	assert(ePlayer == Game.GetActivePlayer(), "Leftover range strike button on other players");
+
+	UI.ClearSelectionList();
+
+	Events.InitCityRangeStrike(ePlayer, iCityID);
+end
+
+--- Shorthand to set tooltip callbacks for all controls
+--- @param instance ControlInstance
+local function SetupTooltipCallbacks(instance)
+	for strControl, TooltipFunc in pairs(tTooltipTextFunc) do
+		if instance[strControl] then
+			instance[strControl]:SetToolTipType("CityBannerTooltip");
+			instance[strControl]:SetToolTipCallback(function (control)
+				local pCity = GetCityFromControl(control);
+				if pCity then
+					tooltipInstance.CityBannerTooltipText:SetText(TooltipFunc(pCity));
+					tooltipInstance.CityBannerTooltipGrid:DoAutoSize();
+				end
+			end);
+		end
+	end
+end
+
+-- Always call SetBannerVisibility() after acquiring an instance.
+-- That decides whether the banner's appearance needs to be updated.
+local teamInstanceManager = InstanceManager.New({
+	instance = "TeamCityBanner",
+	onCreated = function (instance)
+		instance.BannerButton:RegisterCallback(Mouse.eLClick, OnBannerClick);
+		instance.CityRangeStrikeButton:RegisterCallback(Mouse.eLClick, InitCityRangeStrike);
+		SetupTooltipCallbacks(instance);
+	end,
+	onAcquire = function (instance)
+		Hide(instance.Anchor);
+	end,
+});
+
+-- Always call SetBannerVisibility() after acquiring an instance.
+-- That decides whether the banner's appearance needs to be updated.
+local otherInstanceManager = InstanceManager.New({
+	instance = "OtherCityBanner",
+	onCreated = function (instance)
+		instance.BannerButton:RegisterCallback(Mouse.eLClick, OnBannerClick);
+		SetupTooltipCallbacks(instance);
+	end,
+	onAcquire = function (instance)
+		Hide(instance.Anchor);
+	end,
+});
+
+local svRangeStrikeInstanceManager = InstanceManager.New({
+	instance = "SVRangeStrikeButton",
+	onCreated = function (instance)
+		instance.CityRangeStrikeButton:RegisterCallback(Mouse.eLClick, InitCityRangeStrike);
+	end,
+});
+
+--- @class CityBanner
+--- @field PlayerID PlayerId
+--- @field CityID CityId
+--- @field IsActiveTeam boolean
+--- @field Instance ControlInstance
+--- @field SVInstance ControlInstance
+--- @field Hex Vector2
+
+--- @type table<PlayerId, table<CityId, CityBanner>>
+local g_cityBanners = {};
+for ePlayer = 0, GameDefines.MAX_PLAYERS - 1 do
+	g_cityBanners[ePlayer] = {};
+end
+
+--- Run Func for every city banner on the map
+--- @param Func fun(banner: CityBanner)
+local function ForEachCityBanner(Func)
+	for ePlayer = 0, GameDefines.MAX_PLAYERS - 1 do
+		for _, banner in pairs(g_cityBanners[ePlayer]) do
+			Func(banner)
+		end
+	end
+end
+
+--- @param banner CityBanner
+--- @return boolean
+local function ShouldBannerBeActiveTeamVersion(banner)
+	local eTeam = Players[banner.PlayerID]:GetTeam();
+	if Players[Game.GetActivePlayer()]:IsObserver() then
+		local eObserverUIOverridePlayer = Game:GetObserverUIOverridePlayer();
+		if eObserverUIOverridePlayer == -1 then -- global observer mode
+			return true;
+		else
+			return eTeam == Players[eObserverUIOverridePlayer]:GetTeam();
+		end
+	end
+
+	return eTeam == Game.GetActiveTeam();
+end
+
+--- @param vColor Vector4
+--- @param fAlpha number
+--- @return Vector4 # The new color
+local function GetColorWithAlpha(vColor, fAlpha)
+	return {
+		x = vColor.x,
+		y = vColor.y,
+		z = vColor.z,
+		w = fAlpha,
+	};
+end
+
+local function OpenProductionPopup(iCityID)
+	-- Verify city exists
+	if Players[Game.GetActivePlayer()]:GetCityByID(iCityID) then
+		Events.SerialEventGameMessagePopup({
+			Type = ButtonPopupTypes.BUTTONPOPUP_CHOOSEPRODUCTION,
+			Data1 = iCityID,
+			Data2 = -1,
+			Data3 = -1,
+			Option1 = false,
+			Option2 = false,
+		});
+	end
+end
+
+--- Determine whether to show the Range Strike Button
+--- @param pCity City?
+--- @return boolean
+local function ShouldShowRangeStrikeButton(pCity)
+	if not pCity then
+		return false;
+	end
+
+	if pCity:GetOwner() ~= Game.GetActivePlayer() then
+		return false;
+	end
+
+	return pCity:CanRangeStrikeNow();
+end
+
+--- Show/hide the range strike icon
+--- @param banner CityBanner
+local function UpdateRangeStrikeButton(banner)
+	local instance = banner.Instance;
+	local svInstance = banner.SVInstance;
+	local bHide = not ShouldShowRangeStrikeButton(Players[banner.PlayerID]:GetCityByID(banner.CityID));
+
+	instance.CityRangeStrikeButton:SetHide(bHide);
+	instance.CityRangeStrikeAnim:SetHide(bHide);
+	if svInstance then
+		svInstance.CityRangeStrikeButton:SetHide(bHide);
+		svInstance.CityRangeStrikeAnim:SetHide(bHide);
+	end
+end
+
+--- Refresh the health bar
+--- @param banner CityBanner
+--- @param iDamage integer
+--- @param iMaxDamage integer
+local function RefreshCityDamage(banner, iDamage, iMaxDamage)
+	local iHealthPercent = 1 - (iDamage / iMaxDamage);
+	local instance = banner.Instance;
+
+	instance.CityBannerHealthBar:SetPercent(iHealthPercent);
+	if iHealthPercent > 0.66 then
+		instance.CityBannerHealthBar:SetFGColor(Color.Green:Vec4());
+	elseif iHealthPercent > 0.33 then
+		instance.CityBannerHealthBar:SetFGColor(Color.Yellow:Vec4());
+	else
+		instance.CityBannerHealthBar:SetFGColor(Color.Red:Vec4());
+	end
+
+	instance.CityBannerHealthBarBase:SetHide(iDamage == 0);
+	instance.CityBannerHealthBar:SetHide(iDamage == 0);
+end
+
+--- Change the width of the banner based on the length of the city name
+--- @param instance ControlInstance
+local function ResizeBanner(instance)
+	-- Just in case
+	Refresh(instance.NameStack);
+
+	local iWidth = instance.NameStack:GetSizeX();
+
+	-- Only other teams' banners have this control
+	if not instance.CityBannerBaseFrame then
+		-- Active team banners are wider
+		iWidth = iWidth + 60;
+		instance.CityBannerBackgroundIcon:SetSizeX(iWidth);
+		instance.CityBannerButtonGlow:SetSizeX(iWidth);
+		instance.CityBannerButtonBase:SetSizeX(iWidth);
+	else
+		iWidth = iWidth + 10;
+		instance.CityBannerBaseFrame:SetSizeX(iWidth);
+	end
+
+	instance.BannerButton:SetSizeX(iWidth);
+	instance.CityBannerBackground:SetSizeX(iWidth);
+	instance.CityBannerBackgroundHL:SetSizeX(iWidth);
+
+	instance.BannerButton:ReprocessAnchoring();
+	instance.NameStack:ReprocessAnchoring();
+end
+
+--- @param eMajor PlayerId
+--- @param eMinor PlayerId
+--- @param instance ControlInstance
+--- @param vMinorColor Vector4
+local function SetUpMinorMeter(eMajor, eMinor, instance, vMinorColor)
+	-- If we're neutral, show the minor's own colors
+	if GetCityStateStatusType(eMajor, eMinor) == "MINOR_FRIENDSHIP_STATUS_NEUTRAL" then
+		Hide(instance.StatusIconBG);
+		instance.StatusIcon:SetOffsetX(-5);
+		instance.StatusIcon:SetColor(vMinorColor);
+	else
+		Show(instance.StatusIconBG);
+		instance.StatusIcon:SetOffsetX(0);
+		instance.StatusIcon:SetColor(Color.White:Vec4());
+	end
+
+	-- If influence is 0, don't bother showing the meter
+	instance.StatusMeterFrame:SetHide(Players[eMinor]:GetMinorCivFriendshipWithMajor(eMajor) == 0);
+
+	UpdateCityStateStatusUI(eMajor, eMinor, instance.PositiveStatusMeter, instance.NegativeStatusMeter, instance.StatusMeterMarker, instance.StatusIconBG);
+end
+
+--- Update banner to reflect latest city info.
+--- Make sure this function is called immediately after a banner is unhidden.
+--- @param banner CityBanner
+local function RefreshCityBanner(banner)
+	-- Skip if banner is hidden
+	if banner.Instance.Anchor:IsHidden() then
+		return;
+	end
+
+	-- This can be called out of order before the instances are swapped.
+	-- Skipping the refresh for now; this should be called when swapping the instances anyway.
+	if ShouldBannerBeActiveTeamVersion(banner) ~= banner.IsActiveTeam then
+		return;
+	end
+
+	local pPlayer = Players[banner.PlayerID];
+	local eActivePlayer = Game:GetActivePlayer();
+	local bActivePlayer = (banner.PlayerID == eActivePlayer);
+	local bMinor = pPlayer:IsMinorCiv();
+	local pCity = pPlayer:GetCityByID(banner.CityID);
+
+	assert(pCity);
+
 	local bHasSpy = false;
 	local bHasDiplomat = false;
-	local strSpyName = nil;
-	local strSpyRank = nil;
-	
-	if(city ~= nil) then
-		local cityX = city:GetX();
-		local cityY = city:GetY();
-		
-		local activePlayer = Players[iActivePlayer]
-		local spies = activePlayer:GetEspionageSpies();
-		for i,v in ipairs(spies) do
-			if(v.CityX == cityX and v.CityY == cityY) then
-				if (v.IsDiplomat) then
-					bHasDiplomat = true;
-				else
-					bHasSpy = true;
-				end
-				strSpyName = Locale.Lookup(v.Name);
-				strSpyRank = Locale.Lookup(v.Rank);
+	local strSpyName;
+	local strSpyRank;
+	for _, tSpy in ipairs(Players[eActivePlayer]:GetEspionageSpies()) do
+		if tSpy.CityX == pCity:GetX() and tSpy.CityY == pCity:GetY() then
+			if tSpy.IsDiplomat then
+				bHasDiplomat = true;
+			else
+				bHasSpy = true;
 			end
+			strSpyName = L(tSpy.Name);
+			strSpyRank = L(tSpy.Rank);
+			break;
 		end
 	end
-	
-	local controls = cityBanner.SubControls;
-	
+
 	-- Update colors
-	local primaryColor, secondaryColor = player:GetPlayerColors();
-	if player:IsMinorCiv() then
-		primaryColor, secondaryColor = secondaryColor, primaryColor;
+	local vColor1, vColor2 = pPlayer:GetPlayerColors();
+	if bMinor then
+		vColor1, vColor2 = vColor2, vColor1;
 	end
-	
-	local backgroundColor = {x = secondaryColor.x, y = secondaryColor.y, z = secondaryColor.z, w = 0.7};
-	
-	controls.CityBannerBackground:SetColor(backgroundColor);
-	if( isActiveTeamCity )then
-		if (controls.CityBannerBGLeftHL ~= nil) then
-			controls.CityBannerBGLeftHL:SetColor( backgroundColor );
-		end
-		if (controls.CityBannerBGRightHL ~= nil) then
-			controls.CityBannerBGRightHL:SetColor( backgroundColor );
-		end
-		if (controls.CityBannerRightBackground ~= nil) then
-			controls.CityBannerRightBackground:SetColor( backgroundColor );
-		end
-		if (controls.CityBannerLeftBackground ~= nil) then
-			controls.CityBannerLeftBackground:SetColor( backgroundColor );
-		end
+
+	local vBackgroundColor = GetColorWithAlpha(vColor2, 0.7);
+	local vTextColor = GetColorWithAlpha(vColor1, 1);
+	local instance = banner.Instance;
+
+	instance.CityBannerBackground:SetColor(vBackgroundColor);
+	if banner.IsActiveTeam then
+		instance.CityBannerBGLeftHL:SetColor(vBackgroundColor);
+		instance.CityBannerBGRightHL:SetColor(vBackgroundColor);
+		instance.CityBannerRightBackground:SetColor(vBackgroundColor);
+		instance.CityBannerLeftBackground:SetColor(vBackgroundColor);
+		instance.CityProductionName:SetColor(GetColorWithAlpha(vColor1, 200 / 255), 0);
 	else
-		--NOTE: If the active player were to ever change (such as during an auto play) these controls will not exist because
-		--		the city banner is of the "active player" type and not the "other player" type.
-		--		This fix is merely a fix to the Lua nil value error and not a proper solution to the problem.
-		if(controls.RightBackground ~= nil and controls.LeftBackground ~= nil) then
-			controls.RightBackground:SetColor( backgroundColor );
-			controls.LeftBackground:SetColor( backgroundColor );
-	    end
-	end
-	
-	local textColor = {x = primaryColor.x, y = primaryColor.y, z = primaryColor.z, w = 1};
-	local textColor200 = {x = primaryColor.x, y = primaryColor.y, z = primaryColor.z, w = 0.7};	
-	local textColorShadow = {x = 0, y = 0, z = 0, w = 0.5};
-	local textColorSoft = {x = 1, y = 1, z = 1, w = 0.5};
-	if(controls.CityProductionName) then
-		controls.CityProductionName:SetColor(textColor200, 0);
+		instance.RightBackground:SetColor(vBackgroundColor);
+		instance.LeftBackground:SetColor(vBackgroundColor);
 	end
 
-	controls.CityName:SetColor(textColor, 0);
-	controls.CityName:SetColor(textColorShadow, 1);
-	controls.CityName:SetColor(textColorSoft, 2);
-    
-	--print("No city");
-    	
-	if city ~= nil then
-		-- Update name
-		local cityName = city:GetNameKey();
-		local localizedCityName = Locale.ConvertTextKey(cityName);
-		local convertedKey = Locale.ToUpper(localizedCityName);
-		
-		-- Update capital icon
-		local isCapital = city:IsCapital() or Players[city:GetOriginalOwner()]:IsMinorCiv();
-		
-		if (city:IsCapital() and not player:IsMinorCiv()) then
-			convertedKey = "[ICON_CAPITAL]" .. convertedKey;
-		end
-		
-		controls.CityName:SetText(convertedKey);
-		
-		if (isActivePlayerCity) then
-			if (city:IsPuppet() and not player:MayNotAnnex()) then
-				strToolTip = Locale.ConvertTextKey("TXT_KEY_CITY_ANNEX_TT");
-			else
-				strToolTip = Locale.ConvertTextKey("TXT_KEY_CITY_ENTER_CITY_SCREEN");		
-			end
-		elseif (isActiveTeamCity) then
-			strToolTip = Locale.ConvertTextKey("TXT_KEY_CITY_TEAMMATE");
-		elseif (Game.IsOption( GameOptionTypes.GAMEOPTION_ALWAYS_WAR )) then
-			strToolTip = Locale.ConvertTextKey("TXT_KEY_ALWAYS_AT_WAR_WITH_CITY");
-		elseif (player:IsMinorCiv()) then
-			local strStatusTT = GetCityStateStatusToolTip(iActivePlayer, cityBanner.playerID, false);
-			strToolTip = strToolTip .. strStatusTT;	
-			if(PreGame.GetSlotStatus( Game.GetActivePlayer() ) ~= SlotStatus.SS_OBSERVER) then
-				controls.StatusIconBG:SetToolTipString(strStatusTT);
-				controls.StatusIcon:SetToolTipString(strStatusTT);
-			end
-		elseif (not Teams[Game.GetActiveTeam()]:IsHasMet(player:GetTeam())) then
-			strToolTip = Locale.ConvertTextKey("TXT_KEY_HAVENT_MET");
-		else
-			strToolTip = Locale.ConvertTextKey("TXT_KEY_TALK_TO_PLAYER");
-		end
-		
-		if (Teams[Game.GetActiveTeam()]:IsAtWar(player:GetTeam())) then
-			strToolTip = strToolTip .. "[NEWLINE]----------------[NEWLINE]"
-			strToolTip = strToolTip .. player:GetWarmongerPreviewString(city:GetOwner(), city, Game.GetActivePlayer());
-			if (city:GetOriginalOwner() ~= city:GetOwner()) then
-				strToolTip = strToolTip .. "[NEWLINE]----------------[NEWLINE]"
-				strToolTip = strToolTip .. player:GetLiberationPreviewString(city:GetOwner(), city, Game.GetActivePlayer());
-			end
-		end
-		
-		local eReligion = city:GetReligiousMajority();
-		
-		if (eReligion >= 0) then
-			local religion = GameInfo.Religions[eReligion];
-			IconHookup( religion.PortraitIndex, 32, religion.IconAtlas, controls.ReligiousIcon );
-			IconHookup( religion.PortraitIndex, 32, religion.IconAtlas, controls.ReligiousIconShadow );
-		end	
-		
-		local religionToolTip = "";
-		if(GetReligionTooltip) then
-			religionToolTip = GetReligionTooltip(city);
-		end	
-		
-		if (religionToolTip ~= "") then
-			strToolTip = strToolTip .. "[NEWLINE]----------------[NEWLINE]" .. religionToolTip;
-		end
-		controls.BannerButton:SetToolTipString(strToolTip);
-	
-		if (controls.ReligiousIcon ~= nil) then
-			controls.ReligiousIcon:SetToolTipString(religionToolTip);
-		end		
-			
-		local bHasReligion = (eReligion >= 0);
-		if (controls.ReligiousIcon ~= nil) then
-			controls.ReligiousIconContainer:SetHide(not bHasReligion);
-		end
-		
-		DoResizeBanner(controls);
+	instance.CityName:SetColor(vTextColor, 0);
+	instance.CityName:SetColor(GetColorWithAlpha(Color.Black:Vec4(), 0.5), 1);
+	instance.CityName:SetColor(GetColorWithAlpha(Color.White:Vec4(), 0.5), 2);
 
-		-- Connected to capital?
-		if (isActiveTeamCity) then
-			if (not city:IsCapital() and player:IsCapitalConnectedToCity(city) and not city:IsBlockaded()) then
-				controls.ConnectedIcon:SetHide(false);
-				controls.ConnectedIcon:SetToolTipString(Locale.ConvertTextKey("TXT_KEY_CITY_CONNECTED"));
-			else
-				controls.ConnectedIcon:SetHide(true);
-			end
-		end
-			
-		-- Blockaded
-		if (city:IsBlockaded()) then
-			controls.BlockadedIcon:SetHide(false);
-			controls.BlockadedIcon:SetToolTipString(Locale.ConvertTextKey("TXT_KEY_CITY_BLOCKADED"));
-		else
-			controls.BlockadedIcon:SetHide(true);
-		end
-		
-		-- Being Razed
-		if (city:IsRazing()) then
-			controls.RazingIcon:SetHide(false);
-			controls.RazingIcon:SetToolTipString(Locale.ConvertTextKey( "TXT_KEY_CITY_BURNING", tostring(city:GetRazingTurns()) ));
-		else
-			controls.RazingIcon:SetHide(true);
-		end
-		
-		-- In Resistance
-		if (city:IsResistance()) then
-			controls.ResistanceIcon:SetHide(false);
-			controls.ResistanceIcon:SetToolTipString(Locale.ConvertTextKey( "TXT_KEY_CITY_RESISTANCE", tostring(city:GetResistanceTurns()) ));
-		else
-			controls.ResistanceIcon:SetHide(true);
-		end
+	-- Update name
+	local strCityName = pCity:GetName();
+	local strUpperCityName = Locale.ToUpper(strCityName);
 
-		-- Puppet Status
-		if (city:IsPuppet()) then
-			controls.PuppetIcon:SetHide(false);
-			
-			if(isActivePlayerCity) then
-				controls.PuppetIcon:SetToolTipString(Locale.ConvertTextKey("TXT_KEY_CITY_PUPPET"));
-			else
-				controls.PuppetIcon:SetToolTipString(Locale.ConvertTextKey("TXT_KEY_CITY_PUPPET_OTHER"));
+	local bCapital = pCity:IsCapital();
+	if bCapital then
+		if bMinor then
+			if pPlayer:IsMarried(eActivePlayer) then
+				strUpperCityName = "[ICON_RES_MARRIAGE]" .. strUpperCityName;
 			end
 		else
-			controls.PuppetIcon:SetHide(true);
+			strUpperCityName = "[ICON_CAPITAL]" .. strUpperCityName;
 		end
-		
-		-- Occupation Status
-		if (city:IsOccupied() and not city:IsNoOccupiedUnhappiness()) then
-			controls.OccupiedIcon:SetHide(false);
-			controls.OccupiedIcon:SetToolTipString(Locale.ConvertTextKey( "TXT_KEY_CITY_OCCUPIED"));
+	end
+
+	instance.CityName:SetText(strUpperCityName);
+
+	instance.ReligiousIconContainer:SetHide(pCity:GetReligiousMajority() == ReligionTypes.NO_RELIGION);
+
+	ResizeBanner(instance);
+
+	-- Connected to capital?
+	local bBlockaded = pCity:IsBlockaded();
+	if banner.IsActiveTeam then
+		if bCapital or bBlockaded then
+			Hide(instance.ConnectedIcon, instance.IndustrialConnectedIcon);
+		elseif pCity:IsIndustrialConnectedToCapital() then
+			Show(instance.IndustrialConnectedIcon);
+			Hide(instance.ConnectedIcon);
+		elseif pCity:IsConnectedToCapital() then
+			Show(instance.ConnectedIcon);
+			Hide(instance.IndustrialConnectedIcon);
 		else
-			controls.OccupiedIcon:SetHide(true);
+			Hide(instance.ConnectedIcon, instance.IndustrialConnectedIcon);
 		end
-		
-		if(bHasSpy) then
-			controls.SpyIcon:SetHide(false);
-			if (isActivePlayerCity) then
-				controls.SpyIcon:LocalizeAndSetToolTip("TXT_KEY_CITY_SPY_YOUR_CITY_TT", strSpyRank, strSpyName, city:GetName(), strSpyRank, strSpyName);
-			elseif (player:IsMinorCiv()) then
-				controls.SpyIcon:LocalizeAndSetToolTip("TXT_KEY_CITY_SPY_CITY_STATE_TT", strSpyRank, strSpyName, city:GetName(), strSpyRank, strSpyName);			
+	end
+
+	-- Blockaded
+	local iSappedTurns = pCity:GetSappedTurns();
+	instance.BlockadedIcon:SetHide(not bBlockaded or iSappedTurns > 0);
+	instance.SappedIcon:SetHide(not bBlockaded or iSappedTurns <= 0);
+	instance.SappedIcon:LocalizeAndSetToolTip("TXT_KEY_CITY_SAPPED", pCity:GetSappedTurns());
+
+	-- Being razed
+	if pCity:IsRazing() then
+		instance.RazingIcon:LocalizeAndSetToolTip("TXT_KEY_CITY_BURNING", pCity:GetRazingTurns());
+		Show(instance.RazingIcon);
+	else
+		Hide(instance.RazingIcon);
+	end
+
+	-- In resistance
+	if pCity:IsResistance() then
+		instance.ResistanceIcon:LocalizeAndSetToolTip("TXT_KEY_CITY_RESISTANCE", pCity:GetResistanceTurns());
+		Show(instance.ResistanceIcon);
+	else
+		Hide(instance.ResistanceIcon);
+	end
+
+	-- Puppet status
+	local bPuppet = pCity:IsPuppet();
+	instance.PuppetIcon:SetHide(not bPuppet);
+	if bPuppet then
+		if bActivePlayer then
+			if pPlayer:MayNotAnnex() then
+				instance.PuppetIcon:LocalizeAndSetToolTip("TXT_KEY_CITY_PUPPET");
 			else
-				controls.SpyIcon:LocalizeAndSetToolTip("TXT_KEY_CITY_SPY_OTHER_CIV_TT", strSpyRank, strSpyName, city:GetName(), strSpyRank, strSpyName, strSpyRank, strSpyName);
+				instance.PuppetIcon:SetToolTipString(L("TXT_KEY_CITY_PUPPET") .. "[NEWLINE][NEWLINE]" .. L("TXT_KEY_CITY_ANNEX_TT"));
 			end
 		else
-			controls.SpyIcon:SetHide(true);
+			instance.PuppetIcon:LocalizeAndSetToolTip("TXT_KEY_CITY_PUPPET_OTHER");
 		end
+	end
 
-		if(bHasDiplomat) then
-			controls.DiplomatIcon:SetHide(false);
-			controls.DiplomatIcon:LocalizeAndSetToolTip("TXT_KEY_CITY_DIPLOMAT_OTHER_CIV_TT", strSpyRank, strSpyName, city:GetName(), strSpyRank, strSpyName, strSpyRank, strSpyName);
-		else
-			controls.DiplomatIcon:SetHide(true);
-		end
-		
-		controls.IconsStack:ReprocessAnchoring();
+	-- Annexed City-States
+	local pOriginalOwner = Players[pCity:GetOriginalOwner()];
+	if pPlayer:IsAnnexedCityStatesGiveYields() and pOriginalOwner:IsMinorCiv() then
+		local eMinorTrait = pOriginalOwner:GetMinorCivTrait();
+		instance.CityStateIcon:LocalizeAndSetToolTip(tMinorTraitTooltipKey[eMinorTrait]);
 
-		-- Update strength
-		local cityStrengthStr = math.floor(city:GetStrengthValue() / 100);
-		
-		controls.CityStrength:SetText(cityStrengthStr);
-		
-    	if isActiveTeamCity then
-			controls.EjectGarrison:SetHide(true);
-		end
-
-		UpdateRangeStrikeIcon(cityBanner);
-		
-		-- Update population
-		local cityPopulation = math.floor(city:GetPopulation());
-		controls.CityPopulation:SetText(cityPopulation);
-		
-		-- Update Growth Time
-		if(controls.CityGrowth) then
-			local cityGrowth = city:GetFoodTurnsLeft();
-			
-			if (city:GetYieldRateTimes100(YieldTypes.YIELD_FOOD) == 0) then
-				cityGrowth = "-";
-				controls.CityBannerRightBackground:SetToolTipString(Locale.ConvertTextKey("TXT_KEY_CITY_STOPPED_GROWING_TT", localizedCityName, cityPopulation));
-			elseif city:GetYieldRateTimes100(YieldTypes.YIELD_FOOD) < 0 then
-				cityGrowth = "[COLOR_WARNING_TEXT]-[ENDCOLOR]";
-				controls.CityBannerRightBackground:SetToolTipString(Locale.ConvertTextKey("TXT_KEY_CITY_STARVING_TT",localizedCityName ));
-			else
-				controls.CityBannerRightBackground:SetToolTipString(Locale.ConvertTextKey("TXT_KEY_CITY_WILL_GROW_TT", localizedCityName, cityPopulation, cityPopulation+1, cityGrowth));
-			end
-			
-			controls.CityGrowth:SetText(cityGrowth);
-		end
-		
-		-- Update Production Time
-		if(controls.BuildGrowth) then
-			local buildGrowth = "-";
-			
-			if (city:IsProduction() and not city:IsProductionProcess()) then
-				if (city:GetYieldRateTimes100(YieldTypes.YIELD_PRODUCTION) > 0) then
-					buildGrowth = city:GetProductionTurnsLeft();
+		-- Special handling for militaristic
+		if eMinorTrait == MinorCivTraitTypes.MINOR_CIV_TRAIT_MILITARISTIC then
+			local eUniqueUnit = pOriginalOwner:GetMinorCivUniqueUnit();
+			if eUniqueUnit ~= -1 then
+				local kUnitInfo = GameInfo.Units[eUniqueUnit];
+				local strPrereqTech = kUnitInfo.PrereqTech;
+				if strPrereqTech then
+					instance.CityStateIcon:LocalizeAndSetToolTip("TXT_KEY_CITY_STATE_MILITARISTIC_TT_ANNEXED",
+						kUnitInfo.Description, GameInfo.Technologies[strPrereqTech].Description);
+				else
+					instance.CityStateIcon:LocalizeAndSetToolTip("TXT_KEY_CITY_STATE_MILITARISTIC_NO_PREREQ_TT_ANNEXED", kUnitInfo.Description);
 				end
 			end
-			
-			controls.BuildGrowth:SetText(buildGrowth);
-
-		end
-		
-		-- Update Growth Meter
-		if (controls.GrowthBar) then
-			
-			local iCurrentFood = city:GetFood();
-			local iFoodNeeded = city:GrowthThreshold();
-			local iFoodPerTurn = city:FoodDifference();
-			local iCurrentFoodPlusThisTurn = iCurrentFood + iFoodPerTurn;
-			
-			local fGrowthProgressPercent = iCurrentFood / iFoodNeeded;
-			local fGrowthProgressPlusThisTurnPercent = iCurrentFoodPlusThisTurn / iFoodNeeded;
-			if (fGrowthProgressPlusThisTurnPercent > 1) then
-				fGrowthProgressPlusThisTurnPercent = 1
-			end
-			
-			controls.GrowthBar:SetPercent( fGrowthProgressPercent );
-			controls.GrowthBarShadow:SetPercent( fGrowthProgressPlusThisTurnPercent );
-			
-		end
-		
-		-- Update Production Meter
-		if (controls.ProductionBar) then
-			
-			local iCurrentProduction = city:GetProductionTimes100() / 100;
-			local iProductionNeeded = city:GetProductionNeeded();
-			local iProductionPerTurn = city:GetYieldRateTimes100(YieldTypes.YIELD_PRODUCTION) / 100;
-			local iCurrentProductionPlusThisTurn = iCurrentProduction + iProductionPerTurn;
-			
-			local fProductionProgressPercent = iCurrentProduction / iProductionNeeded;
-			local fProductionProgressPlusThisTurnPercent = iCurrentProductionPlusThisTurn / iProductionNeeded;
-			if (fProductionProgressPlusThisTurnPercent > 1) then
-				fProductionProgressPlusThisTurnPercent = 1
-			end
-			
-			controls.ProductionBar:SetPercent( fProductionProgressPercent );
-			controls.ProductionBarShadow:SetPercent( fProductionProgressPlusThisTurnPercent );
 		end
 
-		-- Update Production Name
-		local cityProductionName = city:GetProductionNameKey();
-		if cityProductionName == nil or string.len(cityProductionName) == 0 then
-			cityProductionName = "TXT_KEY_PRODUCTION_NO_PRODUCTION";
+		Show(instance.CityStateIcon);
+	else
+		Hide(instance.CityStateIcon);
+	end
+
+	instance.OccupiedIcon:SetHide(pCity:IsNoOccupiedUnhappiness() or not pCity:IsOccupied());
+	instance.CityIsMined:SetHide(not pCity:IsMined());
+
+	-- Has office?
+	local eCorporation = pPlayer:GetCorporation();
+	local bHasCorporation = (eCorporation ~= CorporationTypes.NO_CORPORATION);
+	instance.CityHasOffice:SetHide(not pCity:HasOffice());
+	if bHasCorporation then
+		local kCorporationInfo = GameInfo.Corporations[eCorporation];
+		if pCity == Game.GetCorporationHeadquarters(eCorporation) then
+			instance.CityHasOffice:LocalizeAndSetToolTip("TXT_KEY_CORPORATION_OFFICEHQ_TT_FULL",
+				kCorporationInfo.Description, kCorporationInfo.Help, strCityName);
+		elseif pCity:HasOffice() then
+			instance.CityHasOffice:LocalizeAndSetToolTip("TXT_KEY_CORPORATION_OFFICE_TT_FULL",
+				kCorporationInfo.Description, kCorporationInfo.BonusHelp, strCityName);
+		else
+			instance.CityHasOffice:SetToolTipString("");
 		end
-		if (controls.CityProductionName) then
-			convertedKey = Locale.ConvertTextKey(cityProductionName);
-			controls.CityProductionName:SetText(convertedKey);
-			if (controls.CityBannerLeftBackground) then
-				if (city:IsProductionProcess()) then
-					local cityProductionProcess = city:GetProductionProcess();
-					local tooltipString = GetHelpTextForProcess(cityProductionProcess, false);
-					controls.CityBannerLeftBackground:SetToolTipString(tooltipString);
+	end
+
+	-- Has franchise?
+	Hide(instance.CityHasFranchise);
+	if Game.GetNumCorporationsFounded() > 1 then
+		for eLoopCorporation = 0, NUM_CORPORATIONS - 1 do
+			local eFounder = Game.GetCorporationFounder(eLoopCorporation);
+			if eFounder ~= -1 and pCity:IsFranchised(eFounder) then
+				Show(instance.CityHasFranchise);
+				break;
+			end
+		end
+	end
+
+	instance.CityCanAirlift:SetHide(not pCity:CanAirlift());
+	instance.CityCanSealift:SetHide(not pCity:CanSealift());
+	instance.CityHasObstacle:SetHide(not pCity:IsBorderObstacleLand());
+
+	if banner.IsActiveTeam then
+		instance.CityIsAutomated:SetHide(not (pCity:IsProductionAutomated() and pPlayer:IsHuman() and not bPuppet));
+
+		-- Unhappy?
+		if MOD_BALANCE_VP then
+			local iDelta = pCity:getHappinessDelta();
+			instance.UnhappyIcon:SetHide(iDelta > 0);
+			if iDelta < 0 then
+				instance.UnhappyIcon:SetText("[ICON_HAPPINESS_3]");
+			elseif iDelta == 0 then
+				instance.UnhappyIcon:SetText("[ICON_HAPPINESS_NEUTRAL]");
+			end
+		end
+	end
+
+	instance.SpyIcon:SetHide(not bHasSpy);
+	if bHasSpy then
+		local strTextKey = "TXT_KEY_CITY_SPY_OTHER_CIV_TT";
+		if bActivePlayer then
+			strTextKey = "TXT_KEY_CITY_SPY_YOUR_CITY_TT";
+		elseif bMinor then
+			strTextKey = "TXT_KEY_CITY_SPY_CITY_STATE_TT";
+		end
+		instance.SpyIcon:LocalizeAndSetToolTip(strTextKey, strSpyRank, strSpyName, pCity:GetName());
+	end
+
+	instance.DiplomatIcon:SetHide(not bHasDiplomat);
+	if bHasDiplomat then
+		instance.DiplomatIcon:LocalizeAndSetToolTip("TXT_KEY_CITY_DIPLOMAT_OTHER_CIV_TT", strSpyRank, strSpyName, pCity:GetName());
+	end
+
+	-- Update strength
+	instance.CityStrength:SetText(math.floor(pCity:GetStrengthValue() / 100));
+	local iCityDamage = pCity:GetDamage();
+	local iCityMaxHP = pCity:GetMaxHitPoints();
+	local iCityCurrentHP = iCityMaxHP - iCityDamage;
+	local ttText = L("TXT_KEY_UPANEL_SET_HITPOINTS_TT", iCityCurrentHP, iCityMaxHP) .. "[NEWLINE]" .. L("TXT_KEY_CITYVIEW_CITY_COMB_STRENGTH_TT");
+	local iRange, bIndirect = pCity:GetBombardRange();
+	if bIndirect then
+		ttText = ttText ..
+			": [ICON_RANGE_STRENGTH] " ..
+			pCity:GetStrengthValue(true) / 100 ..
+			"[NEWLINE][ICON_RANGE_STRENGTH] " ..
+			L("TXT_KEY_COMBAT_RANGE_HEADING3_TITLE") ..
+			": " ..
+			iRange ..
+			"[NEWLINE][COLOR_POSITIVE_TEXT]" .. L("TXT_KEY_PROMOTION_INDIRECT_FIRE") .. "[ENDCOLOR]";
+	else
+		ttText = ttText ..
+			": [ICON_RANGE_STRENGTH] " ..
+			pCity:GetStrengthValue(true) / 100 ..
+			"[NEWLINE][ICON_RANGE_STRENGTH] " ..
+			L("TXT_KEY_COMBAT_RANGE_HEADING3_TITLE") ..
+			": " ..
+			iRange ..
+			"[NEWLINE][COLOR_NEGATIVE_TEXT]" .. L("TXT_KEY_PROMOTION_INDIRECT_FIRE") .. "[ENDCOLOR]";
+	end
+	instance.CityStrength:SetToolTipString(ttText);
+
+	UpdateRangeStrikeButton(banner);
+
+	-- Update population
+	local cityPopulation = math.floor(pCity:GetPopulation());
+	instance.CityPopulation:SetText(cityPopulation);
+
+	-- Update Growth Time
+	if (instance.CityGrowth) then
+		local cityGrowth = pCity:GetFoodTurnsLeft();
+
+		if (pCity:GetYieldRateTimes100(YieldTypes.YIELD_FOOD) == 0) then
+			cityGrowth = "-";
+			instance.CityBannerRightBackground:LocalizeAndSetToolTip("TXT_KEY_CITY_STOPPED_GROWING_TT", strCityName, cityPopulation);
+		elseif pCity:GetYieldRateTimes100(YieldTypes.YIELD_FOOD) < 0 then
+			cityGrowth = "[COLOR_WARNING_TEXT]-[ENDCOLOR]";
+			instance.CityBannerRightBackground:LocalizeAndSetToolTip("TXT_KEY_CITY_STARVING_TT", strCityName);
+		else
+			instance.CityBannerRightBackground:LocalizeAndSetToolTip("TXT_KEY_CITY_WILL_GROW_TT", strCityName, cityPopulation, cityPopulation + 1, cityGrowth);
+		end
+
+		instance.CityGrowth:SetText(cityGrowth);
+	end
+
+	-- Update Production Time
+	if instance.BuildGrowth then
+		local buildGrowth = "-";
+
+		if (pCity:IsProduction() and not pCity:IsProductionProcess()) then
+			if (pCity:GetYieldRateTimes100(YieldTypes.YIELD_PRODUCTION) > 0) then
+				buildGrowth = pCity:GetProductionTurnsLeft();
+			end
+		end
+
+		instance.BuildGrowth:SetText(buildGrowth);
+	end
+
+	-- Update Growth Meter
+	if instance.GrowthBar then
+		local iCurrentFood = pCity:GetFood();
+		local iFoodNeeded = pCity:GrowthThreshold();
+		local iFoodPerTurn = pCity:FoodDifference();
+		local iCurrentFoodPlusThisTurn = iCurrentFood + iFoodPerTurn;
+
+		local fGrowthProgressPercent = iCurrentFood / iFoodNeeded;
+		local fGrowthProgressPlusThisTurnPercent = iCurrentFoodPlusThisTurn / iFoodNeeded;
+		if (fGrowthProgressPlusThisTurnPercent > 1) then
+			fGrowthProgressPlusThisTurnPercent = 1
+		end
+
+		instance.GrowthBar:SetPercent(fGrowthProgressPercent);
+		instance.GrowthBarShadow:SetPercent(fGrowthProgressPlusThisTurnPercent);
+	end
+
+	-- Update Production Meter
+	if instance.ProductionBar then
+		local iCurrentProduction = pCity:GetProductionTimes100() / 100;
+		local iProductionNeeded = pCity:GetProductionNeeded();
+		local iProductionPerTurn = pCity:GetYieldRateTimes100(YieldTypes.YIELD_PRODUCTION) / 100;
+		local iCurrentProductionPlusThisTurn = iCurrentProduction + iProductionPerTurn;
+
+		local fProductionProgressPercent = iCurrentProduction / iProductionNeeded;
+		local fProductionProgressPlusThisTurnPercent = iCurrentProductionPlusThisTurn / iProductionNeeded;
+		if fProductionProgressPlusThisTurnPercent > 1 then
+			fProductionProgressPlusThisTurnPercent = 1;
+		end
+
+		instance.ProductionBar:SetPercent(fProductionProgressPercent);
+		instance.ProductionBarShadow:SetPercent(fProductionProgressPlusThisTurnPercent);
+	end
+
+	-- Update Production Name
+	local cityProductionName = pCity:GetProductionNameKey();
+	if cityProductionName == nil or string.len(cityProductionName) == 0 then
+		cityProductionName = "TXT_KEY_PRODUCTION_NO_PRODUCTION";
+	end
+	if instance.CityProductionName then
+		local convertedKey = L(cityProductionName);
+		instance.CityProductionName:SetText(convertedKey);
+		if instance.CityBannerLeftBackground then
+			if pCity:IsProductionProcess() then
+				local cityProductionProcess = pCity:GetProductionProcess();
+				local tooltipString = GetHelpTextForProcess(cityProductionProcess);
+				instance.CityBannerLeftBackground:SetToolTipString(tooltipString);
+			else
+				if cityProductionName == "TXT_KEY_PRODUCTION_NO_PRODUCTION" then
+					instance.CityBannerLeftBackground:SetToolTipString(L("TXT_KEY_CITY_NOT_PRODUCING", strCityName));
 				else
-					if cityProductionName == "TXT_KEY_PRODUCTION_NO_PRODUCTION" then
-						controls.CityBannerLeftBackground:SetToolTipString(Locale.ConvertTextKey( "TXT_KEY_CITY_NOT_PRODUCING", localizedCityName ));
+					local productionTurnsLeft = pCity:GetProductionTurnsLeft();
+					local tooltipString;
+					if productionTurnsLeft > 99 then
+						tooltipString = L("TXT_KEY_CITY_CURRENTLY_PRODUCING_99PLUS_TT", strCityName, cityProductionName);
 					else
-						local productionTurnsLeft = city:GetProductionTurnsLeft();
-						local tooltipString;
-						if productionTurnsLeft > 99 then
-							tooltipString = Locale.ConvertTextKey("TXT_KEY_CITY_CURRENTLY_PRODUCING_99PLUS_TT", localizedCityName, cityProductionName);
-						else
-							tooltipString = Locale.ConvertTextKey("TXT_KEY_CITY_CURRENTLY_PRODUCING_TT", localizedCityName, cityProductionName, productionTurnsLeft);
-						end
-						controls.CityBannerLeftBackground:SetToolTipString(tooltipString);
+						tooltipString = L("TXT_KEY_CITY_CURRENTLY_PRODUCING_TT", strCityName, cityProductionName, productionTurnsLeft);
 					end
-				end	
+					instance.CityBannerLeftBackground:SetToolTipString(tooltipString);
+				end
 			end
 		end
-	
-		-- Update Production icon
-		if controls.CityBannerProductionImage then
-			local unitProduction = city:GetProductionUnit();
-			local buildingProduction = city:GetProductionBuilding();
-			local projectProduction = city:GetProductionProject();
-			local processProduction = city:GetProductionProcess();
-			local noProduction = false;
+	end
 
-			if unitProduction ~= -1 then
-				local portraitOffset, portraitAtlas = UI.GetUnitPortraitIcon(unitProduction, city:GetOwner());			
-				if IconHookup( portraitOffset, 45, portraitAtlas, controls.CityBannerProductionImage ) then
-					controls.CityBannerProductionImage:SetHide( false );
-				else
-					controls.CityBannerProductionImage:SetHide( true );
-				end
-			elseif buildingProduction ~= -1 then
-				local thisBuildingInfo = GameInfo.Buildings[buildingProduction];
-				if IconHookup( thisBuildingInfo.PortraitIndex, 45, thisBuildingInfo.IconAtlas, controls.CityBannerProductionImage ) then
-					controls.CityBannerProductionImage:SetHide( false );
-				else
-					controls.CityBannerProductionImage:SetHide( true );
-				end
-			elseif projectProduction ~= -1 then
-				local thisProjectInfo = GameInfo.Projects[projectProduction];
-				if IconHookup( thisProjectInfo.PortraitIndex, 45, thisProjectInfo.IconAtlas, controls.CityBannerProductionImage ) then
-					controls.CityBannerProductionImage:SetHide( false );
-				else
-					controls.CityBannerProductionImage:SetHide( true );
-				end
-			elseif processProduction ~= -1 then
-				local thisProcessInfo = GameInfo.Processes[processProduction];
-				if IconHookup( thisProcessInfo.PortraitIndex, 45, thisProcessInfo.IconAtlas, controls.CityBannerProductionImage ) then
-					controls.CityBannerProductionImage:SetHide( false );
-				else
-					controls.CityBannerProductionImage:SetHide( true );
-				end
-			else -- really should have an error texture
-				controls.CityBannerProductionImage:SetHide(true);
-			end
-			
-			if isActivePlayerCity then
-    			controls.CityBannerProductionButton:RegisterCallback( Mouse.eLClick, OnProdClick );
-    			controls.CityBannerProductionButton:SetVoids( city:GetID(), nil );
-    			controls.BannerButton:SetDisabled( false );
-			end
-			
-		end
-		
-		-- This is another player's banner instance
-		if( controls.MinorIndicator and controls.StatusIcon ) then
-		
-			controls.StatusIcon:SetColor( textColor );
-			local civType = player:GetCivilizationType();
-			local civInfo = GameInfo.Civilizations[civType];
+	-- Update Production icon
+	if instance.CityBannerProductionImage then
+		local unitProduction = pCity:GetProductionUnit();
+		local buildingProduction = pCity:GetProductionBuilding();
+		local projectProduction = pCity:GetProductionProject();
+		local processProduction = pCity:GetProductionProcess();
 
-			if( player:IsMinorCiv() ) then
-
-				SetUpMinorMeter(iActivePlayer, cityBanner.playerID, controls, textColor );
-				
-				-- minor trait icon
-				controls.StatusIcon:SetTexture( GameInfo.MinorCivTraits[ GameInfo.MinorCivilizations[ player:GetMinorCivType() ].MinorCivTrait ].TraitIcon );
-				controls.StatusIcon:SetTextureOffsetVal( 0, 0 );
-
+		if unitProduction ~= -1 then
+			local portraitOffset, portraitAtlas = UI.GetUnitPortraitIcon(unitProduction, pCity:GetOwner());
+			if IconHookupOrDefault(portraitOffset, 45, portraitAtlas, instance.CityBannerProductionImage) then
+				instance.CityBannerProductionImage:SetHide(false);
 			else
-				IconHookup( civInfo.PortraitIndex, 32, civInfo.AlphaIconAtlas, controls.StatusIcon );
-				controls.StatusIcon:SetOffsetX( 0 );
-				controls.StatusIconBG:SetHide( true );
-            	controls.StatusMeterFrame:SetHide( true );
+				instance.CityBannerProductionImage:SetHide(true);
 			end
-
-			local pOriginalOwner = Players[ city:GetOriginalOwner() ];
-			if( pOriginalOwner:IsMinorCiv() ) then
-			
-        		--if( city:IsPuppet() or city:IsOccupied() ) then
-        		--if( pOriginalOwner ~= player ) then
-			
-            	local _, originalColor = pOriginalOwner:GetPlayerColors();
-            	originalColor.w = 1;
-            	
-				civType = pOriginalOwner:GetCivilizationType();
-				civInfo = GameInfo.Civilizations[civType];
-				IconHookup( civInfo.PortraitIndex, 32, civInfo.AlphaIconAtlas, controls.MinorIndicator );
-				
-				controls.MinorIndicator:SetColor( originalColor );
-				controls.MinorIndicator:SetHide( false );
-			--    controls.MinorOccupiedSpacer:SetHide( false );
-			--    controls.NameStack:SetOffsetX( -7 );
+		elseif buildingProduction ~= -1 then
+			local thisBuildingInfo = GameInfo.Buildings[buildingProduction];
+			if IconHookupOrDefault(thisBuildingInfo.PortraitIndex, 45, thisBuildingInfo.IconAtlas, instance.CityBannerProductionImage) then
+				instance.CityBannerProductionImage:SetHide(false);
 			else
-			    controls.MinorIndicator:SetHide( true );
-			 --   controls.MinorOccupiedSpacer:SetHide( true );
-			 --   controls.NameStack:SetOffsetX( -3 );
+				instance.CityBannerProductionImage:SetHide(true);
 			end
-			
-			controls.NameStack:CalculateSize();
-			controls.NameStack:ReprocessAnchoring();
-			
-		end	
-		
-		-- Refresh the damage bar too
-		RefreshCityDamage( cityBanner, city:GetDamage(), city:GetMaxHitPoints() );		
+		elseif projectProduction ~= -1 then
+			local thisProjectInfo = GameInfo.Projects[projectProduction];
+			if IconHookupOrDefault(thisProjectInfo.PortraitIndex, 45, thisProjectInfo.IconAtlas, instance.CityBannerProductionImage) then
+				instance.CityBannerProductionImage:SetHide(false);
+			else
+				instance.CityBannerProductionImage:SetHide(true);
+			end
+		elseif processProduction ~= -1 then
+			local thisProcessInfo = GameInfo.Processes[processProduction];
+			if IconHookupOrDefault(thisProcessInfo.PortraitIndex, 45, thisProcessInfo.IconAtlas, instance.CityBannerProductionImage) then
+				instance.CityBannerProductionImage:SetHide(false);
+			else
+				instance.CityBannerProductionImage:SetHide(true);
+			end
+		else -- really should have an error texture
+			instance.CityBannerProductionImage:SetHide(true);
+		end
+
+		if bActivePlayer then
+			instance.CityBannerProductionButton:RegisterCallback(Mouse.eLClick, OpenProductionPopup);
+			instance.CityBannerProductionButton:SetVoid1(pCity:GetID());
+			Enable(instance.BannerButton);
+		end
 	end
 
-	if(controls.NameStack)then
-		controls.NameStack:CalculateSize();
-		controls.NameStack:ReprocessAnchoring();
-	end
-	
-	controls.IconsStack:CalculateSize();
-	controls.IconsStack:ReprocessAnchoring();
-end
+	-- This is another player's banner instance
+	if (instance.MinorIndicator and instance.StatusIcon) then
+		instance.StatusIcon:SetColor(vTextColor);
+		local civType = pPlayer:GetCivilizationType();
+		local civInfo = GameInfo.Civilizations[civType];
 
+		if (bMinor) then
+			SetUpMinorMeter(eActivePlayer, banner.PlayerID, instance, vTextColor);
 
-----------------------------------------------------------------
-----------------------------------------------------------------
-function SetUpMinorMeter( iMajor, iMinor, controls, minorColor )
-    
-	controls.StatusMeterFrame:SetHide( false );
-	controls.StatusIconBG:SetHide( false );
-	controls.StatusIcon:SetOffsetX( 0 );
-	controls.StatusIcon:SetColor( {x=1, y=1, z=1, w=1 } );
-	
-	-- If we're neutral, show the minor's own colors
-	if (GetCityStateStatusType(iMajor, iMinor) == "MINOR_FRIENDSHIP_STATUS_NEUTRAL") then
-		controls.StatusIcon:SetColor( minorColor );
-		controls.StatusIconBG:SetHide( true );
-    	controls.StatusIcon:SetOffsetX( -5 );
-    end
-	
-	-- If INF is 0, don't bother showing the meter
-	if (Players[iMinor]:GetMinorCivFriendshipWithMajor(iMajor) == 0) then
-		controls.StatusMeterFrame:SetHide(true);
-	end
-	
-	UpdateCityStateStatusUI(iMajor, iMinor, controls.PositiveStatusMeter, controls.NegativeStatusMeter, controls.StatusMeterMarker, controls.StatusIconBG);
-end
-
-
--------------------------------------------------
--- On City Created
--------------------------------------------------
-function OnCityCreated( hexPos, playerID, cityID, cultureType, eraType, continent, populationSize, size, fowState )
-	local controlTable = {};
-	local svStrikeButton = {};
-	
-	--If the player is on your team, display TeamCityBanner, otherwise display OtherCityBanner.
-	local iActivePlayer = Game.GetActivePlayer();
-	local iActiveTeam = Players[iActivePlayer]:GetTeam();
-	local team = Players[playerID]:GetTeam();
-	
-	if( Instances[ playerID ] ~= nil and
-	    Instances[ playerID ][ cityID ] ~= nil ) then
-	    return;
-    end
-    
-	if (SVInstances[playerID] == nil) then
-		SVInstances[playerID] = {}
-	end
-    
-    local gridPosX, gridPosY = ToGridFromHex( hexPos.x, hexPos.y );
-		
-	local isActiveType = false;
-	if(iActiveTeam == team or (PreGame.GetSlotStatus( Game.GetActivePlayer() ) == SlotStatus.SS_OBSERVER and (Game:GetObserverUIOverridePlayer() == -1 or Players[Game:GetObserverUIOverridePlayer()]:GetTeam() == team))) then
-		isActiveType = true;
-	end
-
-	if(isActiveType == false) then
-	    controlTable = g_OtherIM:GetInstance();
-	    controlTable.BannerButton:RegisterCallback( Mouse.eLClick, OnBannerClick );
-	    controlTable.BannerButton:SetVoid1( gridPosX );
-	    controlTable.BannerButton:SetVoid2( gridPosY );
-	else
-	    controlTable = g_TeamIM:GetInstance();
-	    controlTable.BannerButton:RegisterCallback( Mouse.eLClick, OnBannerClick );
-	    
-	    controlTable.BannerButton:SetVoid1( gridPosX );
-	    controlTable.BannerButton:SetVoid2( gridPosY );
-	    
-		controlTable.EjectGarrison:RegisterCallback( Mouse.eLClick, OnEjectGarrisonClick );		
-		controlTable.EjectGarrison:SetVoid1(playerID);
-		controlTable.EjectGarrison:SetVoid2(cityID);
-		controlTable.CityRangeStrikeButton:RegisterCallback( Mouse.eLClick, OnCityRangeStrikeButtonClick );		
-		controlTable.CityRangeStrikeButton:SetVoid1(playerID);
-		controlTable.CityRangeStrikeButton:SetVoid2(cityID);
-		
-		svStrikeButton = g_SVStrikeIM:GetInstance();
-		svStrikeButton.Anchor:SetWorldPosition( HexToWorld(hexPos) );
-		svStrikeButton.CityRangeStrikeButton:RegisterCallback( Mouse.eLClick, OnCityRangeStrikeButtonClick );		
-		svStrikeButton.CityRangeStrikeButton:SetVoid1(playerID);
-		svStrikeButton.CityRangeStrikeButton:SetVoid2(cityID);
-				
-		SVInstances[playerID][cityID] = svStrikeButton;
-	end
-	
-	local cityBanner = {
-		playerID = playerID,
-		cityID = cityID,
-		IsActiveType = isActiveType,
-		SubControls = controlTable,
-		Hex = hexPos,
-	};
-	
-	if (Instances[playerID] == nil) then
-		Instances[playerID] = {}
-	end
-	
-	Instances[playerID][cityID] = cityBanner;
-	
-	local HexPos = HexToWorld( hexPos );
-	controlTable.Anchor:SetWorldPosition( VecAdd( HexPos, WorldPositionOffset ) );
-	
-	RefreshCityBanner(cityBanner, iActiveTeam, iActivePlayer);
-	
-	if fowState == BlackFog then
-	    controlTable.Anchor:SetHide( true );
-    else
-	    controlTable.Anchor:SetHide( false );
-	end
-	
-end
-Events.SerialEventCityCreated.Add( OnCityCreated );
-
--------------------------------------------------------------------------------
--- Check the banner to see if it needs to be rebuilt (active player change)
--------------------------------------------------------------------------------
-function CheckCityBannerRebuild( instance, iActiveTeam, iActivePlayer )
-		
-	local cityTeam = Players[instance.playerID]:GetTeam();		
-	
-    -- If the city banner was instanced for the active team and now its not or vice versa, rebuild the banner
-	local bWantActive = cityTeam == iActiveTeam;
-	if Players[iActivePlayer]:IsObserver() then
-		if Game:GetObserverUIOverridePlayer() == -1 then
-			bWantActive = true;
+			-- minor trait icon
+			instance.StatusIcon:SetTexture(GameInfo.MinorCivTraits
+				[GameInfo.MinorCivilizations[pPlayer:GetMinorCivType()].MinorCivTrait].TraitIcon);
+			instance.StatusIcon:SetTextureOffsetVal(0, 0);
 		else
-			bWantActive = cityTeam == Players[Game:GetObserverUIOverridePlayer()]:GetTeam();
+			IconHookupOrDefault(civInfo.PortraitIndex, 32, civInfo.AlphaIconAtlas, instance.StatusIcon);
+			instance.StatusIcon:SetOffsetX(0);
+			instance.StatusIconBG:SetHide(true);
+			instance.StatusMeterFrame:SetHide(true);
 		end
-	end	
-	if (instance.IsActiveType ~= bWantActive) then
-		-- rebuild the banner
-		local controlTable = {};
-		local gridPosX, gridPosY = ToGridFromHex( instance.Hex.x, instance.Hex.y );
-		local worldPos = HexToWorld( instance.Hex );
-	
-		local bWasHidden = instance.SubControls.Anchor:IsHidden();
-		-- print("Rebuilding banner for player: " .. tostring(instance.playerID) .. " city: " .. tostring(instance.cityID) .. " from active = " .. tostring(instance.IsActiveType) .. " to active = " .. tostring(bWantActive));
-		
-		if (not bWantActive) then
-			-- Release the old one
-			if (instance.SubControls ~= nil) then
-				if instance.IsActiveType then
-					g_TeamIM:ReleaseInstance( instance.SubControls );
-				else
-					g_OtherIM:ReleaseInstance( instance.SubControls );
-				end
-			end
-			if (SVInstances[instance.playerID] ~= nil) then
-				local svInstance = SVInstances[instance.playerID][instance.cityID];
-				if svInstance ~= nil then
-					g_SVStrikeIM:ReleaseInstance( svInstance );
-				end
-				SVInstances[instance.playerID][instance.cityID] = nil;
-			end
-		    -- Create the new, non-active banner
-			controlTable = g_OtherIM:GetInstance();
-			controlTable.BannerButton:RegisterCallback( Mouse.eLClick, OnBannerClick );
-			controlTable.BannerButton:SetVoid1( gridPosX );
-			controlTable.BannerButton:SetVoid2( gridPosY );
+
+		if (pOriginalOwner:IsMinorCiv()) then
+			local _, originalColor = pOriginalOwner:GetPlayerColors();
+			originalColor.w = 1;
+
+			civType = pOriginalOwner:GetCivilizationType();
+			civInfo = GameInfo.Civilizations[civType];
+			IconHookupOrDefault(civInfo.PortraitIndex, 32, civInfo.AlphaIconAtlas, instance.MinorIndicator);
+
+			instance.MinorIndicator:SetColor(originalColor);
+			instance.MinorIndicator:SetHide(false);
 		else
-			-- Release the old one
-			if (instance.SubControls ~= nil) then
-				if instance.IsActiveType then
-					g_TeamIM:ReleaseInstance( instance.SubControls );
-				else
-					g_OtherIM:ReleaseInstance( instance.SubControls );
-				end
-			end
-			
-			-- Create the new active banner
-			controlTable = g_TeamIM:GetInstance();
-			controlTable.BannerButton:RegisterCallback( Mouse.eLClick, OnBannerClick );
-	    
-		    controlTable.BannerButton:SetVoid1( gridPosX );
-		    controlTable.BannerButton:SetVoid2( gridPosY );
-	    
-			controlTable.EjectGarrison:RegisterCallback( Mouse.eLClick, OnEjectGarrisonClick );		
-			controlTable.EjectGarrison:SetVoid1(instance.playerID);
-			controlTable.EjectGarrison:SetVoid2(instance.cityID);
-			controlTable.CityRangeStrikeButton:RegisterCallback( Mouse.eLClick, OnCityRangeStrikeButtonClick );		
-			controlTable.CityRangeStrikeButton:SetVoid1(instance.playerID);
-			controlTable.CityRangeStrikeButton:SetVoid2(instance.cityID);
-		
-			if (SVInstances[instance.playerID] == nil) then
-				SVInstances[instance.playerID] = {}
-			end
-			
-		    local svInstance = SVInstances[instance.playerID][instance.cityID];
-		    if svInstance ~= nil then
-				g_SVStrikeIM:ReleaseInstance( svInstance );
-			end
-					
-			local svStrikeButton = {};
-			svStrikeButton = g_SVStrikeIM:GetInstance();
-			svStrikeButton.Anchor:SetWorldPosition( worldPos );
-			svStrikeButton.CityRangeStrikeButton:RegisterCallback( Mouse.eLClick, OnCityRangeStrikeButtonClick );		
-			svStrikeButton.CityRangeStrikeButton:SetVoid1(instance.playerID);
-			svStrikeButton.CityRangeStrikeButton:SetVoid2(instance.cityID);
-		
-			SVInstances[instance.playerID][instance.cityID] = svStrikeButton;			
+			instance.MinorIndicator:SetHide(true);
 		end
-		
-		controlTable.Anchor:SetWorldPosition( VecAdd( worldPos, WorldPositionOffset ) );
-	
-		-- Attach
-		instance.SubControls = controlTable;
-		-- Set the new active type flag
-		instance.IsActiveType = bWantActive;
-		
-		RefreshCityBanner(instance, iActiveTeam, iActivePlayer);
 
-		-- Keep the hidden state	
-		controlTable.Anchor:SetHide( bWasHidden );
+		Refresh(instance.NameStack);
+	end
+
+	-- Refresh the damage bar too
+	RefreshCityDamage(banner, iCityDamage, iCityMaxHP);
+
+	Refresh(instance.NameStack, instance.IconsStack);
+end
+
+--- @param control Control
+--- @param banner CityBanner
+local function SetVoidValuesForControl(control, banner)
+	control:SetVoid1(banner.PlayerID);
+	control:SetVoid2(banner.CityID);
+end
+
+--- Shorthand to set void values (PlayerID, CityID) for all controls
+--- @param instance ControlInstance
+--- @param banner CityBanner
+local function SetupVoidValues(instance, banner)
+	-- Reuse tTooltipTextFunc here; the tooltip callbacks are the primary reason of using void values
+	for strControl in pairs(tTooltipTextFunc) do
+		if instance[strControl] then
+			SetVoidValuesForControl(instance[strControl], banner);
+		end
 	end
 end
 
--------------------------------------------------
--- Change the width of the banner so it looks good with the length of the city name
--------------------------------------------------
-function DoResizeBanner(BannerInstance)
+--- Get a new instance from the respective instance manager depending on the active state.<br>
+--- `banner.IsActiveTeam` must be finalized before calling this.
+--- @param banner CityBanner
+--- @return ControlInstance
+local function GetNewBannerInstance(banner)
+	local instanceManager = banner.IsActiveTeam and teamInstanceManager or otherInstanceManager;
+	local instance = instanceManager:Acquire(Controls.CityBanners);
+	local vWorld = HexToWorld(banner.Hex);
 
-	-- Just in case
-	BannerInstance.NameStack:CalculateSize();
-	BannerInstance.NameStack:ReprocessAnchoring();
+	SetupVoidValues(instance, banner);
 
-	local iWidth = BannerInstance.NameStack:GetSizeX();
-		
-	-- If this control doesn't exist, then we're using the active player banner as opposed to the other player.
-	-- NOTE:	There are rare instances when the active player will change (hotseat, autoplay) so just checking
-	--			the active player is not good enough.
-	if (BannerInstance.CityBannerBaseFrame == nil) then
-		iWidth = iWidth + 60;	-- Offset for human player's banners
+	if banner.IsActiveTeam then
+		SetVoidValuesForControl(instance.CityRangeStrikeButton, banner);
 
-		BannerInstance.CityBannerBackgroundIcon:SetSizeX(iWidth);
-		BannerInstance.CityBannerButtonGlow:SetSizeX(iWidth);
-		BannerInstance.CityBannerButtonBase:SetSizeX(iWidth);
-		
+		local svInstance = svRangeStrikeInstanceManager:Acquire(Controls.StrategicViewStrikeButtons);
+		svInstance.Anchor:SetWorldPosition(vWorld);
+		SetVoidValuesForControl(svInstance.CityRangeStrikeButton, banner);
+		banner.SVInstance = svInstance;
+	end
+
+	instance.Anchor:SetWorldPosition(VecAdd(vWorld, WORLD_POSITION_OFFSET));
+
+	return instance;
+end
+
+--- Helper to set the visibility of a banner and refresh it if it was previously hidden
+--- @param banner CityBanner
+--- @param bVisible boolean
+local function SetBannerVisibility(banner, bVisible)
+	local bWasHidden = banner.Instance.Anchor:IsHidden();
+	banner.Instance.Anchor:SetHide(not bVisible);
+
+	if bVisible and bWasHidden then
+		RefreshCityBanner(banner);
+	end
+end
+
+--- Check the banner to see if it needs to be rebuilt (active player change)
+--- @param banner CityBanner
+local function CheckCityBannerRebuild(banner)
+	local bWasActive = banner.IsActiveTeam;
+	banner.IsActiveTeam = ShouldBannerBeActiveTeamVersion(banner);
+
+	-- Nothing to do here
+	if bWasActive == banner.IsActiveTeam then
+		return;
+	end
+
+	local bWasHidden = banner.Instance.Anchor:IsHidden();
+	-- print("Rebuilding banner for player: " .. tostring(banner.playerID) .. " city: " .. tostring(banner.cityID) .. " from active = " .. tostring(banner.IsActiveType) .. " to active = " .. tostring(bWantActive));
+
+	if banner.IsActiveTeam then
+		-- Release the old one
+		otherInstanceManager:Recycle(banner.Instance);
 	else
-		iWidth = iWidth + 10;	-- Offset for other player's banners
-		BannerInstance.CityBannerBaseFrame:SetSizeX(iWidth);
-	end
+		-- Release the old one
+		teamInstanceManager:Recycle(banner.Instance);
 
-	BannerInstance.BannerButton:SetSizeX(iWidth);
-	BannerInstance.CityBannerBackground:SetSizeX(iWidth);
-	BannerInstance.CityBannerBackgroundHL:SetSizeX(iWidth);
-	
-	BannerInstance.BannerButton:ReprocessAnchoring();
-	BannerInstance.NameStack:ReprocessAnchoring();
-end
-
-
--------------------------------------------------
--- On City Update
--------------------------------------------------
-function OnCityUpdate()
-	-- Update all cities
-	local iActivePlayer = Game.GetActivePlayer();
-	local iActiveTeam = Players[iActivePlayer]:GetTeam();
-	
-	-- TODO: Refresh only visible city banners?
-	for i, v in pairs(Instances) do
-		for iCities, vCities in pairs(v) do
-			RefreshCityBanner(vCities, iActiveTeam, iActivePlayer);
+		if banner.SVInstance then
+			svRangeStrikeInstanceManager:Recycle(banner.SVInstance);
+			banner.SVInstance = nil;
 		end
 	end
+
+	-- Create the new banner
+	banner.Instance = GetNewBannerInstance(banner);
+
+	-- Keep the hidden state.
+	-- RefreshCityBanner() is called inside the function if the banner is shown.
+	SetBannerVisibility(banner, not bWasHidden);
 end
-Events.SerialEventCityInfoDirty.Add(OnCityUpdate);
 
--------------------------------------------------
--- On City Destroyed
--------------------------------------------------
-function OnCityDestroyed(hexPos, playerID, cityID, newPlayerID)
+--- City is destroyed or captured, remove the banner
+--- @param ePlayer PlayerId
+--- @param iCityID CityId
+local function RemoveBanner(_, ePlayer, iCityID)
+	local banner = g_cityBanners[ePlayer][iCityID];
+	if not banner then
+		return;
+	end
 
-	local playerTable = Instances[ playerID ];
-	local banner = playerTable[ cityID ];
-
-	if banner.IsActiveType then
-	    g_TeamIM:ReleaseInstance( banner.SubControls );
-
-	    if (SVInstances[playerID] ~= nil) then
-			local svInstance = SVInstances[playerID][cityID];
-			if svInstance ~= nil then
-				g_SVStrikeIM:ReleaseInstance( svInstance );
-				SVInstances[playerID][cityID] = nil;
-			end
-		end
+	if teamInstanceManager:HasInstance(banner.Instance) then
+		teamInstanceManager:Recycle(banner.Instance);
 	else
-	    g_OtherIM:ReleaseInstance( banner.SubControls );
-    end
-
-	playerTable[cityID] = nil;
-
-end
-Events.SerialEventCityDestroyed.Add(OnCityDestroyed);
-Events.SerialEventCityCaptured.Add(OnCityDestroyed);
-
--------------------------------------------------
--- Refresh the City Damage bar
--------------------------------------------------
-function RefreshCityDamage(instance, iDamage, iMaxDamage)
-	
-	if instance == nil then
-	    return;
-    end
-	
-	local iHealthPercent = 1 - (iDamage / iMaxDamage);
-
-    instance.SubControls.CityBannerHealthBar:SetPercent(iHealthPercent);
-    
-	---- Health bar color based on amount of damage
-	local tBarColor = {};
-	
-    if iHealthPercent > 0.66 then
-        tBarColor.x = 0;
-        tBarColor.y = 1;
-        tBarColor.z = 0;
-        tBarColor.w = 1;
-        instance.SubControls.CityBannerHealthBar:SetFGColor( tBarColor );
-    elseif iHealthPercent > 0.33 then
-        tBarColor.x = 1;
-        tBarColor.y = 1;
-        tBarColor.z = 0;
-        tBarColor.w = 1;
-        instance.SubControls.CityBannerHealthBar:SetFGColor( tBarColor );
-    else
-        tBarColor.x = 1;
-        tBarColor.y = 0;
-        tBarColor.z = 0;
-        tBarColor.w = 1;
-        instance.SubControls.CityBannerHealthBar:SetFGColor( tBarColor );
-    end
-    
-    -- Show or hide the Health Bar as necessary
-    if (iDamage == 0) then
-		--print("Damage is 0, hiding health bar")
-		instance.SubControls.CityBannerHealthBarBase:SetHide( true );
-		instance.SubControls.CityBannerHealthBar:SetHide( true );
-	else
-		--print("Damage is NOT 0, showing health bar")
-		instance.SubControls.CityBannerHealthBarBase:SetHide( false );
-		instance.SubControls.CityBannerHealthBar:SetHide( false );
-    end
-
-end
-
-
--------------------------------------------------
--- On City Set Damage
--------------------------------------------------
-function OnCitySetDamage(iPlayerID, iCityID, iDamage, iPreviousDamage)
-	
-	local playerTable = Instances[ iPlayerID ];
-	local instance = playerTable[ iCityID ];
-	local city = Players[iPlayerID]:GetCityByID(iCityID);
-	
-	if (instance ~= nil) then
-		local iMaxHitPoints = 200;
-		-- It is possible that the city is gone by now, but the banner still exists as messages are played back
-		-- Get the max hit points from the city, but if it is not there get the global max.
-		if (city ~= nil) then
-			iMaxHitPoints = city:GetMaxHitPoints();
-		else
-			iMaxHitPoints = GameDefines["MAX_CITY_HIT_POINTS"];
-		end
-		 
-		RefreshCityDamage(instance, iDamage, iMaxHitPoints);
+		otherInstanceManager:Recycle(banner.Instance);
 	end
+
+	if banner.SVInstance then
+		svRangeStrikeInstanceManager:Recycle(banner.SVInstance);
+		banner.SVInstance = nil;
+	end
+
+	g_cityBanners[ePlayer][iCityID] = nil;
 end
-Events.SerialEventCitySetDamage.Add(OnCitySetDamage);
 
+Events.SerialEventCityCaptured.Add(RemoveBanner);
+Events.SerialEventCityDestroyed.Add(RemoveBanner);
 
--------------------------------------------------
--- On Specific City changed
--------------------------------------------------
-function OnSpecificCityInfoDirty(iPlayerID, iCityID, eUpdateType)
-	
-	if (eUpdateType == CityUpdateTypes.CITY_UPDATE_TYPE_BANNER or
-	    eUpdateType == CityUpdateTypes.CITY_UPDATE_TYPE_ENEMY_IN_RANGE or
-	    eUpdateType == CityUpdateTypes.CITY_UPDATE_TYPE_GARRISON) then
-		
-		local playerTable = Instances[ iPlayerID ];
-		if playerTable == nil then
+Events.SerialEventCitySetDamage.Add(function (ePlayer, iCityID, iDamage)
+	local banner = g_cityBanners[ePlayer][iCityID];
+	if not banner then
+		return;
+	end
+
+	-- It is possible that the city is gone (an owner change deletes the city) by now, but the banner still exists as messages are played back.
+	-- Get the max hit points from the city, but if it is not there get the global max as a dummy.
+	local pCity = Players[ePlayer]:GetCityByID(iCityID);
+	local iMaxHitPoints = pCity and pCity:GetMaxHitPoints() or GameDefines.MAX_CITY_HIT_POINTS;
+	RefreshCityDamage(banner, iDamage, iMaxHitPoints);
+end);
+
+Events.SerialEventCityInfoDirty.Add(function ()
+	-- Check all banners for need of update
+	ForEachCityBanner(RefreshCityBanner);
+end);
+
+Events.SpecificCityInfoDirty.Add(function (ePlayer, iCityID, eUpdateType)
+	if eUpdateType == CityUpdateTypes.CITY_UPDATE_TYPE_BANNER or
+	eUpdateType == CityUpdateTypes.CITY_UPDATE_TYPE_ENEMY_IN_RANGE or
+	eUpdateType == CityUpdateTypes.CITY_UPDATE_TYPE_GARRISON then
+		local banner = g_cityBanners[ePlayer][iCityID];
+		if not banner then
 			return;
 		end
-		
-		local instance = playerTable[ iCityID ];
-		if instance == nil then
-			return;
-		end
-						
-		if (eUpdateType == CityUpdateTypes.CITY_UPDATE_TYPE_ENEMY_IN_RANGE) then
-			UpdateRangeStrikeIcon(instance);
-		else		
-			local iActivePlayer = Game.GetActivePlayer();
-			local iActiveTeam = Players[iActivePlayer]:GetTeam();
-			RefreshCityBanner(instance, iActiveTeam, iActivePlayer);
-		end		
-	end
-	
-end
-Events.SpecificCityInfoDirty.Add(OnSpecificCityInfoDirty);
 
-
-------------------------------------------------------------
-------------------------------------------------------------
-function OnHexFogEvent( hexPos, fowType, bWholeMap )
-    if( bWholeMap ) then
-        for playerID,playerTable in pairs( Instances ) do
-            for cityID,instance in pairs( playerTable ) do
-                if( fowType == BlackFog ) then
-                    instance.SubControls.Anchor:SetHide( true );
-                elseif( fowType == GreyFog ) then
-                    instance.SubControls.Anchor:SetHide( false );
-                else
-                    instance.SubControls.Anchor:SetHide( false );
-                end
-            end
-        end
-    else
-        local gridPosX, gridPosY = ToGridFromHex( hexPos.x, hexPos.y );
-		local plot = Map.GetPlot( gridPosX, gridPosY );
-		if plot ~= nil then
-			local city = plot:GetPlotCity();
-			if city ~= nil then
-				local cityID = city:GetID();
-				local player = city:GetOwner();
-				if player ~= -1 then
-					local playerTable = Instances[ player ];
-					if playerTable then
-						local instance = playerTable[ cityID ];
-						if instance then
-							if fowType == BlackFog  then
-								instance.SubControls.Anchor:SetHide( true );
-							else
-								instance.SubControls.Anchor:SetHide( false );
-							end
-						end
-					end
-				end
-			end
+		if eUpdateType == CityUpdateTypes.CITY_UPDATE_TYPE_ENEMY_IN_RANGE then
+			UpdateRangeStrikeButton(banner);
+		else
+			RefreshCityBanner(banner);
 		end
 	end
-end
-Events.HexFOWStateChanged.Add( OnHexFogEvent );
+end);
 
--------------------------------------------------
--- On City Range Strike Button Selected
--------------------------------------------------
-function OnCityRangeStrikeButtonClick( PlayerID, CityID )
-	local player = Players[PlayerID];
-	if (player == nil) then
-		print("Invalid player");
-		return;
-	end
-	
-	local city = player:GetCityByID(CityID);
-
-	if (player:GetID() ~= Game.GetActivePlayer()) then
-		print("Not my player!");
+Events.HexFOWStateChanged.Add(function (vHex, eFow, bWholeMap)
+	if bWholeMap then
+		ForEachCityBanner(function (banner)
+			SetBannerVisibility(banner, eFow ~= FOWStates.UNEXPLORED);
+		end);
 		return;
 	end
 
-	if (city == nil) then
-		print("No city!");
+	local pPlot = Map.GetPlot(ToGridFromHex(vHex.x, vHex.y));
+	local pCity = pPlot and pPlot:GetPlotCity();
+	if not pCity then
 		return;
-	end;
-	
+	end
+
+	local banner = g_cityBanners[pCity:GetOwner()][pCity:GetID()];
+	if not banner then
+		return;
+	end
+
+	SetBannerVisibility(banner, eFow ~= FOWStates.UNEXPLORED);
+end);
+
+Events.InitCityRangeStrike.Add(function (ePlayer, iCityID)
+	assert(ePlayer == Game.GetActivePlayer(), "City range strike initialized for non-active player");
+
+	local pPlayer = Players[ePlayer];
+	local pCity = pPlayer:GetCityByID(iCityID);
+
+	UI.SelectCity(pCity);
 	UI.SetInterfaceMode(InterfaceModeTypes.INTERFACEMODE_CITY_RANGE_ATTACK);
-	UI.ClearSelectionList();
-	UI.SelectCity( city );
+end);
 
-	Events.InitCityRangeStrike( PlayerID, CityID );
-end
+Events.InterfaceModeChanged.Add(function (_, eNewInterface)
+	local bDisabled = (eNewInterface ~= InterfaceModeTypes.INTERFACEMODE_SELECTION);
+	ForEachCityBanner(function (banner)
+		banner.Instance.BannerButton:SetDisabled(bDisabled);
+		banner.Instance.BannerButton:EnableToolTip(not bDisabled);
+	end);
+end);
 
-
-function OnInitCityRangeStrike( PlayerID, CityID )
-
-	local player = Players[PlayerID];
-	if (player == nil) then
-		print("Invalid player");
-		return;
-	end
-	
-	local city = player:GetCityByID(CityID);
-
-	if (player:GetID() ~= Game.GetActivePlayer()) then
-		print("Not my player!");
-		return;
-	end
-
-	if (city == nil) then
-		print("No city!");
-		return;
-	end;
-
-	UI.SelectCity( city );
-	UI.SetInterfaceMode(InterfaceModeTypes.INTERFACEMODE_CITY_RANGE_ATTACK);
-end
-Events.InitCityRangeStrike.Add( OnInitCityRangeStrike );
-
-
-
-
-------------------------------------------------------------
--- OnEjectGarrisonClick - kick out the city's garrison!
-------------------------------------------------------------
-function OnEjectGarrisonClick ( PlayerID, CityID )
-	
-	local player = Players[PlayerID];
-	if (player == nil) then
-		print("Invalid player");
-		return;
-	end
-	
-	local city = player:GetCityByID(CityID);
-
-	if (player:GetID() ~= Game.GetActivePlayer()) then
-		print("Not my player!");
-		return;
-	end
-
-	if (city == nil) then
-		print("No city!");
-		return;
-	end;
-
-	local unit = city:GetGarrisonedUnit();
-	if (unit == nil) then
-		print("No unit!");
-		return;
-	end;
-	
-	UI.SetPlaceUnit(unit);
-	UI.SetInterfaceMode(InterfaceModeTypes.INTERFACEMODE_PLACE_UNIT);
-	OnCityUpdate();
-	UI.HighlightCanPlacePlots(unit, city:Plot());
-end
-
-------------------------------------------------------------
-------------------------------------------------------------
-function LeaderSelected( ePlayer )
-
-	if not Players[Game.GetActivePlayer()]:IsTurnActive() or Game.IsProcessingMessages() then
-		return;
-	end
-
-	local player = Players[ePlayer];
-    if player:IsHuman() then
-        Events.OpenPlayerDealScreenEvent( ePlayer );
-    else
-        UI.SetRepeatActionPlayer(ePlayer);
-        UI.ChangeStartDiploRepeatCount(1);
-    	player:DoBeginDiploWithHuman();
-	end
-end
-
-------------------------------------------------------------
-------------------------------------------------------------
-function OnBannerClick( x, y )
-	local plot = Map.GetPlot( x, y );
-	if plot then
-		local playerID = plot:GetOwner();
-		local player = Players[playerID];
-		
-		-- Active player city
-		if playerID == Game.GetActivePlayer() then
-			-- Puppets are special
-			if (plot:GetPlotCity():IsPuppet() and not player:MayNotAnnex()) then
-				local popupInfo = {
-						Type = ButtonPopupTypes.BUTTONPOPUP_ANNEX_CITY,
-						Data1 = plot:GetPlotCity():GetID(),
-						Data2 = -1,
-						Data3 = -1,
-						Option1 = false,
-						Option2 = false;
-					}
-				Events.SerialEventGameMessagePopup(popupInfo);
-			else
-				UI.DoSelectCityAtPlot( plot );
-			end
-			
-		-- Other player, which has been met
-		elseif (Teams[Game.GetActiveTeam()]:IsHasMet(player:GetTeam())) then
-			
-			if player:IsMinorCiv() then
-				UI.DoSelectCityAtPlot( plot );
-			else
-				LeaderSelected( playerID );
-			end
-		end
-	end
-end
-
--------------------------------------------------
--------------------------------------------------
-function OnProdClick( cityID, prodName )
-	local playerID = Game.GetActivePlayer();
-	local activePlayer = Players[playerID]
-	local city = activePlayer:GetCityByID(cityID);
-	if city and not city:IsPuppet() then
-		local popupInfo = {
-				Type = ButtonPopupTypes.BUTTONPOPUP_CHOOSEPRODUCTION,
-				Data1 = cityID,
-				Data2 = -1,
-				Data3 = -1,
-				Option1 = false,
-				Option2 = false;
-			}
-		Events.SerialEventGameMessagePopup(popupInfo);
-		-- send production popup message
-	end
-end
-
-------------------------------------------------------------
-------------------------------------------------------------
-function OnInterfaceModeChanged(oldInterfaceMode, newInterfaceMode)
-	local disableBanners = newInterfaceMode ~= InterfaceModeTypes.INTERFACEMODE_SELECTION;
-	for iPlayer, playerCityBanners in pairs(Instances) do
-		for iCity, cityBanner in pairs(playerCityBanners) do
-			cityBanner.SubControls.BannerButton:SetDisabled(disableBanners);
-			cityBanner.SubControls.BannerButton:EnableToolTip(not disableBanners);
-		end
-	end
-end
-Events.InterfaceModeChanged.Add(OnInterfaceModeChanged);
-
-------------------------------------------------------------
-------------------------------------------------------------
-function OnStrategicViewStateChanged(bStrategicView, bCityBanners)
+Events.StrategicViewStateChanged.Add(function (bStrategicView, bCityBanners)
 	local bShowBanners = bCityBanners or not bStrategicView;
 	Controls.CityBanners:SetHide(not bShowBanners);
 	Controls.StrategicViewStrikeButtons:SetHide(bShowBanners);
-end
-Events.StrategicViewStateChanged.Add(OnStrategicViewStateChanged);
+end);
 
-----------------------------------------------------------------
 -- 'Active' (local human) player has changed
-----------------------------------------------------------------
-function OnCityBannerActivePlayerChanged( iActivePlayer, iPrevActivePlayer )
+Events.GameplaySetActivePlayer.Add(function ()
+	-- Check all banners for need of update
+	ForEachCityBanner(CheckCityBannerRebuild);
+end);
 
-	local iActiveTeam = Players[iActivePlayer]:GetTeam();
-	-- Update all cities
-	for i, v in pairs(Instances) do
-		for iCities, vCities in pairs(v) do
-			CheckCityBannerRebuild(vCities, iActiveTeam, iActivePlayer);
+-- The active player's turn has begun; make sure their range strike icons are correct
+Events.ActivePlayerTurnStart.Add(function ()
+	local eActivePlayer = Game.GetActivePlayer();
+	for _, banner in pairs(g_cityBanners[eActivePlayer]) do
+		UpdateRangeStrikeButton(banner);
+	end
+end);
+
+--- Initialize a city banner when a city is created. This is called for all cities, including those that are not on the active team.
+--- @param vHex Vector2
+--- @param ePlayer PlayerId
+--- @param iCityID CityId
+--- @param eFow FOWStates
+local function InitCityBanner(vHex, ePlayer, iCityID, _, _, _, _, _, eFow)
+	if g_cityBanners[ePlayer][iCityID] then
+		return;
+	end
+
+	local banner = {
+		PlayerID = ePlayer,
+		CityID = iCityID,
+		Hex = vHex,
+	};
+
+	banner.IsActiveTeam = ShouldBannerBeActiveTeamVersion(banner);
+	banner.Instance = GetNewBannerInstance(banner);
+
+	g_cityBanners[ePlayer][iCityID] = banner;
+
+	-- Hide the banner if the city plot has not been explored.
+	-- RefreshCityBanner() is called inside the function if the banner is shown.
+	SetBannerVisibility(banner, eFow ~= FOWStates.UNEXPLORED);
+end
+
+-- Initialize banner on city creation
+Events.SerialEventCityCreated.Add(InitCityBanner);
+
+-- Initialize all city banners on hot load
+if ContextPtr:IsHotLoad() then
+	for ePlayer, pPlayer in pairs(Players) do
+		if pPlayer:IsAlive() then
+			for pCity in pPlayer:Cities() do
+				InitCityBanner(ToHexFromGrid(Vector2(pCity:GetX(), pCity:GetY())), ePlayer, pCity:GetID(), nil, nil, nil, nil, nil, pCity:Plot():GetActiveFogOfWarMode());
+			end
 		end
 	end
 end
-Events.GameplaySetActivePlayer.Add(OnCityBannerActivePlayerChanged);
-
---------------------------------------------------------------
--- The active player's turn has begin, make sure their range strike icons are correct
---------------------------------------------------------------
-function OnActivePlayerTurnStart()
-
-	local iPlayerID = Game.GetActivePlayer();
-	local playerTable = Instances[ iPlayerID ];
-	if playerTable == nil then
-		return;
-	end
-	
-    local pPlayer = Players[iPlayerID];
-    if (pPlayer ~= nil) then
-        if (pPlayer:IsAlive()) then
-            for cityIndex = 0, pPlayer:GetNumCities() - 1, 1
-            do
-    			local pCity = pPlayer:GetCityByID( cityIndex );
-    			if ( pCity ~= nil ) then
-					local pBannerInstance = playerTable[ pCity:GetID() ];
-					if (pBannerInstance ~= nil) then
-						UpdateRangeStrikeIcon(pBannerInstance);
-					end									
-    			end
-            end
-        end
-    end	
-	
-end
-Events.ActivePlayerTurnStart.Add( OnActivePlayerTurnStart );
-
-------------------------------------------------------------
--- scan for all cities when we are loaded
--- this keeps the banners from disappearing on hotload
-------------------------------------------------------------
-
-if( ContextPtr:IsHotLoad() ) then
-    local i = 0;
-    local player = Players[i];
-    while player ~= nil 
-    do
-        if( player:IsAlive() )
-        then
-            for cityIndex = 0, player:GetNumCities() - 1, 1
-            do
-    			local city = player:GetCityByID( cityIndex );
-    			if( city ~= nil )
-    			then
-    				OnCityCreated( ToHexFromGrid( Vector2( city:GetX(), city:GetY() ) ), player:GetID(), city:GetID() );
-    			end
-            end
-        end
-
-        i = i + 1;
-        player = Players[i];
-    end
-end
-	

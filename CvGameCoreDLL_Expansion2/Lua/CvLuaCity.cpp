@@ -5437,7 +5437,7 @@ int CvLuaCity::lGetBombardRange(lua_State* L)
 	const int iResult = pkCity->getBombardRange(bIndirectFireAllowed);
 
 	lua_pushinteger(L, iResult);
-	lua_pushinteger(L, bIndirectFireAllowed);
+	lua_pushboolean(L, bIndirectFireAllowed);
 	return 2;
 }
 int CvLuaCity::lGetCityBuildingRangeStrikeModifier(lua_State* L)

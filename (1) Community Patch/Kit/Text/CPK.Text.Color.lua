@@ -17,9 +17,11 @@ local TextColor = {
 	Cyan = C('COLOR_CYAN'),
 	Brown = C('COLOR_BROWN_TEXT'),
 	Green = C('COLOR_GREEN'),
+	Black = C('COLOR_BLACK'),
 	White = C('COLOR_WHITE'),
 	Yellow = C('COLOR_YELLOW'),
 	Magenta = C('COLOR_MAGENTA'),
+	CityBlue = C('COLOR_CITY_BLUE'),
 
 	Warning = C('COLOR_WARNING_TEXT'),
 	Negative = C('COLOR_NEGATIVE_TEXT'),
@@ -32,6 +34,8 @@ local TextColor = {
 	GreyDark = C('COLOR_DARK_GREY'),
 	GreyLight = C('COLOR_LIGHT_GREY'),
 	GreyAlpha = C('COLOR_ALPHA_GREY'),
+
+	PlayerDarkGreen = C('COLOR_PLAYER_DARK_GREEN_TEXT'),
 
 	Unit = C('COLOR_UNIT_TEXT'),
 	Tech = C('COLOR_TECH_TEXT'),
@@ -51,4 +55,11 @@ T.Belief = T.White
 T.Policy = T.Magenta
 T.Culture = T.Magenta
 
-CPK.Text.Color = TextColor
+T.Building = T.Food
+T.Project = T.CityBlue
+
+T.Plot = T.PlayerDarkGreen
+T.Terrain = T.PlayerDarkGreen
+T.Feature = T.PlayerDarkGreen
+
+CPK.Text.Color = T
