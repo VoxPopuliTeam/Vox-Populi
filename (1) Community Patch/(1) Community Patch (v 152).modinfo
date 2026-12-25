@@ -569,6 +569,7 @@
     <File md5="1F617358ED3BFB0EA2DB172B4D2EBA8D" import="0">Database Changes/Art/CoreFeatureArtChanges.sql</File>
     <File md5="29A3082F095732BDC92BAFC212D4DECD" import="0">Database Changes/Art/CoreIconChanges.sql</File>
     <File md5="402AD257C9D012A36ABEDE92252BC2D9" import="0">Database Changes/Art/CoreImprovementArtChanges.sql</File>
+    <File md5="52BEB401A2EACA524CA8539222467479" import="0">Database Changes/Art/CoreLeaderArtChanges.sql</File>
     <File md5="CFB0FAE7B5EB0C7F0804FC5A3E0F7366" import="0">Database Changes/Art/CoreNewIcons.xml</File>
     <File md5="6D8BD590E89B8EFBDEF7CAFE13E72F34" import="0">Database Changes/Art/CoreNewImprovementArts.xml</File>
     <File md5="12E45AC23BFC0F74EFD1F434BD2BC92D" import="0">Database Changes/Art/CoreNewTerrainArts.xml</File>
@@ -935,6 +936,7 @@
       <UpdateDatabase>Database Changes\Art\CoreFeatureArtChanges.sql</UpdateDatabase>
       <UpdateDatabase>Database Changes\Art\CoreIconChanges.sql</UpdateDatabase>
       <UpdateDatabase>Database Changes\Art\CoreImprovementArtChanges.sql</UpdateDatabase>
+      <UpdateDatabase>Database Changes\Art\CoreLeaderArtChanges.sql</UpdateDatabase>
       <UpdateDatabase>Database Changes\Art\CoreResourceArtChanges.sql</UpdateDatabase>
       <UpdateDatabase>Database Changes\Concepts\CoreConceptChanges.sql</UpdateDatabase>
       <UpdateDatabase>Database Changes\City\Buildings\CoreBuildingChanges.sql</UpdateDatabase>
