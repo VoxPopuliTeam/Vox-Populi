@@ -306,6 +306,12 @@ void CvCityConnections::UpdateRouteInfo(void)
 	//remember this so we can recognize if nothing changed
 	map<int, bool> prevState;
 
+	// PT_CITY_CONNECTION_WATER has no distance limit or extra edges. Entry depends
+	// only on the destination plot, so all valid starts in a component reach the
+	// same cities. Keep only city plots and only for this player's current update.
+	map<int, size_t> waterComponentByCity;
+	vector<vector<int> > waterCities;
+
 	for (PlotIndexStore::iterator it = m_plotIdsToConnect.begin(); it != m_plotIdsToConnect.end(); ++it)
 	{
 		CvCity* pStartCity = GC.getMap().plotByIndexUnchecked( *it )->getPlotCity();
@@ -325,7 +331,7 @@ void CvCityConnections::UpdateRouteInfo(void)
 
 		ReachablePlots roadPlots;
 		ReachablePlots railroadPlots;
-		ReachablePlots waterPlots;
+		const vector<int>* pWaterCities = NULL;
 		SPathFinderUserData data(m_pPlayer->GetID(),PT_CITY_CONNECTION_LAND,NO_BUILD,ROUTE_ROAD,NO_ROUTE_PURPOSE,true);
 		if (!pStartCity->IsBlockaded(DOMAIN_LAND))
 		{
@@ -358,9 +364,31 @@ void CvCityConnections::UpdateRouteInfo(void)
 		}
 		if (bStartCityAllowsWater || bStartCityAllowsIndustrialWater)
 		{
-			data.eRoute = NO_ROUTE;
-			data.ePath = PT_CITY_CONNECTION_WATER;
-			waterPlots = GC.GetStepFinder().GetPlotsInReach( pStartCity->getX(),pStartCity->getY(), data);
+			map<int, size_t>::const_iterator component = waterComponentByCity.find(*it);
+			if (component != waterComponentByCity.end())
+				pWaterCities = &waterCities[component->second];
+			else
+			{
+				data.eRoute = NO_ROUTE;
+				data.ePath = PT_CITY_CONNECTION_WATER;
+				ReachablePlots waterPlots = GC.GetStepFinder().GetPlotsInReach(pStartCity->plot(), data);
+
+				// The finder admits the origin unconditionally. If it cannot be entered
+				// from a neighbor, it can join otherwise disconnected bodies of water.
+				bool bShare = IsWaterConnectionPlot(pStartCity->plot(), data.ePlayer, false);
+				size_t iComponent = waterCities.size();
+				waterCities.push_back(vector<int>());
+				for (ReachablePlots::const_iterator plot = waterPlots.begin(); plot != waterPlots.end(); ++plot)
+				{
+					if (!GC.getMap().plotByIndexUnchecked(plot->iPlotIndex)->isCity())
+						continue;
+
+					waterCities.back().push_back(plot->iPlotIndex);
+					if (bShare)
+						waterComponentByCity[plot->iPlotIndex] = iComponent;
+				}
+				pWaterCities = &waterCities.back();
+			}
 		}
 
 		// See if we have an airport or similar
@@ -408,10 +436,11 @@ void CvCityConnections::UpdateRouteInfo(void)
 			}
 		}
 
-		for (ReachablePlots::iterator it = waterPlots.begin(); it != waterPlots.end(); ++it)
+		// Check blockades and building types for each endpoint as before.
+		for (size_t iCity = 0; pWaterCities && iCity < pWaterCities->size(); ++iCity)
 		{
-			CvPlot* pPlot = GC.getMap().plotByIndexUnchecked( it->iPlotIndex );
-			if (pPlot->isCity() && pPlot!=pStartCity->plot())
+			CvPlot* pPlot = GC.getMap().plotByIndexUnchecked((*pWaterCities)[iCity]);
+			if (pPlot != pStartCity->plot())
 			{
 				CvCity* pEndCity = pPlot->getPlotCity();
 
@@ -430,7 +459,6 @@ void CvCityConnections::UpdateRouteInfo(void)
 					if (pEndCity->GetCityBuildings()->GetNumActiveBuilding(m_aBuildingsAllowIndustrialWaterRoutes[i]) > 0)
 						bEndCityAllowsIndustrialWater = true;
 
-				// If there are waterPlots, then either bStartCityAllowsWater or bStartCityAllowsIndustrialWater is true
 				if (bEndCityAllowsWater || bEndCityAllowsIndustrialWater)
 				{
 					pair<int, int> destination(pEndCity->getOwner(), pEndCity->GetID());

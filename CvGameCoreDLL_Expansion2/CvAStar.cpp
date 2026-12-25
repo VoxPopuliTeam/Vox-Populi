@@ -2394,37 +2394,40 @@ int CityConnectionWaterValid(const CvAStarNode* parent, const CvAStarNode* node,
 	if(parent == NULL)
 		return TRUE;
 
-	PlayerTypes ePlayer = data.ePlayer;
-	TeamTypes eTeam = GET_PLAYER(ePlayer).getTeam();
-
-	CvPlot* pNewPlot = GC.getMap().plotUnchecked(node->m_iX, node->m_iY);
+	const CvPlot* pNewPlot = GC.getMap().plotUnchecked(node->m_iX, node->m_iY);
 	ASSERT(pNewPlot != NULL);
 
+	return IsWaterConnectionPlot(pNewPlot, data.ePlayer, finder->HaveFlag(CvUnit::MOVEFLAG_IGNORE_RIGHT_OF_PASSAGE));
+}
+
+bool IsWaterConnectionPlot(const CvPlot* pNewPlot, PlayerTypes ePlayer, bool bIgnoreRightOfPassage)
+{
+	TeamTypes eTeam = GET_PLAYER(ePlayer).getTeam();
 	if(!pNewPlot->isRevealed(eTeam))
-		return FALSE;
+		return false;
 
 	if (!pNewPlot->isWater() && !pNewPlot->isCoastalCityOrPassableImprovement(ePlayer,true,true))
-		return FALSE;
+		return false;
 
 	//finally check plot ownership
 	PlayerTypes ePlotOwnerPlayer = pNewPlot->getOwner();
-	if (ePlotOwnerPlayer != NO_PLAYER && ePlotOwnerPlayer != data.ePlayer)
+	if (ePlotOwnerPlayer != NO_PLAYER && ePlotOwnerPlayer != ePlayer)
 	{
-		if (GET_PLAYER(ePlotOwnerPlayer).isMajorCiv() && !finder->HaveFlag(CvUnit::MOVEFLAG_IGNORE_RIGHT_OF_PASSAGE))
+		if (GET_PLAYER(ePlotOwnerPlayer).isMajorCiv() && !bIgnoreRightOfPassage)
 		{
 			//major player without open borders is not ok
 			if (!pNewPlot->IsFriendlyTerritory(ePlayer))
-				return FALSE;
+				return false;
 		}
 		else
 		{
 			//minor player is ok as long as no war
 			if (GET_PLAYER(ePlayer).IsAtWarWith(ePlotOwnerPlayer))
-				return FALSE;
+				return false;
 		}
 	}
 
-	return TRUE;
+	return true;
 }
 
 //	--------------------------------------------------------------------------------
