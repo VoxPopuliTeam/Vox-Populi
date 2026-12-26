@@ -12186,9 +12186,9 @@ void CvPlayer::disband(CvCity* pCity)
 
 	// If this player retains land after razing cities, remember the list of plots
 	// (covers both razing to 0 pop and destroying a captured city in One City Challenge)
-	std::set<int> siPlots;
+	std::vector<int> viPlots;
 	if (IsRetainRazedTerritory())
-		siPlots = pCity->GetPlotList();
+		viPlots = pCity->GetPlotList();
 
 	GAMEEVENTINVOKE_HOOK(GAMEEVENT_CityRazed, GetID(), pPlot->getX(), pPlot->getY());
 
@@ -12261,7 +12261,7 @@ void CvPlayer::disband(CvCity* pCity)
 	}
 
 	// ... and reassign the plots to the nearest city, if possible
-	for (std::set<int>::const_iterator it = siPlots.begin(); it != siPlots.end(); ++it)
+	for (std::vector<int>::const_iterator it = viPlots.begin(); it != viPlots.end(); ++it)
 	{
 		CvPlot* pLoopPlot = GC.getMap().plotByIndex(*it);
 		CvCity* pBestCity = NULL;

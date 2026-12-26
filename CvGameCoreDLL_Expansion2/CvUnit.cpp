@@ -9950,8 +9950,8 @@ bool CvUnit::sellExoticGoods()
 				if (!pCapital)
 					continue;
 
-				std::set<int> siPlots = pCapital->GetPlotList();
-				for (std::set<int>::const_iterator it = siPlots.begin(); it != siPlots.end(); ++it)
+				const std::vector<int>& viPlots = pCapital->GetPlotList();
+				for (std::vector<int>::const_iterator it = viPlots.begin(); it != viPlots.end(); ++it)
 				{
 					CvPlot* pLoopPlot = GC.getMap().plotByIndex(*it);
 					if (!pLoopPlot || pLoopPlot->getOwner() != ePlotOwner || pLoopPlot->isCity() || pLoopPlot->isWater())

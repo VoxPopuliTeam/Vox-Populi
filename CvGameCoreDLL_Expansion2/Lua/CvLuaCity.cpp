@@ -842,27 +842,28 @@ int CvLuaCity::lGetCityIndexPlot(lua_State* L)
 int CvLuaCity::lPlotsAux(lua_State* L)
 {
 	CvCity* pkCity = GetInstance(L);
-	const std::set<int>& siPlots = pkCity->GetPlotList();
+	const std::vector<int>& viPlots = pkCity->GetPlotList();
 
 	lua_pushvalue(L, lua_upvalueindex(1));
 	const int t = lua_gettop(L);
 
-	// continue after the last plot index rather than at a stored position, so the walk survives the city gaining or losing plots
+	// resume after the last position returned, so the walk survives the city gaining or losing plots
 	lua_rawgeti(L, t, 1);
-	std::set<int>::const_iterator it = lua_isnil(L, -1) ? siPlots.begin() : siPlots.upper_bound(lua_tointeger(L, -1));
+	int iLastPos = lua_isnil(L, -1) ? 0 : lua_tointeger(L, -1);
 	lua_pop(L, 1);
 
-	if (it == siPlots.end())
+	if (iLastPos >= (int)viPlots.size())
 		return 0;
 
-	lua_pushinteger(L, *it);
+	const int iPlotIndex = viPlots[iLastPos];
+	lua_pushinteger(L, iLastPos + 1);
 	lua_rawseti(L, t, 1);
 
-	luaEx_pushPlot(L, GC.getMap().plotByIndex(*it));
+	luaEx_pushPlot(L, GC.getMap().plotByIndex(iPlotIndex));
 	return 1;
 }
 //------------------------------------------------------------------------------
-// Method for iterating through the plots the city owns, in plot index order (behaves like pairs)
+// Method for iterating through the plots the city owns, in ownership order (behaves like pairs)
 int CvLuaCity::lPlots(lua_State* L)
 {
 	lua_createtable(L, 1, 0);
