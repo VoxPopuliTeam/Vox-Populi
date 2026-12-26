@@ -930,7 +930,17 @@ void UnitPathUninitialize(const SPathFinderUserData&, CvAStar*)
 }
 
 //-------------------------------------------------------------------------------------
-// get all information which depends on a particular node. 
+// whether a tactical plan has moved an enemy combat unit onto this plot
+static bool PlannedEnemyOnPlot(const SPathFinderUserData& data, const CvPlot* pPlot)
+{
+	for (size_t i = 0; i < data.plannedEnemies.size(); ++i)
+		if (data.plannedEnemies[i].iPlotIndex == pPlot->GetPlotIndex())
+			return true;
+	return false;
+}
+
+//-------------------------------------------------------------------------------------
+// get all information which depends on a particular node.
 // this is versioned, so we don't need to recalculate during the same pathfinding operation
 void UpdateNodeCacheData(const CvAStarNode* node, const CvUnit* pUnit, const CvAStar* finder)
 {
@@ -993,6 +1003,13 @@ void UpdateNodeCacheData(const CvAStarNode* node, const CvUnit* pUnit, const CvA
 		{
 			kToNodeCacheData.bIsVisibleEnemyUnit = pPlot->isVisibleEnemyUnit(pUnit);
 			kToNodeCacheData.bIsVisibleEnemyCombatUnit = pPlot->isVisibleEnemyDefender(pUnit);
+		}
+
+		//a tactical plan can move an enemy combat unit here
+		if (finder->HaveFlag(CvUnit::MOVEFLAG_SELECTIVE_ZOC) && PlannedEnemyOnPlot(finder->GetData(), pPlot))
+		{
+			kToNodeCacheData.bIsVisibleEnemyUnit = true;
+			kToNodeCacheData.bIsVisibleEnemyCombatUnit = true;
 		}
 
 		kToNodeCacheData.bIsVisibleNeutralCombatUnit = pPlot->isNeutralUnit(pUnit->getOwner(), true, true);
@@ -1436,7 +1453,7 @@ int PathCost(const CvAStarNode* parent, const CvAStarNode* node, const SPathFind
 		if (bCheckZOC)
 		{
 			if (finder->HaveFlag(CvUnit::MOVEFLAG_SELECTIVE_ZOC))
-				iMovementCost = CvUnitMovement::MovementCostSelectiveZOC(pUnit, pFromPlot, pToPlot, iStartMoves, iMaxMoves, kToNodeCacheData.plotMovementCostMultiplier, kToNodeCacheData.plotMovementCostAdder, data.plotsToIgnoreForZOC);
+				iMovementCost = CvUnitMovement::MovementCostSelectiveZOC(pUnit, pFromPlot, pToPlot, iStartMoves, iMaxMoves, kToNodeCacheData.plotMovementCostMultiplier, kToNodeCacheData.plotMovementCostAdder, data.plotsToIgnoreForZOC, &data.plannedEnemies);
 			else
 				iMovementCost = CvUnitMovement::MovementCost(pUnit, pFromPlot, pToPlot, iStartMoves, iMaxMoves, kToNodeCacheData.plotMovementCostMultiplier, kToNodeCacheData.plotMovementCostAdder);
 		}
@@ -1618,6 +1635,13 @@ int PathValid(const CvAStarNode* parent, const CvAStarNode* node, const SPathFin
 		if (!kToNodeCacheData.bIsVisibleEnemyCombatUnit && !kToNodeCacheData.bIsVisibleEnemyUnit && !kToNodeCacheData.bIsVisibleNeutralCombatUnit)
 		{
 			if (!canEnterTerritoryAndTerrain(pUnit, pToPlot, kToNodeCacheData.iMoveFlags) || (kToNodeCacheData.bIsNonEnemyCity && !pUnit->IsCivilianUnit()))
+				return FALSE;
+		}
+		else if (finder->HaveFlag(CvUnit::MOVEFLAG_SELECTIVE_ZOC) && PlannedEnemyOnPlot(finder->GetData(), pToPlot))
+		{
+			//the live plot is empty, so canMoveInto would refuse the attack. only a melee attack can end here
+			if (!(kToNodeCacheData.iMoveFlags & CvUnit::MOVEFLAG_ATTACK) || pUnit->isOutOfAttacks() || pUnit->IsCityAttackOnly() ||
+				!pUnit->isNativeDomain(pToPlot) || !canEnterTerritoryAndTerrain(pUnit, pToPlot, kToNodeCacheData.iMoveFlags))
 				return FALSE;
 		}
 		else

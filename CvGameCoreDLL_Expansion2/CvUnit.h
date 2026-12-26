@@ -206,11 +206,14 @@ private:
 	bool isKilled(const CvUnit* pUnit) const;
 	// Places a search unit unless its planned damage killed it.
 	bool place(const SUnitStats& stats, SPlacedUnit& placed) const;
+	// A defender that a predicted withdrawal moved, at its planned plot, or NULL.
+	const SPlacedUnit* findMoved(const CvUnit* pUnit) const;
 	const CvTacticalPosition* m_pPosition;
 	PlayerTypes m_ePlayer;
 	SNeighborhoodCache* m_pCache;
 	const CvUnit* m_pAttacker;
 	const CvPlot* m_pAttackerPlot;
+	std::vector<SPlacedUnit> m_moved;   // living defenders on their predicted retreat plots
 	std::vector<SPlacedUnit> m_placed;
 	std::vector<std::pair<int, int> > m_plannedIDs;
 };
@@ -345,6 +348,8 @@ struct SNeighborhoodCache
 	/// Whether the live move check keeps a defender out of a plot, worked out on first use. Without unit checks the
 	/// check ignores stacking and enemies, so only terrain, territory and cities count.
 	bool isMoveBlocked(const CvUnit* pDefender, const CvPlot* pDestPlot, bool bUnitChecks);
+	/// Whether a unit cannot move onto a plot holding the given units, which may differ from the real board.
+	bool blocksRetreat(const CvUnit* unit, const CvPlot* dest, const std::vector<SPlacedUnit>& units, int flags);
 
 	/// The attacker side remembered for an attacker at a plot of the held position, or NULL when there is none.
 	const SCombatNeighborhood::Side* findHeldAttackerSide(const CvUnit* pAttacker, int iPlotIndex) const
@@ -828,7 +833,7 @@ public:
 	int GetCaptureChance(CvUnit *pEnemy);
 
 	void ChangeCannotBeCapturedCount(int iChange);
-	bool GetCannotBeCaptured();
+	bool GetCannotBeCaptured() const;
 	int getForcedDamageValue() const;
 	void ChangeForcedDamageValue(int iChange);
 
@@ -848,7 +853,8 @@ public:
 	int getTurnPromotionGained(PromotionTypes eIndex) const;
 	void SetTurnPromotionGained(PromotionTypes eIndex, int iValue);
 
-	int getNegatorPromotion();
+	int getNegatorPromotion() const;
+	int  GetWithdrawChanceForExits(int iNumFallBackPlotsAvailable, int iAttackerMovementRange) const;
 	void SetNegatorPromotion(int iValue);
 
 	bool canEmbarkAtPlot(const CvPlot* pPlot) const;
@@ -1096,7 +1102,7 @@ public:
 	void AssignToSquad(int iNewSquadNumber);
 	void RemoveFromSquad();
 	CvPlot* GetSquadCenterOfMass();
-	void DoSquadPlotAssignmentsByDomain(std::vector<CvUnit*> eligibleUnits, CvPlot* pDestPlot, std::map<CvUnit*, CvPlot*>& unitToPlotMap);
+	void DoSquadPlotAssignmentsByDomain(const std::vector<CvUnit*>& eligibleUnits, CvPlot* pDestPlot, std::map<CvUnit*, CvPlot*>& unitToPlotMap);
 	std::map<CvUnit*, CvPlot*> DoSquadPlotAssignments(CvPlot* pDestPlot, bool escort, bool computeOnly);
 	void DoSquadMovement(CvPlot* pDestPlot, bool escort);
 	void GetSquadMovementPreview(std::vector<CvPlot*>& pPlotList, CvPlot* pDestPlot);
