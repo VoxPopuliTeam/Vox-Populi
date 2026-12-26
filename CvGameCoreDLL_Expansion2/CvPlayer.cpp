@@ -47605,7 +47605,14 @@ int CvPlayer::GetPlotDanger(const CvPlot& pPlot, const CvUnit* pUnit, const SUni
 	return m_pDangerPlots->GetDanger(pPlot, pUnit, unitDamageDealt, iExtraDamage, iAirAction, pCache);
 }
 
-int CvPlayer::GetPlotDanger(const CvCity* pCity, const CvUnit* pPretendGarrison, const SUnitIDValueContainer& unitDamageDealt)
+int CvPlayer::GetPlannedPlotDanger(const CvPlot& pPlot, const CvUnit* pUnit, const CvTacticalPosition& plan, int iExtraDamage, CDangerCache& cache)
+{
+	UpdateDangerPlotsIfDirty();
+
+	return m_pDangerPlots->GetPlannedDanger(pPlot, pUnit, plan, iExtraDamage, cache, &cache);
+}
+
+int CvPlayer::GetPlotDanger(const CvCity* pCity,const CvUnit* pPretendGarrison, const SUnitIDValueContainer& unitDamageDealt)
 {
 	UpdateDangerPlotsIfDirty();
 

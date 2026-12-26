@@ -16083,6 +16083,22 @@ int CvPlot::GetNumThisTeamUnitsAdjacent(TeamTypes eMyTeam, TeamTypes eSpecificTe
 	return iNumThisTeamUnitsAdjacent;
 }
 
+// Whether a unit counts as an enemy next to a plot, given its embarkation state at the location being evaluated
+bool CvPlot::CountsAsAdjacentEnemy(const CvUnit* pUnit, const CvTeam& kTeam, DomainTypes eDomain, bool bEmbarked, TeamTypes eSpecificTeam)
+{
+	// Must be combat units; planes/missiles/nukes don't count
+	if (!pUnit || pUnit->isDelayedDeath() || !pUnit->IsCombatUnit() || bEmbarked)
+		return false;
+
+	// Must be the provided domain or DOMAIN_HOVER
+	DomainTypes eTheirDomain = pUnit->getDomainType();
+	if (eDomain != NO_DOMAIN && eTheirDomain != eDomain && eTheirDomain != DOMAIN_HOVER)
+		return false;
+
+	// This team which this unit belongs to must be at war with us
+	return kTeam.isAtWar(pUnit->getTeam()) || pUnit->getTeam() == eSpecificTeam;
+}
+
 int CvPlot::GetNumEnemyUnitsAdjacent(TeamTypes eMyTeam, DomainTypes eDomain, const CvUnit* pUnitToExclude, bool bConsiderFlanking, TeamTypes eSpecificTeam, bool bIncludeEmbarked, int* piExtraFlankModifier) const
 {
 	if (piExtraFlankModifier)
@@ -16102,28 +16118,11 @@ int CvPlot::GetNumEnemyUnitsAdjacent(TeamTypes eMyTeam, DomainTypes eDomain, con
 				if (pLoopUnit == pUnitToExclude)
 					continue;
 
-				if (pLoopUnit->isDelayedDeath())
-					continue;
-
-				// Must be combat units; planes/missiles/nukes don't count
-				if (!pLoopUnit->IsCombatUnit())
-					continue;
-
-				if (pLoopUnit->isEmbarked() && !bIncludeEmbarked)
-					continue;
-
-				// Must be the provided domain or DOMAIN_HOVER
-				DomainTypes eTheirDomain = pLoopUnit->getDomainType();
-				if (eDomain == NO_DOMAIN || eTheirDomain == eDomain || eTheirDomain == DOMAIN_HOVER)
+				if (CountsAsAdjacentEnemy(pLoopUnit, kTeam, eDomain, !bIncludeEmbarked && pLoopUnit->isEmbarked(), eSpecificTeam))
 				{
-					// This team which this unit belongs to must be at war with us
-					TeamTypes eTheirTeam = pLoopUnit->getTeam();
-					if (kTeam.isAtWar(eTheirTeam) || eTheirTeam == eSpecificTeam)
-					{
-						iNumEnemiesAdjacent += bConsiderFlanking ? pLoopUnit->GetFlankPower() : 1;
-						if (piExtraFlankModifier && eTheirTeam == eSpecificTeam)
-							*piExtraFlankModifier += pLoopUnit->GetFlankSupportModifier();
-					}
+					iNumEnemiesAdjacent += bConsiderFlanking ? pLoopUnit->GetFlankPower() : 1;
+					if (piExtraFlankModifier && pLoopUnit->getTeam() == eSpecificTeam)
+						*piExtraFlankModifier += pLoopUnit->GetFlankSupportModifier();
 				}
 			}
 		}
