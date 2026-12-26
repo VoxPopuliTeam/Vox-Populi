@@ -6858,7 +6858,7 @@ void CvUnit::ChangeCannotBeCapturedCount(int iChange)
 	}
 }
 //	--------------------------------------------------------------------------------
-bool CvUnit::GetCannotBeCaptured()
+bool CvUnit::GetCannotBeCaptured() const
 {
 	VALIDATE_OBJECT();
 	return m_iCannotBeCapturedCount > 0;
@@ -6999,7 +6999,7 @@ void CvUnit::SetNegatorPromotion(int iValue)
 	}
 }
 
-int CvUnit::getNegatorPromotion()
+int CvUnit::getNegatorPromotion() const
 {
 	return m_iNegatorPromotion;
 }
@@ -15323,12 +15323,12 @@ CvPlot* CvUnit::GetSquadCenterOfMass()
 	return pCOM;
 }
 
-void CvUnit::DoSquadPlotAssignmentsByDomain(std::vector<CvUnit*> eligibleUnits, CvPlot* pDestPlot, std::map<CvUnit*, CvPlot*> &unitToPlotMap)
+void CvUnit::DoSquadPlotAssignmentsByDomain(const std::vector<CvUnit*>& eligibleUnits, CvPlot* pDestPlot, std::map<CvUnit*, CvPlot*> &unitToPlotMap)
 {
 	bool isDestWater = pDestPlot->isWater();
 
 	std::vector<ScoredUnit> unitsToMoveByDistance;
-	for (std::vector<CvUnit*>::iterator it = eligibleUnits.begin(); it != eligibleUnits.end(); ++it)
+	for (std::vector<CvUnit*>::const_iterator it = eligibleUnits.begin(); it != eligibleUnits.end(); ++it)
 	{
 		CvUnit* pLoopUnit = *it;
 		int dist = plotDistance(*pLoopUnit->plot(), *pDestPlot);
@@ -32142,10 +32142,17 @@ int CvUnit::GetWithdrawChance(const CvUnit& attacker, int iAttackerMoves) const
 	if (iWithdrawChance == 0)
 		return 0;
 
-	int iNumFallBackPlotsAvailable = GetNumFallBackPlotsAvailable(attacker);
+	return GetWithdrawChanceForExits(GetNumFallBackPlotsAvailable(attacker),
+		iAttackerMoves >= 0 ? iAttackerMoves : attacker.baseMoves(attacker.isEmbarked()));
+}
+
+// The withdrawal chance for a number of open retreat directions, shared by live and planned boards
+int CvUnit::GetWithdrawChanceForExits(int iNumFallBackPlotsAvailable, int iAttackerMovementRange) const
+{
+	int iWithdrawChance = getExtraWithdrawal();
 
 	if (iNumFallBackPlotsAvailable == 0)
-		return 0;	
+		return 0;
 
 	if (MOD_BALANCE_VP)
 	{
@@ -32155,7 +32162,6 @@ int CvUnit::GetWithdrawChance(const CvUnit& attacker, int iAttackerMoves) const
 	{
 		// Does attacker have a greater speed than defender? Reduce withdrawal chance for each point the attacker is faster
 		int iDefenderMovementRange = baseMoves(isEmbarked());
-		int iAttackerMovementRange = iAttackerMoves >= 0 ? iAttackerMoves : attacker.baseMoves(attacker.isEmbarked());
 		if (iAttackerMovementRange > iDefenderMovementRange)
 			iWithdrawChance += (/*-20*/ GD_INT_GET(WITHDRAW_MOD_ENEMY_MOVES) * (iAttackerMovementRange - iDefenderMovementRange));
 
@@ -35239,6 +35245,52 @@ void SCombatNeighborhood::fillAuras(const CvCombatPlacement& placement, SNeighbo
 	}
 }
 
+// Whether a unit cannot move onto a tile holding the given units. Terrain and territory come from the real board.
+bool SNeighborhoodCache::blocksRetreat(const CvUnit* unit, const CvPlot* dest, const std::vector<SPlacedUnit>& units, int flags)
+{
+	const bool standard = flags == (CvUnit::MOVEFLAG_DESTINATION | CvUnit::MOVEFLAG_NO_EMBARK);
+	if (standard)
+	{
+		const std::vector<SPlacedUnit>& board = getBoardUnits(dest);
+		bool same = board.size() == units.size();
+		for (size_t i = 0; same && i < units.size(); ++i)
+		{
+			bool found = false;
+			for (size_t j = 0; !found && j < board.size(); ++j)
+				found = board[j].pUnit == units[i].pUnit;
+			same = found;
+		}
+		// the plan left this tile as it is, so the live check applies unchanged
+		if (same)
+			return isMoveBlocked(unit, dest, true);
+	}
+
+	// terrain, territory and cities come from the live check with unit checks off; the planned units on the
+	// tile then go through the live per-unit rules for stacking and for enemies the unit can see
+	if (standard ? isMoveBlocked(unit, dest, false) :
+		!unit->canMoveInto(*dest, flags | CvUnit::MOVEFLAG_IGNORE_STACKING_SELF | CvUnit::MOVEFLAG_IGNORE_ENEMIES))
+		return true;
+
+	const TeamTypes team = unit->getTeam();
+	const bool visible = dest->isVisible(team);
+	const bool checkEnemies = visible || !unit->isHuman(ISHUMAN_AI_UNITS) || unit->isEmbarked();
+	if (checkEnemies && dest->isEnemyCity(*unit))
+		return true;
+
+	int stacked = 0;
+	for (size_t i = 0; i < units.size(); ++i)
+	{
+		const CvUnit* other = units[i].pUnit;
+		if (visible && CvPlot::IsEnemyUnitFor(other, team, /*bCombatOnly*/ true))
+			return true;
+		if (checkEnemies && (unit->isEmbarked() || dest->needsEmbarkation(unit)) && GET_TEAM(team).isAtWar(other->getTeam()))
+			return true;
+		if (unit->IsCombatUnit() && !unit->IsStackingUnit() && unit->IsStackingConflict(other, dest))
+			++stacked;
+	}
+	return (flags & CvUnit::MOVEFLAG_DESTINATION) && !unit->IsCivilianUnit() && stacked >= dest->getUnitLimit();
+}
+
 // Whether the defender has no retreat tile away from the attacker, as CvUnit::GetNumFallBackPlotsAvailable returning 0,
 // with the units on each tile taken from the placement. Terrain and territory still come from the real board.
 bool SCombatNeighborhood::isDefenderTrapped(const CvCombatPlacement& placement, SNeighborhoodCache& cache, const CvUnit* pDefender, const CvPlot* pDefenderPlot,
@@ -35249,7 +35301,6 @@ bool SCombatNeighborhood::isDefenderTrapped(const CvCombatPlacement& placement, 
 		return true;
 
 	std::vector<SPlacedUnit>& units = cache.scratch;
-	TeamTypes eTeam = pDefender->getTeam();
 
 	DirectionTypes eAttackDirection = directionXY(pAttackerPlot, pDefenderPlot);
 	int iBiases[3] = { 0,-1,1 };
@@ -35261,46 +35312,7 @@ bool SCombatNeighborhood::isDefenderTrapped(const CvCombatPlacement& placement, 
 			return false;
 
 		placement.getUnitsAt(pDestPlot, units);
-		const std::vector<SPlacedUnit>& realUnits = cache.getBoardUnits(pDestPlot);
-		bool bSameUnits = units.size() == realUnits.size();
-		for (size_t j = 0; j < units.size() && bSameUnits; j++)
-		{
-			bool bFound = false;
-			for (size_t k = 0; k < realUnits.size() && !bFound; k++)
-				bFound = realUnits[k].pUnit == units[j].pUnit;
-			bSameUnits = bFound;
-		}
-
-		bool bBlocked = false;
-		if (bSameUnits)
-		{
-			// the plan left this tile as it is, so the live check applies unchanged
-			bBlocked = cache.isMoveBlocked(pDefender, pDestPlot, true);
-		}
-		else
-		{
-			// terrain, territory and cities come from the live check with unit checks off; the planned units on the
-			// tile then go through the live per-unit rules for stacking and for enemies the defender can see
-			bBlocked = cache.isMoveBlocked(pDefender, pDestPlot, false);
-
-			bool bSeesUnits = !pDefender->isHuman(ISHUMAN_AI_UNITS) || pDestPlot->isVisible(eTeam);
-			if (!bBlocked && bSeesUnits && pDestPlot->isEnemyCity(*pDefender))
-				bBlocked = true;
-
-			int iStacked = 0;
-			for (size_t j = 0; j < units.size() && !bBlocked; j++)
-			{
-				const CvUnit* pLoopUnit = units[j].pUnit;
-				if (bSeesUnits && pDestPlot->isVisible(eTeam) && CvPlot::IsEnemyUnitFor(pLoopUnit, eTeam, /*bCombatOnly*/ true))
-					bBlocked = true;
-				else if (pDefender->IsCombatUnit() && !pDefender->IsStackingUnit() && pDefender->IsStackingConflict(pLoopUnit, pDestPlot))
-					iStacked++;
-			}
-			if (!bBlocked && !pDefender->IsCivilianUnit() && iStacked >= pDestPlot->getUnitLimit())
-				bBlocked = true;
-		}
-
-		if (!bBlocked)
+		if (!cache.blocksRetreat(pDefender, pDestPlot, units, CvUnit::MOVEFLAG_DESTINATION | CvUnit::MOVEFLAG_NO_EMBARK))
 			return false;
 	}
 	return true;
