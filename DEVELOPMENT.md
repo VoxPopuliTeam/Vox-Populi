@@ -61,6 +61,7 @@
   * However it may still be possible to learn something from the callstack!
 * You do not have to play yourself - the FireTuner from the Civ V SDK has an autoplay feature under the Game tab, so you can lean back and watch the AI
   * You must first enable the tuner in `My Games\Sid Meier's Civilization 5\config.ini` (first option)
+  * In a multiplayer game, press Ctrl+Shift+T to turn it on again; all players see a chat message about it
 * You can also set (conditional) breakpoints in the code to inspect the value of interesting variables.
   * It is useful to place breakpoints where bugged functions are called, as you will see the callstack leading to that function call, and the value of the variables passed to it
 * Do not make changes to the code while the mod is running, this will desync the debugger

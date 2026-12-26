@@ -571,9 +571,12 @@ function OnEnableTunerKey()
 	local bOk, sReason = Exe.TryEnableTunerInMultiplayer();
 
 	if not bOk then
-		local sKey = sReason == "already_enabled"
-			and "TXT_KEY_MP_FIRETUNER_ALREADY_ENABLED"
-			or "TXT_KEY_MP_FIRETUNER_REFUSED";
+		local sKey = "TXT_KEY_MP_FIRETUNER_REFUSED";
+		if sReason == "already_enabled" then
+			sKey = "TXT_KEY_MP_FIRETUNER_ALREADY_ENABLED";
+		elseif sReason == "tuner_off" then
+			sKey = "TXT_KEY_MP_FIRETUNER_OFF";
+		end
 		Events.GameplayAlertMessage(
 			Locale.ConvertTextKey( sKey, tostring(sReason) )
 		);
