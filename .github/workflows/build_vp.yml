@@ -84,7 +84,10 @@ jobs:
               - '*.h'
             build-scripts:
               - 'build_vp_clang*.py'
-              - 'update_commit_id.bat'
+              - 'update_commit_id.*'
+              - 'CMakeLists.txt'
+              - 'CMakePresets.json'
+              - 'cmake/**'
             workflow:
               - '.github/workflows/**'
             dependencies:
@@ -244,6 +247,39 @@ jobs:
           name: VP_Clang_${{ matrix.config }}_${{ needs.get-version.outputs.version }}
           path: 'clang-output\${{ matrix.config }}'
           if-no-files-found: error
+
+  build-cmake:
+    name: CMake (Linux)
+    needs: [detect-changes]
+    if: |
+      always() &&
+      (startsWith(github.ref, 'refs/tags/Release-') ||
+       github.event_name == 'workflow_dispatch' ||
+       (needs.detect-changes.result == 'success' &&
+        (needs.detect-changes.outputs.dll-source == 'true' ||
+         needs.detect-changes.outputs.build-scripts == 'true' ||
+         needs.detect-changes.outputs.workflow == 'true' ||
+         needs.detect-changes.outputs.dependencies == 'true')))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+
+      - name: Set up VC9 SP1 (v90)
+        uses: JohnsterID/vc9-toolset@48b240fe51f34b94ee1b48273967f67ad975030a # v1.0.0
+
+      - name: Install clang and Ninja
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends clang-18 clang-tools-18 lld-18 llvm-18 ninja-build > /dev/null
+          echo /usr/lib/llvm-18/bin >> "$GITHUB_PATH"
+
+      # Debug only: it finds a file missing from CMakeLists.txt and code clang rejects without the long Release link.
+      - name: Build Debug
+        run: |
+          cmake --preset clang-debug
+          cmake --build --preset clang-debug
 
   build-msvc:
     name: MSVC

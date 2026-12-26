@@ -402,6 +402,7 @@
     <ClInclude Include="CvPlot.h" />
     <ClInclude Include="CvPlotInfo.h" />
     <ClInclude Include="CvPlotManager.h" />
+    <ClInclude Include="CvPoint.h" />
     <ClInclude Include="CvPolicyAI.h" />
     <ClInclude Include="CvPolicyClasses.h" />
     <ClInclude Include="CvPopupInfoSerialization.h" />
@@ -633,9 +634,6 @@
       <Filter>interface</Filter>
     </ClInclude>
     <ClInclude Include="Lua\!CvScriptingUID.h">
-      <Filter>interface</Filter>
-    </ClInclude>
-    <ClInclude Include="Lua\!VpScriptingClasses.h">
       <Filter>interface</Filter>
     </ClInclude>
     <ClInclude Include="Lua\!VpScriptingSupport.h">

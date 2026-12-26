@@ -7,6 +7,9 @@
 !*.xml
 !*.lua
 
+!*.cmake
+!CMakePresets.json
+
 !*.civ5mod
 !*.civ5pkg
 !*.civ5proj
@@ -61,6 +64,9 @@ Output/
 #ignore clang build intermediates
 clang-build/
 clang-output/
+
+#ignore CMake builds
+cmake-build/
 
 #ignore output from any other IDEs/tools
 .idea/
