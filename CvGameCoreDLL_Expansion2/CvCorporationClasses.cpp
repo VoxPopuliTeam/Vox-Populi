@@ -714,7 +714,7 @@ void CvPlayerCorporations::ChangeNoForeignCorpsInCities(int iValue)
 		int iLoop = 0;
 		for (CvCity* pLoopCity = m_pPlayer->firstCity(&iLoop); pLoopCity != NULL; pLoopCity = m_pPlayer->nextCity(&iLoop))
 		{
-			ClearCorporationFromCity(pLoopCity, GetFoundedCorporation(), true);
+			ClearCorporationFromCity(pLoopCity, GetFoundedCorporation(), true, false, true);
 		}
 	}
 }
@@ -1409,7 +1409,7 @@ void CvPlayerCorporations::ClearAllCorporationsFromCity(CvCity* pCity)
 }
 
 // Clear foreign Corporations from pCity
-void CvPlayerCorporations::ClearCorporationFromCity(CvCity* pCity, CorporationTypes eCorporation, bool bAllButThis)
+void CvPlayerCorporations::ClearCorporationFromCity(CvCity* pCity, CorporationTypes eCorporation, bool bAllButThis, bool bExcludeVassals, bool bExcludeMasters)
 {
 	ASSERT(pCity);
 	PRECONDITION(eCorporation != NO_CORPORATION);
@@ -1453,14 +1453,22 @@ void CvPlayerCorporations::ClearCorporationFromCity(CvCity* pCity, CorporationTy
 		if (!bAllButThis && *it != eHeadquarters && *it != eOffice && *it != eFranchise)
 			continue;
 
-		pCity->GetCityBuildings()->SetNumRealBuilding(*it, 0);
 		const CvBuildingClassInfo& kBuildingClassInfo = pkBuildingInfo->GetBuildingClassInfo();
 		CorporationTypes eThisCorporation = kBuildingClassInfo.getCorporationType();
+		PlayerTypes eFounder = GC.getGame().GetCorporationFounder(eThisCorporation);
+		CvPlayer& kPlayer = GET_PLAYER(eFounder);
+
+		if (bExcludeVassals && GET_TEAM(kPlayer.getTeam()).IsVassal(m_pPlayer->getTeam()))
+			continue;
+
+		if (bExcludeMasters && GET_TEAM(m_pPlayer->getTeam()).IsVassal(kPlayer.getTeam()))
+			continue;
+
+		pCity->GetCityBuildings()->SetNumRealBuilding(*it, 0);
 
 		if (kBuildingClassInfo.IsHeadquarters())
 			GC.getGame().GetGameCorporations()->DestroyCorporation(eThisCorporation);
 
-		PlayerTypes eFounder = GC.getGame().GetCorporationFounder(eThisCorporation);
 		if (eFounder != NO_PLAYER)
 		{
 			CvNotifications* pNotifications = m_pPlayer->GetNotifications();
