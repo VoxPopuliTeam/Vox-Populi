@@ -784,7 +784,8 @@ local function GetRainfallOption()
 
 	-- This should only run once
 	iRainfallOption = -1;
-	local tMapInfo = GetMapScriptInfo();
+	-- Scripts for map files (.Civ5Map) don't define GetMapScriptInfo
+	local tMapInfo = GetMapScriptInfo and GetMapScriptInfo() or {};
 	if not tMapInfo.CustomOptions then
 		return nil;
 	end
