@@ -11097,9 +11097,20 @@ void CvGame::Read(FDataStream& kStream)
 				MB_OKCANCEL | MB_ICONWARNING | MB_SYSTEMMODAL | MB_SETFOREGROUND);
 
 			if (nResult != IDOK)
-				{
-					throw std::runtime_error("Savegame version mismatch - user cancelled");
-				}
+				TerminateProcess(GetCurrentProcess(), 1);
+		}
+
+		// MAX_MAJOR_CIVS of the build that made the save, in the low byte under a fixed tag. A save from before this
+		// field has game data here instead, which never carries the tag: its count is unknown (-1).
+		int iSaveMajorCivsField = 0;
+		kStream >> iSaveMajorCivsField;
+		const int iSaveMaxMajorCivs = (iSaveMajorCivsField & ~0xFF) == SAVE_MAJOR_CIVS_TAG ? (iSaveMajorCivsField & 0xFF) : -1;
+		if (iSaveMaxMajorCivs != MAX_MAJOR_CIVS)
+		{
+			// Every array sized by MAX_MAJOR_CIVS may have another size in this save, so reading on would misread all
+			// later data, and the engine has no way to cancel a load once it has started: close the game instead.
+			ReportMajorCivCountMismatch(true, iSaveMaxMajorCivs);
+			TerminateProcess(GetCurrentProcess(), 1);
 		}
 	}
 
