@@ -2096,7 +2096,7 @@ int CvLuaUnit::lCanChangePort(lua_State* L)
 {
 	CvUnit* pkUnit = GetInstance(L);
 	CvPlot* pkPlot = CvLuaPlot::GetInstance(L, 2);
-	const bool bResult = pkUnit->canChangeAdmiralPort(pkPlot);
+	const bool bResult = pkUnit->canChangePort(pkPlot);
 
 	lua_pushboolean(L, bResult);
 	return 1;

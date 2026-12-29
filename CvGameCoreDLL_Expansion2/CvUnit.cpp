@@ -9278,8 +9278,8 @@ bool CvUnit::changeTradeUnitHomeCity(int iX, int iY)
 }
 
 //	--------------------------------------------------------------------------------
-bool CvUnit::canChangeAdmiralPort(const CvPlot* pPlot) const
-{\
+bool CvUnit::canChangePort(const CvPlot* pPlot) const
+{
 	if (!m_pUnitInfo->IsCanChangePort())
 	{
 		return false;
@@ -9310,9 +9310,9 @@ bool CvUnit::canChangeAdmiralPort(const CvPlot* pPlot) const
 }
 
 //	--------------------------------------------------------------------------------
-bool CvUnit::canChangeAdmiralPortAt(const CvPlot* pPlot, int iX, int iY) const
+bool CvUnit::canChangePortAt(const CvPlot* pPlot, int iX, int iY) const
 {
-	if (!canChangeAdmiralPort(pPlot))
+	if (!canChangePort(pPlot))
 	{
 		return false;
 	}
@@ -9370,7 +9370,7 @@ bool CvUnit::canChangeAdmiralPortAt(const CvPlot* pPlot, int iX, int iY) const
 //	--------------------------------------------------------------------------------
 bool CvUnit::changeAdmiralPort(int iX, int iY)
 {
-	if (!canChangeAdmiralPortAt(plot(), iX, iY))
+	if (!canChangePortAt(plot(), iX, iY))
 	{
 		return false;
 	}

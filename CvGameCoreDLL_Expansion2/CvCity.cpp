@@ -9605,7 +9605,10 @@ void CvCity::AddToPlotList(CvPlot* pPlot)
 	for (int iJ = 0; iJ < NUM_YIELD_TYPES; iJ++)
 	{
 		YieldTypes eYield = (YieldTypes)iJ;
-		UpdateCityYields(eYield);
+		if (GetYieldPerTile(eYield) > 0)
+		{
+			UpdateCityYields(eYield);
+		}
 	}
 }
 void CvCity::RemoveFromPlotList(CvPlot* pPlot)

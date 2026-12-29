@@ -904,8 +904,8 @@ public:
 	bool canChangeTradeUnitHomeCityAt(const CvPlot* pPlot, int iX, int iY) const;
 	bool changeTradeUnitHomeCity(int iX, int iY);
 
-	bool canChangeAdmiralPort(const CvPlot* pPlot) const;
-	bool canChangeAdmiralPortAt(const CvPlot* pPlot, int iX, int iY) const;
+	bool canChangePort(const CvPlot* pPlot) const;
+	bool canChangePortAt(const CvPlot* pPlot, int iX, int iY) const;
 	bool changeAdmiralPort(int iX, int iY);
 
 	bool canPlunderTradeRoute(const CvPlot* pPlot, bool bOnlyTestVisibility = false) const;

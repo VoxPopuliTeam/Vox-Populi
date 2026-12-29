@@ -1035,7 +1035,7 @@ void UpdateNodeCacheData(const CvAStarNode* node, const CvUnit* pUnit, const CvA
 	kToNodeCacheData.bCanAirliftFromPlotImprovement = pAirliftFromPlot && !pAirliftFromPlot->isCity();
 	const CvPlot* pSealiftFromPlot = pUnit->getSealiftFromPlot(pPlot, true);
 	kToNodeCacheData.bCanSealiftFromPlotCity = pSealiftFromPlot && pSealiftFromPlot->isCity();
-	kToNodeCacheData.bCanChangePortFromPlot = pUnit->canChangeAdmiralPort(pPlot);
+	kToNodeCacheData.bCanChangePortFromPlot = pUnit->canChangePort(pPlot);
 
 	kToNodeCacheData.bIsVisibleEnemyUnit = false;
 	kToNodeCacheData.bIsVisibleEnemyCombatUnit = false;
@@ -1259,7 +1259,6 @@ int PathHeuristic(int /*iCurrentX*/, int /*iCurrentY*/, int iNextX, int iNextY, 
 	//land units can be fast on railroads ... let's assume 10 tiles per movement point, which gives a
 	//floor of MOVE_DENOMINATOR/10 per step (this also matches the free city disembark cost)
 	//air and naval units can't use land routes at all: their cheapest step is one full movement point
-	//(GetCostsForMove returns exactly MOVE_DENOMINATOR for air, water terrain costs at least one move),
 	//so they get a 10x tighter floor without breaking admissibility
 	//unknown domains fall back to the conservative land floor
 	int iMinStepCost = (iDomain == DOMAIN_SEA || iDomain == DOMAIN_AIR) ?
@@ -1502,6 +1501,7 @@ int PathCost(const CvAStarNode* parent, const CvAStarNode* node, const SPathFind
 		//important, use the cached value
 		int iMaxMoves = pUnitDataCache->baseMoves(kToNodeCacheData.bIsNonNativeDomain)*GD_INT_GET(MOVE_DENOMINATOR); 
 
+		//note that for airlift/sealift pFromPlot and pToPlot are not adjacent so the movement cost implicitly is the full turn!
 		if (bCheckZOC)
 		{
 			if (finder->HaveFlag(CvUnit::MOVEFLAG_SELECTIVE_ZOC))
@@ -2397,7 +2397,7 @@ int UnitPathGetExtraChildren(const CvAStarNode* node, const CvAStar* finder, vec
 		CvCity* pLoopCity = NULL;
 		for (pLoopCity = GET_PLAYER(ePlayer).firstCity(&iCityLoop); pLoopCity != NULL; pLoopCity = GET_PLAYER(ePlayer).nextCity(&iCityLoop))
 		{
-			if (pUnit->canChangeAdmiralPortAt(pPlot, pLoopCity->getX(), pLoopCity->getY()))
+			if (pUnit->canChangePortAt(pPlot, pLoopCity->getX(), pLoopCity->getY()))
 				out.push_back(make_pair(pLoopCity->getX(), pLoopCity->getY()));
 		}
 	}
@@ -3884,7 +3884,8 @@ static int TradeYieldDiscount(const CvPlot* pToPlot, PlayerTypes ePlayer)
 
 // need to be very careful here - trade distance is used in lots of places
 // what's more, there is a maximum trade distance and cities might appear unreachable
-// when adding discounts, make sure StepHeuristicTradeLand returns the lowest possible cost per step, otherwise the heuristic is inadmissible and paths can be missed
+// when adding discounts, make sure StepHeuristicTradeLand returns the lowest possible cost per step
+// otherwise the heuristic is inadmissible and paths can be missed
 // --------------------------------------------------------------------------------
 int TradePathLandCost(const CvAStarNode* parent, const CvAStarNode* node, const SPathFinderUserData&, CvAStar* finder)
 {

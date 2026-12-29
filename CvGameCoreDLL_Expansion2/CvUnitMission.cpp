@@ -1342,7 +1342,7 @@ bool CvUnitMission::CanStartMission(CvUnit* hUnit, int iMission, int iData1, int
 	}
 	else if (iMission == CvTypes::getMISSION_CHANGE_ADMIRAL_PORT())
 	{
-		if (hUnit->canChangeAdmiralPort(pPlot))
+		if (hUnit->canChangePort(pPlot))
 		{
 			return true;
 		}
