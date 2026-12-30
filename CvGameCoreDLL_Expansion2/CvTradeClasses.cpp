@@ -78,6 +78,8 @@ void CvGameTrade::Reset (void)
 	m_CurrentTemporaryPopupRoute.iPlotX = 0;
 	m_CurrentTemporaryPopupRoute.iPlotY = 0;
 	m_CurrentTemporaryPopupRoute.type = TRADE_CONNECTION_INTERNATIONAL;
+	ResetTechDifference();
+	ResetPolicyDifference();
 }
 
 //	--------------------------------------------------------------------------------

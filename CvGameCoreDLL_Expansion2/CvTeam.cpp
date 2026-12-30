@@ -220,7 +220,7 @@ void CvTeam::uninit()
 		m_aiExtraMoves[i] = 0;
 	}
 
-	for(int i = 0; i < MAX_TEAMS; i++)
+	for(int i = 0; i < REALLY_MAX_TEAMS; i++)
 	{
 		m_aiTechShareCount[i] = 0;
 		m_paiTurnMadePeaceTreatyWithTeam[i] = -1;
@@ -238,7 +238,7 @@ void CvTeam::uninit()
 		m_aiNumTurnsSinceVassalEnded[i] = -1;
 	}
 
-	for(int i = 0; i < MAX_PLAYERS; i++)
+	for(int i = 0; i < REALLY_MAX_PLAYERS; i++)
 	{
 		m_abHasFoundPlayersTerritory[i] = false;
 	}
@@ -378,7 +378,7 @@ void CvTeam::reset(TeamTypes eID, bool bConstructorCall)
 			m_pabTradeTech[i] = false;
 		}
 
-		for(int i = 0; i < MAX_TEAMS; i++)
+		for(int i = 0; i < REALLY_MAX_TEAMS; i++)
 		{
 			m_aiTurnTeamMet[i] = -1;
 			m_aiTurnWarStarted[i] = -1;
