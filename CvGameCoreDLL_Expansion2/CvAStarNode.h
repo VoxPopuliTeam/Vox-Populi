@@ -84,10 +84,6 @@ struct CvPathNodeCacheData
 	bool bCanEnterTerritoryPermanent:1;
 	bool bIsNonEnemyCity:1;
 	bool bIsEnemyCity:1;
-	bool bCanAirliftFromPlotCity:1;
-	bool bCanAirliftFromPlotImprovement:1;
-	bool bCanSealiftFromPlotCity:1;
-	bool bCanChangePortFromPlot:1;
 	bool bIsVisibleEnemyUnit:1;
 	bool bIsVisibleEnemyCombatUnit:1;
 	bool bIsVisibleNeutralCombatUnit:1;
@@ -107,12 +103,6 @@ struct CvPathNodeCacheData
 	//mutable because the cost functions get this struct as const
 	mutable int iEndTurnDanger;
 	mutable bool bEndTurnDangerKnown;
-
-	// Can this tile offer a non-adjacent move?
-	bool hasTransport() const
-	{
-		return bCanAirliftFromPlotCity || bCanAirliftFromPlotImprovement || bCanSealiftFromPlotCity || bCanChangePortFromPlot;
-	}
 
 	//housekeeping
 	CvPathNodeCacheData() { clear(); }

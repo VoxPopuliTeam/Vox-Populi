@@ -142,42 +142,6 @@ public:
 		return m_iCurrentGenerationID;
 	}
 
-	inline bool IsAirliftCitiesChecked() const
-	{
-		return m_bAirliftCitiesChecked;
-	}
-	inline void SetAirliftCitiesChecked(bool bNewValue)
-	{
-		m_bAirliftCitiesChecked = bNewValue;
-	}
-
-	inline bool IsAirliftImprovementsChecked() const
-	{
-		return m_bAirliftImprovementsChecked;
-	}
-	inline void SetAirliftImprovementsChecked(bool bNewValue)
-	{
-		m_bAirliftImprovementsChecked = bNewValue;
-	}
-
-	inline bool IsSealiftCitiesChecked() const
-	{
-		return m_bSealiftCitiesChecked;
-	}
-	inline void SetSealiftCitiesChecked(bool bNewValue)
-	{
-		m_bSealiftCitiesChecked = bNewValue;
-	}
-
-	inline bool IsChangePortCitiesChecked() const
-	{
-		return m_bChangePortCitiesChecked;
-	}
-	inline void SetChangePortCitiesChecked(bool bNewValue)
-	{
-		m_bChangePortCitiesChecked = bNewValue;
-	}
-
 	int GetExtraChildren(const CvAStarNode* node, vector<pair<int,int>>& out) const;
 
 	void AddToOpen(CvAStarNode* addnode);
@@ -279,12 +243,6 @@ protected:
 
 	int m_iMovesCached;			// don't calculate this twice per node
 	int m_iTurnsCached;
-
-	bool m_bAirliftCitiesChecked; // performance: we need to evaluate airlift targets only the first time we're on a plot that allows airlift from
-	bool m_bAirliftImprovementsChecked; // we need two cached values for airlift: improvements can always be targeted, but cities only when airlifting from a city, not when airlifting from an improvement
-	bool m_bSealiftCitiesChecked;
-	bool m_bSealiftImprovementsChecked;
-	bool m_bChangePortCitiesChecked; // performance: we need to evaluate great admiral targets only the first time we're on a plot that allows changing ports
 
 	//for debugging
 	CvString m_strName;

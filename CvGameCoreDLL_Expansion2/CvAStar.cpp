@@ -119,10 +119,6 @@ CvAStar::CvAStar()
       m_iBasicPlotCost(1),
       m_iMovesCached(0),
       m_iTurnsCached(0),
-	  m_bAirliftCitiesChecked(false),
-	  m_bAirliftImprovementsChecked(false),
-	  m_bSealiftCitiesChecked(false),
-	  m_bChangePortCitiesChecked(false),
       m_strName("AStar") // for debugging
 {
 }
@@ -256,11 +252,6 @@ void CvAStar::Reset()
 	m_iProcessedNodes = 0;
 	m_iTestedNodes = 0;
 	m_iRounds = 0;
-
-	m_bAirliftCitiesChecked = false;
-	m_bAirliftImprovementsChecked = false;
-	m_bSealiftCitiesChecked = false;
-	m_bChangePortCitiesChecked = false;
 
 	//will be set multiple times but who cares
 	g_bPathFinderLogging = false;
@@ -613,12 +604,6 @@ void CvAStar::CreateChildren(CvAStarNode* node)
 {
 	LogNodeAction(node, m_iRounds, NS_CURRENT);
 
-	// LinkChild rejects every move past the turn limit. Still enumerate transfers
-	// because they update the search's record of destinations already checked.
-	if (m_sData.ePath == PT_UNIT_MOVEMENT && node->m_iMoves == 0 &&
-		node->m_iTurns + 1 >= m_sData.iMaxTurns && !node->m_kCostCacheData.hasTransport())
-		return;
-
 	//one is enough, theoretically we could add one for every neighbor
 	bool bHaveStopNodeHere = false;
 
@@ -656,16 +641,7 @@ void CvAStar::CreateChildren(CvAStarNode* node)
 	{
 		vector<pair<int, int>> extraChildren;
 		GetExtraChildren(node,extraChildren);
-		if (!extraChildren.empty())
-		{
-			// update the cache flags if we have found extra children
-			if (node->m_kCostCacheData.bCanAirliftFromPlotCity)
-				SetAirliftCitiesChecked(true);
-			else if (node->m_kCostCacheData.bCanAirliftFromPlotImprovement)
-				SetAirliftImprovementsChecked(true);
-			else if (node->m_kCostCacheData.bCanChangePortFromPlot)
-				SetChangePortCitiesChecked(true);
-		}
+
 		for(size_t i = 0; i < extraChildren.size(); i++)
 		{
 			int x = extraChildren[i].first;
@@ -1029,13 +1005,6 @@ void UpdateNodeCacheData(const CvAStarNode* node, const CvUnit* pUnit, const CvA
 				kToNodeCacheData.bIsNonEnemyCity = true;
 		}
 	}
-
-	const CvPlot* pAirliftFromPlot = pUnit->getAirliftFromPlot(pPlot, true);
-	kToNodeCacheData.bCanAirliftFromPlotCity = pAirliftFromPlot && pAirliftFromPlot->isCity();
-	kToNodeCacheData.bCanAirliftFromPlotImprovement = pAirliftFromPlot && !pAirliftFromPlot->isCity();
-	const CvPlot* pSealiftFromPlot = pUnit->getSealiftFromPlot(pPlot, true);
-	kToNodeCacheData.bCanSealiftFromPlotCity = pSealiftFromPlot && pSealiftFromPlot->isCity();
-	kToNodeCacheData.bCanChangePortFromPlot = pUnit->canChangePort(pPlot);
 
 	kToNodeCacheData.bIsVisibleEnemyUnit = false;
 	kToNodeCacheData.bIsVisibleEnemyCombatUnit = false;
@@ -2276,123 +2245,115 @@ int UnitPathGetExtraChildren(const CvAStarNode* node, const CvAStar* finder, vec
 {
 	out.clear();
 
-	if (!node->m_kCostCacheData.hasTransport())
+	//important: only allow one teleport in the path - directly from the path origin
+	//otherwise it would break the admissibility of the heuristic cost
+	//let's use all possible conditions to make this watertight
+	bool isOrigin = (node->m_iX == finder->GetStartX() && node->m_iY == finder->GetStartY());
+	if (!isOrigin ||
+		node->m_bIsStopNode ||
+		node->m_pParent != NULL ||
+		node->m_iKnownCost != 0)
+	{
 		return 0;
+	}
 
 	CvPlot* pPlot = GC.getMap().plotCheckInvalid(node->m_iX, node->m_iY);
 	if (!pPlot)
 		return 0;
 
 	PlayerTypes ePlayer = finder->GetData().ePlayer;
-
 	CvUnit* pUnit = GET_PLAYER(ePlayer).getUnit(finder->GetData().iUnitID);
 	if (!pUnit)
 		return 0;
 
+	// only with full moves
+	if (node->m_iMoves != pUnit->baseMoves(false) * GD_INT_GET(MOVE_DENOMINATOR) && node->m_iMoves != 0)
+		return 0;
+
 	// land units can move from city to city using airports
-	if (node->m_kCostCacheData.bCanAirliftFromPlotCity || node->m_kCostCacheData.bCanAirliftFromPlotImprovement)
+	bool bCanAirliftFromHere = (pUnit->getAirliftFromPlot(pPlot, true) != NULL);
+	if (bCanAirliftFromHere)
 	{
-		// only with full moves
-		if (node->m_iMoves != pUnit->baseMoves(false) * GD_INT_GET(MOVE_DENOMINATOR) && node->m_iMoves != 0)
-			return 0;
-
-		if (node->m_kCostCacheData.bCanAirliftFromPlotCity)
+		// valid targets are all airport cities owned by us or our minor civ allies
+		vector<PlayerTypes> vFriendlyPlayers;
+		vFriendlyPlayers.push_back(ePlayer);
+		for (uint iMinorLoop = MAX_MAJOR_CIVS; iMinorLoop < MAX_CIV_PLAYERS; iMinorLoop++)
 		{
-			// airlift target plots only need to be checked once during pathfinding. they don't depend on the starting plot so considering them early is always better
-			if (finder->IsAirliftCitiesChecked())
-				return 0;
-			
-			// valid targets are all airport cities owned by us or our minor civ allies
-			vector<PlayerTypes> vFriendlyPlayers;
-			vFriendlyPlayers.push_back(ePlayer);
-			for (uint iMinorLoop = MAX_MAJOR_CIVS; iMinorLoop < MAX_CIV_PLAYERS; iMinorLoop++)
-			{
-				PlayerTypes eMinor = (PlayerTypes)iMinorLoop;
+			PlayerTypes eMinor = (PlayerTypes)iMinorLoop;
 
-				if (!GET_PLAYER(eMinor).isAlive())
+			if (!GET_PLAYER(eMinor).isAlive())
+				continue;
+
+			if (GET_PLAYER(eMinor).GetMinorCivAI()->GetAlly() == ePlayer)
+				vFriendlyPlayers.push_back(eMinor);
+		}
+
+		for (vector<PlayerTypes>::iterator it = vFriendlyPlayers.begin(); it != vFriendlyPlayers.end(); ++it)
+		{
+			int iCityLoop = 0;
+			CvCity* pLoopCity = NULL;
+			for (pLoopCity = GET_PLAYER(*it).firstCity(&iCityLoop); pLoopCity != NULL; pLoopCity = GET_PLAYER(*it).nextCity(&iCityLoop))
+			{
+				if (!pLoopCity->CanAirlift())
 					continue;
 
-				if (GET_PLAYER(eMinor).GetMinorCivAI()->GetAlly() == ePlayer)
-					vFriendlyPlayers.push_back(eMinor);
-			}
-
-			for (vector<PlayerTypes>::iterator it = vFriendlyPlayers.begin(); it != vFriendlyPlayers.end(); ++it)
-			{
-				int iCityLoop = 0;
-				CvCity* pLoopCity = NULL;
-				for (pLoopCity = GET_PLAYER(*it).firstCity(&iCityLoop); pLoopCity != NULL; pLoopCity = GET_PLAYER(*it).nextCity(&iCityLoop))
+				CvPlot* pCityPlot = pLoopCity->plot();
+				for (int i = 0; i < RING1_PLOTS; i++)
 				{
-					if (!pLoopCity->CanAirlift())
+					CvPlot* pLoopPlot = iterateRingPlots(pCityPlot, i);
+					if (!pLoopPlot)
 						continue;
 
-					CvPlot* pCityPlot = pLoopCity->plot();
-					for (int i = 0; i < RING1_PLOTS; i++)
-					{
-						CvPlot* pLoopPlot = iterateRingPlots(pCityPlot, i);
-						if (!pLoopPlot)
-							continue;
-
-						if (pUnit->canAirliftAt(pPlot, pLoopPlot->getX(), pLoopPlot->getY(), true))
-							out.push_back(make_pair(pLoopPlot->getX(), pLoopPlot->getY()));
-					}
+					if (pUnit->canAirliftAt(pPlot, pLoopPlot->getX(), pLoopPlot->getY(), true))
+						out.push_back(make_pair(pLoopPlot->getX(), pLoopPlot->getY()));
 				}
 			}
 		}
-
-		// todo: improvements that allow airlift
-
 	}	
-	if (node->m_kCostCacheData.bCanSealiftFromPlotCity)
+
+	bool bCanSealiftFromHere = (pUnit->getSealiftFromPlot(pPlot, true) != NULL);
+	if (bCanSealiftFromHere)
 	{
-		// only with full moves
-		if (node->m_iMoves != pUnit->baseMoves(false) * GD_INT_GET(MOVE_DENOMINATOR) && node->m_iMoves != 0)
-			return 0;
-
-		if (node->m_kCostCacheData.bCanSealiftFromPlotCity)
+		// valid targets are all sealift cities owned by us or our minor civ allies
+		vector<PlayerTypes> vFriendlyPlayers;
+		vFriendlyPlayers.push_back(ePlayer);
+		for (uint iMinorLoop = MAX_MAJOR_CIVS; iMinorLoop < MAX_CIV_PLAYERS; iMinorLoop++)
 		{
-			// valid targets are all sealift cities owned by us or our minor civ allies
-			vector<PlayerTypes> vFriendlyPlayers;
-			vFriendlyPlayers.push_back(ePlayer);
-			for (uint iMinorLoop = MAX_MAJOR_CIVS; iMinorLoop < MAX_CIV_PLAYERS; iMinorLoop++)
-			{
-				PlayerTypes eMinor = (PlayerTypes)iMinorLoop;
+			PlayerTypes eMinor = (PlayerTypes)iMinorLoop;
 
-				if (!GET_PLAYER(eMinor).isAlive())
+			if (!GET_PLAYER(eMinor).isAlive())
+				continue;
+
+			if (GET_PLAYER(eMinor).GetMinorCivAI()->GetAlly() == ePlayer)
+				vFriendlyPlayers.push_back(eMinor);
+		}
+
+		for (vector<PlayerTypes>::iterator it = vFriendlyPlayers.begin(); it != vFriendlyPlayers.end(); ++it)
+		{
+			int iCityLoop = 0;
+			CvCity* pLoopCity = NULL;
+			for (pLoopCity = GET_PLAYER(*it).firstCity(&iCityLoop); pLoopCity != NULL; pLoopCity = GET_PLAYER(*it).nextCity(&iCityLoop))
+			{
+				if (!pLoopCity->CanSealift())
 					continue;
 
-				if (GET_PLAYER(eMinor).GetMinorCivAI()->GetAlly() == ePlayer)
-					vFriendlyPlayers.push_back(eMinor);
-			}
-
-			for (vector<PlayerTypes>::iterator it = vFriendlyPlayers.begin(); it != vFriendlyPlayers.end(); ++it)
-			{
-				int iCityLoop = 0;
-				CvCity* pLoopCity = NULL;
-				for (pLoopCity = GET_PLAYER(*it).firstCity(&iCityLoop); pLoopCity != NULL; pLoopCity = GET_PLAYER(*it).nextCity(&iCityLoop))
+				CvPlot* pCityPlot = pLoopCity->plot();
+				for (int i = 0; i < RING1_PLOTS; i++)
 				{
-					if (!pLoopCity->CanSealift())
+					CvPlot* pLoopPlot = iterateRingPlots(pCityPlot, i);
+					if (!pLoopPlot)
 						continue;
 
-					CvPlot* pCityPlot = pLoopCity->plot();
-					for (int i = 0; i < RING1_PLOTS; i++)
-					{
-						CvPlot* pLoopPlot = iterateRingPlots(pCityPlot, i);
-						if (!pLoopPlot)
-							continue;
-
-						if (pUnit->canSealiftAt(pPlot, pLoopPlot->getX(), pLoopPlot->getY(), true))
-							out.push_back(make_pair(pLoopPlot->getX(), pLoopPlot->getY()));
-					}
+					if (pUnit->canSealiftAt(pPlot, pLoopPlot->getX(), pLoopPlot->getY(), true))
+						out.push_back(make_pair(pLoopPlot->getX(), pLoopPlot->getY()));
 				}
 			}
 		}
 	}
-	if (node->m_kCostCacheData.bCanChangePortFromPlot)
-	{
-		// great admiral target plots only need to be checked once during pathfinding. they don't depend on the starting plot so considering them early is always better
-		if (finder->IsChangePortCitiesChecked())
-			return 0;
 
+	bool bCanChangePort = pUnit->canChangePort(pPlot);
+	if (bCanChangePort)
+	{
 		int iCityLoop = 0;
 		CvCity* pLoopCity = NULL;
 		for (pLoopCity = GET_PLAYER(ePlayer).firstCity(&iCityLoop); pLoopCity != NULL; pLoopCity = GET_PLAYER(ePlayer).nextCity(&iCityLoop))
@@ -3161,10 +3122,7 @@ bool CvTwoLayerPathFinder::AddStopNodeIfRequired(const CvAStarNode* current, con
 		bAttrition = (!bAttritionCurrent && bAttritionNext);
 	}
 
-	bool bAirlift = current->m_kCostCacheData.bCanAirliftFromPlotCity || current->m_kCostCacheData.bCanAirliftFromPlotImprovement;
-	bool bSealift = current->m_kCostCacheData.bCanSealiftFromPlotCity;
-
-	if (bBlockAhead || bTempPlotAhead || bAttrition || bAirlift || bSealift)
+	if (bBlockAhead || bTempPlotAhead || bAttrition)
 	{
 		CvPlot* pToPlot = GC.getMap().plot(current->m_iX, current->m_iY);
 		int iEndTurnCost = PathEndTurnCost(pToPlot, current->m_kCostCacheData, pUnitDataCache, current->m_iTurns, GetData().iFlags);
@@ -3332,7 +3290,7 @@ bool CvStepFinder::Configure(const SPathFinderUserData& config)
 		m_iBasicPlotCost = PATH_BASE_COST;
 		break;
 	case PT_CITY_CONNECTION_LAND:
-		SetFunctionPointers(NULL, StepHeuristic, NULL, CityConnectionLandValid, config.bUseRivers ? CityConnectionLandGetExtraChildren : NULL, NULL, NULL);
+		SetFunctionPointers(NULL, config.bUseRivers ? NULL : StepHeuristic, NULL, CityConnectionLandValid, config.bUseRivers ? CityConnectionLandGetExtraChildren : NULL, NULL, NULL);
 		m_iBasicPlotCost = PATH_BASE_COST;
 		break;
 	case PT_CITY_CONNECTION_WATER:
@@ -3340,11 +3298,11 @@ bool CvStepFinder::Configure(const SPathFinderUserData& config)
 		m_iBasicPlotCost = PATH_BASE_COST;
 		break;
 	case PT_CITY_CONNECTION_MIXED:
-		SetFunctionPointers(NULL, StepHeuristic, NULL, CityConnectionLandValid, CityConnectionGetExtraChildren, NULL, NULL);
+		SetFunctionPointers(NULL, NULL, NULL, CityConnectionLandValid, CityConnectionGetExtraChildren, NULL, NULL);
 		m_iBasicPlotCost = PATH_BASE_COST;
 		break;
 	case PT_AIR_REBASE:
-		SetFunctionPointers(NULL, StepHeuristic, NULL, RebaseValid, RebaseGetExtraChildren, UnitPathInitialize, UnitPathUninitialize);
+		SetFunctionPointers(NULL, NULL, NULL, RebaseValid, RebaseGetExtraChildren, UnitPathInitialize, UnitPathUninitialize);
 		m_iBasicPlotCost = PATH_BASE_COST;
 		break;
 	case PT_WORKER_LAND_UNIT_SAFE:
@@ -3367,6 +3325,9 @@ bool CvStepFinder::Configure(const SPathFinderUserData& config)
 		//not implemented here
 		return false;
 	}
+
+	//make sure we do not violate cost admissability
+	ASSERT_DEBUG( udHeuristic == NULL || udGetExtraChildrenFunc == NULL, "must not combine extra children with step heuristic cost" )
 
 	return true;
 }
