@@ -185,6 +185,8 @@ private:
 	CvPlayer();
 	virtual ~CvPlayer();
 
+	int CalculateScienceTimes100(bool bExcludeResearchAgreements, bool bExcludeBudgetDeficit) const;
+
 public:
 	static const char* getTypeName() { return "Player"; }
 	
@@ -2099,6 +2101,7 @@ public:
 
 	int GetScience() const;
 	int GetScienceTimes100(bool bExcludeResearchAgreements = false) const;
+	int GetScienceTimes100WithoutDeficit() const;
 
 
 	int GetScienceFromCitiesTimes100(bool bIgnoreTrade) const;
