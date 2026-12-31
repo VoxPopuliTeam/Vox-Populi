@@ -609,6 +609,10 @@ SET Text = 'Allows Research Agreements (if enabled)'
 WHERE Tag = 'TXT_KEY_ABLTY_R_PACT_STRING';
 
 UPDATE Language_en_US
+SET Text = 'Chopping Forests/Jungles: {2_Sign}{1_Num} [ICON_PRODUCTION] Production'
+WHERE Tag = 'TXT_KEY_TECH_HELP_CHOP_BOOST';
+
+UPDATE Language_en_US
 SET Text = 'Chopping Forests/Jungles: +{1_Num}[ICON_PRODUCTION] Production.'
 WHERE Tag = 'TXT_KEY_ABLTY_TECH_BOOST_CHOP';
 
