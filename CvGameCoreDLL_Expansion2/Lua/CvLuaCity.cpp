@@ -838,36 +838,56 @@ int CvLuaCity::lGetCityIndexPlot(lua_State* L)
 	return 1;
 }
 //------------------------------------------------------------------------------
-// Aux method used by lPlots: returns the owned plot after the one returned last.
+// Aux method used by lPlots: returns each still-owned plot from the initial snapshot.
 int CvLuaCity::lPlotsAux(lua_State* L)
 {
 	CvCity* pkCity = GetInstance(L);
-	const std::vector<int>& viPlots = pkCity->GetPlotList();
 
-	lua_pushvalue(L, lua_upvalueindex(1));
-	const int t = lua_gettop(L);
-
-	// resume after the last position returned, so the walk survives the city gaining or losing plots
-	lua_rawgeti(L, t, 1);
-	int iLastPos = lua_isnil(L, -1) ? 0 : lua_tointeger(L, -1);
+	lua_rawgeti(L, lua_upvalueindex(2), 1);
+	int iNextPlot = lua_isnil(L, -1) ? 1 : lua_tointeger(L, -1);
 	lua_pop(L, 1);
 
-	if (iLastPos >= (int)viPlots.size())
-		return 0;
+	const int iNumPlots = (int)lua_objlen(L, lua_upvalueindex(1));
+	while (iNextPlot <= iNumPlots)
+	{
+		lua_rawgeti(L, lua_upvalueindex(1), iNextPlot);
+		const int iPlotIndex = lua_tointeger(L, -1);
+		lua_pop(L, 1);
 
-	const int iPlotIndex = viPlots[iLastPos];
-	lua_pushinteger(L, iLastPos + 1);
-	lua_rawseti(L, t, 1);
+		++iNextPlot;
+		lua_pushinteger(L, iNextPlot);
+		lua_rawseti(L, lua_upvalueindex(2), 1);
 
-	luaEx_pushPlot(L, GC.getMap().plotByIndex(iPlotIndex));
-	return 1;
+		const std::vector<int>& viPlots = pkCity->GetPlotList();
+		if (std::find(viPlots.begin(), viPlots.end(), iPlotIndex) != viPlots.end())
+		{
+			luaEx_pushPlot(L, GC.getMap().plotByIndex(iPlotIndex));
+			return 1;
+		}
+	}
+
+	return 0;
 }
 //------------------------------------------------------------------------------
-// Method for iterating through the plots the city owns, in ownership order (behaves like pairs)
+// Method for iterating through the plots owned at iterator creation, in ownership order (behaves like pairs)
 int CvLuaCity::lPlots(lua_State* L)
 {
+	CvCity* pkCity = GetInstance(L);
+	const std::vector<int>& viPlots = pkCity->GetPlotList();
+	const int iNumPlots = static_cast<int>(viPlots.size());
+
+	lua_createtable(L, iNumPlots, 0);
+	for (int i = 0; i < iNumPlots; ++i)
+	{
+		lua_pushinteger(L, viPlots[i]);
+		lua_rawseti(L, -2, i + 1);
+	}
+
 	lua_createtable(L, 1, 0);
-	lua_pushcclosure(L, lPlotsAux, 1);		/* generator, */
+	lua_pushinteger(L, 1);
+	lua_rawseti(L, -2, 1);
+
+	lua_pushcclosure(L, lPlotsAux, 2);		/* generator, */
 	lua_pushvalue(L, 1);					/* state (self) */
 	return 2;
 }
