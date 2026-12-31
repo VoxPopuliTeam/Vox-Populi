@@ -656,8 +656,12 @@ EraTypes CvGameReligions::GetFaithPurchaseGreatPeopleEra() const
 /// Religious activities at the start of a player's turn
 void CvGameReligions::DoPlayerTurn(CvPlayer& kPlayer)
 {
-	int iFaithAtStartTimes100 = kPlayer.GetFaithTimes100();
 	const PlayerTypes ePlayer = kPlayer.GetID();
+
+	bool bSendFaithPurchaseNotification = kPlayer.isHuman(ISHUMAN_AI_FAITH_SPENDING) && kPlayer.GetFaithPurchaseType() == NO_AUTOMATIC_FAITH_PURCHASE;
+
+	// Has to be checked before this turn's faith is added
+	bool bCouldAtStartAffordFaithPurchase = bSendFaithPurchaseNotification && !MOD_RELIGION_RECURRING_PURCHASE_NOTIFY && kPlayer.GetReligions()->CanAffordFaithPurchase(0);
 
 	int iFaithPerTurnTimes100 = kPlayer.GetTotalFaithPerTurnTimes100();
 	if(iFaithPerTurnTimes100 > 0)
@@ -666,8 +670,6 @@ void CvGameReligions::DoPlayerTurn(CvPlayer& kPlayer)
 	}
 
 	// If just now can afford missionary, add a notification
-	bool bSendFaithPurchaseNotification = kPlayer.isHuman(ISHUMAN_AI_FAITH_SPENDING) && kPlayer.GetFaithPurchaseType() == NO_AUTOMATIC_FAITH_PURCHASE;
-
 	if (bSendFaithPurchaseNotification) 
 	{
 		if (MOD_RELIGION_RECURRING_PURCHASE_NOTIFY) 
@@ -676,9 +678,7 @@ void CvGameReligions::DoPlayerTurn(CvPlayer& kPlayer)
 		} 
 		else 
 		{
-			bool bCouldAtStartAffordFaithPurchase = kPlayer.GetReligions()->CanAffordFaithPurchase(iFaithAtStartTimes100);
-			bool bCanNowAffordFaithPurchase = kPlayer.GetReligions()->CanAffordFaithPurchase(kPlayer.GetFaithTimes100());
-			bSendFaithPurchaseNotification = !bCouldAtStartAffordFaithPurchase && bCanNowAffordFaithPurchase;
+			bSendFaithPurchaseNotification = !bCouldAtStartAffordFaithPurchase && kPlayer.GetReligions()->CanAffordFaithPurchase(0);
 		}
 	}
 
@@ -3652,7 +3652,7 @@ bool CvPlayerReligions::CanAffordFaithPurchase(int iMinimumFaithTimes100) const
 				if (m_pPlayer->IsCanPurchaseAnyCity(false, false, eUnit, NO_BUILDING, YIELD_FAITH))
 				{
 					int iCostTimes100 = pCapital->GetFaithPurchaseCost(eUnit, true) * 100;
-					if (iCostTimes100 != 0 && iFaithTimes100 > iCostTimes100 * 100 && iCostTimes100 > iMinimumFaithTimes100)
+					if (iCostTimes100 != 0 && iFaithTimes100 > iCostTimes100 && iCostTimes100 > iMinimumFaithTimes100)
 					{
 						return true;
 					}
