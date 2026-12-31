@@ -55052,7 +55052,7 @@ int CvDiplomacyAIHelpers::GetCityLiberationValue(CvCity* pCity, PlayerTypes eLib
 		iLiberationValue *= 2;
 	}
 
-	if (iLiberationValue <= 0)
+	if (iLiberationValue >= 0)
 		return 0;
 
 	// ////////////////////////////////////
