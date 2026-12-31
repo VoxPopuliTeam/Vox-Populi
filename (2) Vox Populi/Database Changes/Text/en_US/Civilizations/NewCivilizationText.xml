@@ -520,7 +520,7 @@
 			<Text></Text>
 		</Row>
 		<Row Tag="TXT_KEY_BUILDING_WHITE_TOWER_STRATEGY">
-			<Text>Unique English replacement for the {TXT_KEY_BUILDING_MINISTERIAL_DISTRICT}. It has improved yields, including granting enough [ICON_SPY_POINT] Spy Points for a whole additional [ICON_SPY] Spy. In addition to the bonuses of the {TXT_KEY_BUILDING_MINISTERIAL_DISTRICT}, the {TXT_KEY_BUILDING_WHITE_TOWER} provides additional [ICON_CULTURE] Culture by boosting Constabularies, Castles, and Armories, and arriving with a free [ICON_GW_ART] Great Work of Art. Finally, and most signficiantly, the Unique National Wonder provides [ICON_GOLD] Gold, [ICON_RESEARCH] Science, and [ICON_GREAT_ADMIRAL] Great Admiral Points for both offensive and defensive Spy events, including Rigging Elections, turning Espionage into an engine for Naval dominance!</Text>
+			<Text>Unlocking slightly earlier at [COLOR_CYAN]Civil Service[ENDCOLOR], the White Tower grants enough [ICON_SPY_POINT] Spy Points for a whole additional [ICON_SPY] Spy beyond its replacement, the Ministerial District. It also generates additional [ICON_CULTURE] Culture by boosting Constabularies, Castles, and Armories, and comes with a free [ICON_GW_ART] Great Work of Art. Finally, and most signficiantly, the Unique National Wonder provides [ICON_GOLD] Gold, [ICON_RESEARCH] Science, and [ICON_GREAT_ADMIRAL] Great Admiral Points for both offensive and defensive Spy events, including Rigging Elections, turning Espionage into an engine for Naval dominance!</Text>
 		</Row>
 
 		<Row Tag="TXT_KEY_BUILDING_STEAM_MILL">
@@ -533,7 +533,7 @@
 			<Text>Stationary steam engines are fixed steam engines used for pumping or driving mills and factories, and for power generation. They are distinct from locomotive engines used on railways, traction engines for heavy steam haulage on roads, steam cars (and other motor vehicles), agricultural engines used for ploughing or threshing, marine engines, and the steam turbines used as the mechanism of power generation for most nuclear power plants. They were introduced during the 18th century and widely made for the whole of the 19th century and most of the first half of the 20th century, only declining as electricity supply and the internal combustion engine became more widespread.</Text>
 		</Row>
 		<Row Tag="TXT_KEY_BUILDING_STEAM_MILL_STRATEGY">
-			<Text></Text>
+			<Text>The Steam Mill unlocks early at [COLOR_CYAN]Steam Power[ENDCOLOR] and requires no [ICON_RES_COAL] Coal to build. This lets you industrialize ahead of schedule for a major [ICON_PRODUCTION] Production spike while saving all your [ICON_RES_COAL] Coal for Coaling Stations to boost its output even further. Since it also generates [ICON_GREAT_ENGINEER] Great Engineer Points whenever you complete a Building from the Industrial Era or later, make building it your top priority.</Text>
 		</Row>
 
 		<!-- Ethiopia -->
