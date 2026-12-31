@@ -3782,7 +3782,7 @@
 
 		<!-- Plot popup -->
 		<Row Tag="TXT_KEY_MISC_YOU_UNIT_WAS_DAMAGED_AOE_STRIKE_PILLAGE">
-			<Text>Viking</Text>
+			<Text>Raid</Text>
 		</Row>
 		<Row Tag="TXT_KEY_MISC_YOU_UNIT_WAS_DAMAGED_AOE_STRIKE">
 			<Text>Area Damage</Text>
