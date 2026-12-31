@@ -381,7 +381,7 @@ SET Text = 'Inflict +100% and receive -50% [ICON_HAPPINESS_3] [COLOR_POSITIVE_TE
 WHERE Tag = 'TXT_KEY_TRAIT_RAZE_AND_HORSES';
 
 UPDATE Language_en_US
-SET Text = 'The {TXT_KEY_UNIT_HUN_HORSE_ARCHER} is the Hunnic unique unit, replacing the {TXT_KEY_UNIT_MONGOL_KESHIK}. It is stronger when attacking units that have already been hit multiple times in the same turn.'
+SET Text = 'The Horse Archer gains bonus [ICON_STRENGTH] Combat Strength for each prior attack any of your Units has already made against the same target that turn. This amplifies the identical bonus from your Unique Ability, making massed Horse Archers devastating at focusing down targets. It is especially effective against Cities, since their large HP pools let you stack the bonus far higher than against regular Units while also generating yields from your Unique Ability as you deal City damage. Because your [ICON_RES_HORSE] Horse supply is usually the main limiting factor, prioritize settling and conquering Cities with access to them.'
 WHERE Tag = 'TXT_KEY_UNIT_HUN_HORSE_ARCHER_STRATEGY';
 
 --------------------
