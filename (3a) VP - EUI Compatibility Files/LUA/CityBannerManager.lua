@@ -174,119 +174,7 @@ local RefreshCityBanner
 
 local g_cityToolTips = {
 	-- CityBanner ToolTip
-	CityBannerButton = function( city )
-		local tipText = ""
-		local cityOwnerID = city:GetOwner()
-		local cityOwner = Players[ cityOwnerID ]
-		if cityOwner then
-			local cityTeamID = cityOwner:GetTeam()
-
-			-- city resources
-			local resources = {}
-			for plot in CityPlots( city ) do
-				if plot	and plot:IsRevealed( g_activeTeamID, true )
-				then
-					local resourceID = plot:GetResourceType( g_activeTeamID )
-					local numResource = plot:GetNumResource()
-					if numResource > 0 then
-						if not plot:IsCity() and (plot:IsImprovementPillaged() or not (plot:GetImprovementType() ~= -1 and plot:IsResourceConnectedByImprovement( plot:GetImprovementType() ))) then
-							numResource = numResource / 65536
-						end
-						resources[ resourceID ] = ( resources[ resourceID ] or 0 ) + numResource
-					end
-				end
-			end
-			for resourceID, numResource in pairs(resources) do
-				local resource = GameInfo.Resources[ resourceID ]
-				if resource then
-					local numConnected, numNotConnected = math_modf( numResource )
-					numNotConnected = numNotConnected * 65536
-					local usageID = Game.GetResourceUsageType( resourceID )
-					if usageID == ResourceUsageTypes.RESOURCEUSAGE_STRATEGIC
-						or usageID == ResourceUsageTypes.RESOURCEUSAGE_LUXURY
-					then
-						if numConnected > 0 then
-							tipText = tipText .. " [COLOR_POSITIVE_TEXT]" .. numConnected .. "[ENDCOLOR]" .. resource.IconString
-						end
-						if numNotConnected > 0 then
-							tipText = tipText .. " [COLOR_WARNING_TEXT]" .. numNotConnected .. "[ENDCOLOR]" .. resource.IconString
-						end
-					end
-				end
-			end
-
-			if cityTeamID == g_activeTeamID then
-
-				local cultureStored = city:GetJONSCultureStoredTimes100() / 100
-				local cultureNeeded = city:GetJONSCultureThreshold()
-				local borderGrowthRate = city:GetYieldRateTimes100(YieldTypes.YIELD_CULTURE_LOCAL) / 100
-
-				local turnsRemaining
-				if borderGrowthRate > 0 then
-					turnsRemaining = math_max(math_ceil((cultureNeeded - cultureStored ) / borderGrowthRate), 1)
-					tipText = city:GetName() .. tipText .. "[NEWLINE][COLOR_MAGENTA]" .. L("TXT_KEY_CITYVIEW_TURNS_TILL_TILE_TEXT", turnsRemaining ) .. "[ENDCOLOR]"
-				else
-					tipText = city:GetName() .. tipText .. " 0 [ICON_CULTURE]"
-					turnsRemaining = 99999
-				end
-
-				if gk_mode and city:GetReligiousMajority() < 0 then
-					tipText = tipText .. "[NEWLINE]" .. GetReligionTooltip(city)
-				end
-
-				-- COMMUNITY PATCH END
-
-				if not OptionsManager.IsNoBasicHelp() then
-					tipText = tipText .. "[NEWLINE]";
-					if cityOwnerID == g_activePlayerID then
-						tipText = tipText .. "[NEWLINE]" .. L("TXT_KEY_CITY_ENTER_CITY_SCREEN")
-					else
-						tipText = tipText .. "[NEWLINE]" .. L("TXT_KEY_CITY_TEAMMATE")
-					end
-				end
-
-			elseif g_activeTeam:IsHasMet( cityTeamID ) then
-
-				-- Other player we have met
-
-				if gk_mode and city:GetReligiousMajority() < 0 then
-					tipText = tipText .. "[NEWLINE]" .. GetReligionTooltip(city)
-				end
-
-				if cityOwner:IsMinorCiv() then
-					tipText = L("TXT_KEY_CITY_OF", "", city:GetName() ) .. tipText .. "[NEWLINE][NEWLINE]"
-						.. GetCityStateStatusToolTip( g_activePlayerID, cityOwnerID, true )
-				else
-					if(g_activeTeam:IsAtWar(cityTeamID)) then
-						tipText = L("TXT_KEY_CITY_OF", cityOwner:GetCivilizationAdjectiveKey(), city:GetName() ) .. tipText
-							--.. "[NEWLINE][NEWLINE]" .. GetMoodInfo(cityOwnerID, true)
-					else
-						tipText = L("TXT_KEY_CITY_OF", cityOwner:GetCivilizationAdjectiveKey(), city:GetName() ) .. tipText
-						.. "[NEWLINE][NEWLINE]" .. GetMoodInfo(cityOwnerID, true)
-					end
-				end
-
-				if bnw_mode and g_activeTeam:IsAtWar(cityTeamID) then
-					tipText = tipText .. "[NEWLINE]----------------[NEWLINE]"
-							.. cityOwner:GetWarmongerPreviewString(city:GetOwner(), city, Game.GetActivePlayer())
-					if city:GetOriginalOwner() ~= city:GetOwner() then
-						tipText = tipText .. "[NEWLINE]----------------[NEWLINE]"
-								.. cityOwner:GetLiberationPreviewString(city:GetOriginalOwner(), city, Game.GetActivePlayer())
-					end
-				elseif Game.IsOption( GameOptionTypes.GAMEOPTION_ALWAYS_WAR ) then
-					tipText = tipText .. "[NEWLINE]" .. L("TXT_KEY_ALWAYS_AT_WAR_WITH_CITY")
-				end
-
-				if not OptionsManager.IsNoBasicHelp() then
-					tipText = tipText .. "[NEWLINE][NEWLINE]" .. L("TXT_KEY_TALK_TO_PLAYER")
-				end
-			else
-				-- Players we have not met
-				tipText = L("TXT_KEY_HAVENT_MET")
-			end
-		end
-		return tipText
-	end,
+	CityBannerButton = GetCityBannerButtonTooltip,
 
 	-- City Production ToolTip
 	CityBannerProductionBox = function( city )
@@ -525,30 +413,8 @@ local g_cityToolTips = {
 	CityIsResistance = function( city )
 		return L( "TXT_KEY_CITY_RESISTANCE", city:GetResistanceTurns() )
 	end,
-	CityIsConnected = function( city )
-		local connectionTip = L"TXT_KEY_CITY_CONNECTED"
-		local cityOwnerID = city:GetOwner()
-		local cityOwner = Players[ cityOwnerID ]
-		if not cityOwner then
-		elseif cityOwner.GetRouteGoldTimes100 then
-			connectionTip = connectionTip .. S(" (%+g[ICON_GOLD])", cityOwner:GetRouteGoldTimes100( city ) / 100 )
-		elseif cityOwner.GetCityConnectionRouteGoldTimes100 then
-			connectionTip = connectionTip .. S(" (%+g[ICON_GOLD])", cityOwner:GetCityConnectionRouteGoldTimes100( city ) / 100 )
-		end
-		return connectionTip
-	end,
-	CityIsIndustrialConnected = function( city )
-		local connectionTip = L"TXT_KEY_CITY_INDUSTRIAL_CONNECTED"
-		local cityOwnerID = city:GetOwner()
-		local cityOwner = Players[ cityOwnerID ]
-		if not cityOwner then
-		elseif cityOwner.GetRouteGoldTimes100 then
-			connectionTip = connectionTip .. S(" (%+g[ICON_GOLD]/[ICON_PRODUCTION])", cityOwner:GetRouteGoldTimes100( city ) / 100 )
-		elseif cityOwner.GetCityConnectionRouteGoldTimes100 then
-			connectionTip = connectionTip .. S(" (%+g[ICON_GOLD]/[ICON_PRODUCTION])", cityOwner:GetCityConnectionRouteGoldTimes100( city ) / 100 )
-		end
-		return connectionTip
-	end,
+	CityIsConnected = GetCityConnectionTooltip,
+	CityIsIndustrialConnected = GetCityIndustrialConnectionTooltip,
 	CityIsBlockaded = function( city )
 		if (city:GetSappedTurns() > 0) then
 			return L("TXT_KEY_CITY_SAPPED", city:GetSappedTurns());
@@ -579,41 +445,14 @@ local g_cityToolTips = {
 			return ""
 		end
 	end,
-	CityHasFranchise = function( city )
-		if Game.GetNumCorporationsFounded() < 1 then
-			return ""
-		else
-			local FranchiseTT = "";
-			for corporation in GameInfo.Corporations() do
-				local iFounder = Game.GetCorporationFounder(corporation.ID);
-				if iFounder ~= -1 and city:IsFranchised(iFounder) then
-					local iFranchiseBuilding = Players[iFounder]:GetSpecificBuildingType(corporation.FranchiseBuildingClass)
-					if iFranchiseBuilding ~= -1 then
-						if FranchiseTT ~= "" then
-							FranchiseTT = FranchiseTT .. "[NEWLINE]"
-						end
-						FranchiseTT = FranchiseTT .. "[ICON_BULLET][COLOR_POSITIVE_TEXT]" .. L(GameInfo.Buildings[iFranchiseBuilding].Description) .. "[ENDCOLOR]: " .. L(GameInfo.Buildings[iFranchiseBuilding].Help)
-					end
-				end
-			end
-			return FranchiseTT
-		end
-	end,
+	CityHasFranchise = GetCityFranchiseTooltip,
 	CityHasObstacle = function()
 		return L"TXT_KEY_CITY_HAS_OBSTACLE"
 	end,
 	CityIsAutomated = function()
 		return L"TXT_KEY_CITY_PRODUCTION_AUTOMATED"
 	end,
-
-	CityIsUnhappy = function( city)
-		local delta = city:getHappinessDelta() * -1;
-		if (delta == 0) then
-			return L(city:GetCityUnhappinessBreakdown(false, true))
-		else
-			return L("TXT_KEY_CITY_UNHAPPY", delta) .. "[NEWLINE][NEWLINE]" .. L(city:GetCityUnhappinessBreakdown(false, true))
-		end
-	end,
+	CityIsUnhappy = GetCityUnhappinessTooltip,
 } -- g_cityToolTips
 
 -------------------------------------------------
@@ -1269,8 +1108,8 @@ local function RefreshCityBannersNow()
 				UpdateRangeIcons( plotIndex, city, instance )
 				local ttText = L("TXT_KEY_UPANEL_SET_HITPOINTS_TT", iCityCurrentHP, iCityMaxHP) .. "[NEWLINE]" .. L("TXT_KEY_CITYVIEW_CITY_COMB_STRENGTH_TT")
 				--local ttText = ttText .. ": [ICON_RANGE_STRENGTH] " .. math_floor(city:GetStrengthValue(true) / 100)
-				local iRange, iIndirect = city:GetBombardRange()
-				if (iIndirect == 1) then
+				local iRange, bIndirect = city:GetBombardRange()
+				if bIndirect then
 					ttText = ttText .. ": [ICON_RANGE_STRENGTH] " .. math_floor(city:GetStrengthValue(true) / 100) .. "[NEWLINE][ICON_RANGE_STRENGTH] " .. L("TXT_KEY_COMBAT_RANGE_HEADING3_TITLE") .. ": " .. iRange .. "[NEWLINE][COLOR_POSITIVE_TEXT]" .. L("TXT_KEY_PROMOTION_INDIRECT_FIRE") .. "[ENDCOLOR]"
 				else
 					ttText = ttText .. ": [ICON_RANGE_STRENGTH] " .. math_floor(city:GetStrengthValue(true) / 100) .. "[NEWLINE][ICON_RANGE_STRENGTH] " .. L("TXT_KEY_COMBAT_RANGE_HEADING3_TITLE") .. ": " .. iRange .. "[NEWLINE][COLOR_NEGATIVE_TEXT]" .. L("TXT_KEY_PROMOTION_INDIRECT_FIRE") .. "[ENDCOLOR]"
@@ -1306,8 +1145,8 @@ local function RefreshCityBannersNow()
 						-- UndeadDevel: include tributing information on City Strength element
 						if plot:IsVisible( g_activeTeamID ) then
 							--ttText = ttText .. ": [ICON_RANGE_STRENGTH] " .. math_floor(city:GetStrengthValue(true) / 100)
-							local iRange, iIndirect = city:GetBombardRange()
-							if (iIndirect == 1) then
+							local iRange, bIndirect = city:GetBombardRange()
+							if bIndirect then
 								ttText = ttText .. ": [ICON_RANGE_STRENGTH] " .. math_floor(city:GetStrengthValue(true) / 100) .. "[NEWLINE][ICON_RANGE_STRENGTH] " .. L("TXT_KEY_COMBAT_RANGE_HEADING3_TITLE") .. ": " .. iRange .. "[NEWLINE][COLOR_POSITIVE_TEXT]" .. L("TXT_KEY_PROMOTION_INDIRECT_FIRE") .. "[ENDCOLOR]"
 							else
 								ttText = ttText .. ": [ICON_RANGE_STRENGTH] " .. math_floor(city:GetStrengthValue(true) / 100) .. "[NEWLINE][ICON_RANGE_STRENGTH] " .. L("TXT_KEY_COMBAT_RANGE_HEADING3_TITLE") .. ": " .. iRange .. "[NEWLINE][COLOR_NEGATIVE_TEXT]" .. L("TXT_KEY_PROMOTION_INDIRECT_FIRE") .. "[ENDCOLOR]"
@@ -1330,8 +1169,8 @@ local function RefreshCityBannersNow()
 
 					if plot:IsVisible( g_activeTeamID ) then
 						--ttText = ttText .. ": [ICON_RANGE_STRENGTH] " .. math_floor(city:GetStrengthValue(true) / 100)
-						local iRange, iIndirect = city:GetBombardRange()
-						if (iIndirect == 1) then
+						local iRange, bIndirect = city:GetBombardRange()
+						if bIndirect then
 							ttText = ttText .. ": [ICON_RANGE_STRENGTH] " .. math_floor(city:GetStrengthValue(true) / 100) .. "[NEWLINE][ICON_RANGE_STRENGTH] " .. L("TXT_KEY_COMBAT_RANGE_HEADING3_TITLE") .. ": " .. iRange .. "[NEWLINE][COLOR_POSITIVE_TEXT]" .. L("TXT_KEY_PROMOTION_INDIRECT_FIRE") .. "[ENDCOLOR]"
 						else
 							ttText = ttText .. ": [ICON_RANGE_STRENGTH] " .. math_floor(city:GetStrengthValue(true) / 100) .. "[NEWLINE][ICON_RANGE_STRENGTH] " .. L("TXT_KEY_COMBAT_RANGE_HEADING3_TITLE") .. ": " .. iRange .. "[NEWLINE][COLOR_NEGATIVE_TEXT]" .. L("TXT_KEY_PROMOTION_INDIRECT_FIRE") .. "[ENDCOLOR]"

@@ -17,6 +17,15 @@ function Game.GetActiveTeam() end
 --- @return GreatWorkType eGreatWorkType
 function Game.GetGreatWorkType(eGreatWork) end
 
+--- Get the number of corporations currently active in game
+--- @return integer
+function Game.GetNumCorporationsFounded() end
+
+--- Get the founder player ID of the given corporation
+--- @param eCorporation CorporationType
+--- @return PlayerId
+function Game.GetCorporationFounder(eCorporation) end
+
 --- Load screen only, from SequenceGameInitComplete and then each update.
 --- Lays out the next batch of map graphics the DLL deferred, once the last
 --- one has been dispatched. False when done (or after 10 minutes)

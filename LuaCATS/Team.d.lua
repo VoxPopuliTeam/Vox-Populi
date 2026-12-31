@@ -7,6 +7,6 @@ Teams = {}
 --- @field [string] function
 local Team = {}
 
---- @param ePlayer PlayerId
+--- @param eTeam TeamId
 --- @return boolean
-function Team:IsHasMet(ePlayer) end
+function Team:IsHasMet(eTeam) end

@@ -197,6 +197,14 @@ SET Text = 'City is [ICON_BLOCKADED] Blockaded by an enemy unit![NEWLINE][ICON_B
 WHERE Tag = 'TXT_KEY_CITY_BLOCKADED';
 
 UPDATE Language_en_US
+SET Text = '{1_SpyRank} {2_SpyName} is in {3_CityName}. While {1_SpyRank} {2_SpyName} is in your city, they will perform counter-espionage operations to capture and kill any enemy spies that try to complete Spy Missions.'
+WHERE Tag = 'TXT_KEY_CITY_SPY_YOUR_CITY_TT';
+
+UPDATE Language_en_US
+SET Text = '{1_SpyRank} {2_SpyName} is in {3_CityName}. While {1_SpyRank} {2_SpyName} is in the city, they establish surveillance and work towards completing Spy Missions. {1_SpyRank} {2_SpyName} will also inform you of any intrigue that they discover during their operations.'
+WHERE Tag = 'TXT_KEY_CITY_SPY_OTHER_CIV_TT';
+
+UPDATE Language_en_US
 SET Text = '[ICON_GOLD] Gold spent on Buildings Invests in them, reducing their [ICON_PRODUCTION] Production cost by 50% (25% for Wonders).[NEWLINE][ICON_GOLD] Gold-purchased Units start with half of the XP of a [ICON_PRODUCTION] Produced Unit.[NEWLINE]Some Units and Buildings can be purchased with [ICON_PEACE] Faith (based on Belief and Policy selections).'
 WHERE Tag = 'TXT_KEY_CITYVIEW_PURCHASE_TT';
 
@@ -380,14 +388,6 @@ WHERE Tag = 'TXT_KEY_SPY_STATE_SCHMOOZING_TT';
 UPDATE Language_en_US
 SET Text = '{1_RankName} {2_SpyName} is conducting counter-intelligence operations in {3_CityName}.'
 WHERE Tag = 'TXT_KEY_EO_SPY_COUNTER_INTEL_TT';
-
-UPDATE Language_en_US
-SET Text = '{1_SpyRank} {2_SpyName} is in {3_CityName}. While {4_SpyRank} {5_SpyName} is in your city, they will perform counter-espionage operations to capture and kill any enemy spies that try to complete Spy Missions.'
-WHERE Tag = 'TXT_KEY_CITY_SPY_YOUR_CITY_TT';
-
-UPDATE Language_en_US
-SET Text = '{1_SpyRank} {2_SpyName} is in {3_CityName}. While {4_SpyRank} {5_SpyName} is in the city, they establish surveillance and work towards completing Spy Missions. {6_SpyRank} {7_SpyName} will also inform you of any intrigue that they discover during their operations.'
-WHERE Tag = 'TXT_KEY_CITY_SPY_OTHER_CIV_TT';
 
 UPDATE Language_en_US
 SET Text = 'Options for {1_SpyRank} {2_SpyName}:[NEWLINE][NEWLINE][ICON_BULLET] Move to a City-State and attempt to [COLOR_POSITIVE_TEXT]Rig an Election[ENDCOLOR].[NEWLINE][ICON_BULLET] Move to a City owned by a Major Civilization and Gather Intelligence to conduct a [COLOR_POSITIVE_TEXT]Spy Mission[ENDCOLOR].[NEWLINE][ICON_BULLET] Move to a Capital City owned by a Major Civilization and [COLOR_POSITIVE_TEXT]Schmooze[ENDCOLOR] as a Diplomat.[NEWLINE][ICON_BULLET] Move to one of your own Cities to select a [COLOR_POSITIVE_TEXT]Counterspy Focus[ENDCOLOR].'

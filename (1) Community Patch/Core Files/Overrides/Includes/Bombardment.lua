@@ -24,8 +24,7 @@ function RangedStrikeHighlight()
 	local thisTeam;
 
 	if pHeadSelectedCity and pHeadSelectedCity:CanRangeStrike() then
-		iRange, iIndirect = pHeadSelectedCity:GetBombardRange();
-		bIndirectFireAllowed = (iIndirect == 1);
+		iRange, bIndirectFireAllowed = pHeadSelectedCity:GetBombardRange();
 		iSeeThrough = 0;
 		thisPlot = pHeadSelectedCity:Plot();
 		thisX = pHeadSelectedCity:GetX();

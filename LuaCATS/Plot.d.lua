@@ -158,7 +158,7 @@ function Plot:IsImpassable() end
 
 --- Checks if plot is revealed by specified team.
 --- @param teamId TeamId
---- @param debug boolean
+--- @param debug boolean? # Default false
 --- @return boolean
 --- @nodiscard
 function Plot:IsRevealed(teamId, debug) end
@@ -189,14 +189,24 @@ function Plot:GetFeatureType() end
 --- @param eFeature FeatureType
 function Plot:SetFeatureType(eFeature) end
 
+--- @param eTeam TeamId? # Default NO_TEAM
 --- @return ResourceType
 --- @nodiscard
-function Plot:GetResourceType() end
+function Plot:GetResourceType(eTeam) end
 
 --- @param eResource ResourceType
 --- @param iQuantity integer
 --- @param bForMinorCivPlot boolean? # Default false
 function Plot:SetResourceType(eResource, iQuantity, bForMinorCivPlot) end
+
+--- @return ImprovementType
+--- @nodiscard
+function Plot:GetImprovementType() end
+
+--- Output depends on active team
+--- @param eImprovement ImprovementType
+--- @return boolean
+function Plot:IsResourceConnectedByImprovement(eImprovement) end
 
 --- @return boolean
 --- @nodiscard

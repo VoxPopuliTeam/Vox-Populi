@@ -93,7 +93,7 @@ function Locale.TruncateString(str, num, ellipsis) end
 --- ```
 --- @param num number
 --- @param format string
---- @return number
+--- @return string
 function Locale.ToNumber(num, format) end
 
 --- @class Language
