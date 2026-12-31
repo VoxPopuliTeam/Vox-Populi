@@ -26844,7 +26844,7 @@ void CvDiplomacyAI::DetermineVassalTaxRates()
 		if ((GetPlayer()->GetEconomicMight() * 80) > (GET_PLAYER(vMyTeam[i]).GetEconomicMight() * 100))
 			bNotLowestEconomicMight = true;
 
-		iMyCurrentGPT += GET_PLAYER(vMyTeam[i]).getAvgGoldRate() * 100;
+		iMyCurrentGPT += GET_PLAYER(vMyTeam[i]).getAvgGoldRate();
 		iAverageMeanness += GET_PLAYER(vMyTeam[i]).GetDiplomacyAI()->GetMeanness();
 		iAverageDoFWillingness += GET_PLAYER(vMyTeam[i]).GetDiplomacyAI()->GetDoFWillingness();
 		iNumTeamMembers++;
@@ -27028,20 +27028,20 @@ void CvDiplomacyAI::DetermineVassalTaxRates()
 				iScoreForLower += 200;
 			}
 		}
-		// Does our vassal have at least 60% of our GPT?
-		else if ((iVassalCurrentGPT * 100) >= (iMyCurrentGPT * 60))
+		// Is our vassal doing better than us monetarily?
+		else if (iVassalCurrentGPT >= iMyCurrentGPT)
 		{
-			iScoreForRaise += 150;
+			iScoreForRaise += 300;
 		}
 		// At least 80%?
 		else if ((iVassalCurrentGPT * 100) >= (iMyCurrentGPT * 80))
 		{
 			iScoreForRaise += 225;
 		}
-		// Is our vassal doing better than us monetarily?
-		else if (iVassalCurrentGPT >= iMyCurrentGPT)
+		// Does our vassal have at least 60% of our GPT?
+		else if ((iVassalCurrentGPT * 100) >= (iMyCurrentGPT * 60))
 		{
-			iScoreForRaise += 300;
+			iScoreForRaise += 150;
 		}
 
 		// Less likely to aggressively tax them if we liberated them, or if they're a voluntary vassal we like...
