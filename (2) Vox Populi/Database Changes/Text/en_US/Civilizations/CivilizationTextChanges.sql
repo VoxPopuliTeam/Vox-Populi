@@ -370,7 +370,7 @@ SET Text = '[ICON_INFLUENCE] Influence degrades at 2/3 and recovers at twice the
 WHERE Tag = 'TXT_KEY_TRAIT_CITY_STATE_FRIENDSHIP';
 
 UPDATE Language_en_US
-SET Text = 'The {TXT_KEY_UNIT_GREEK_HOPLITE} is the Greek unique unit, replacing the {TXT_KEY_UNIT_SPEARMAN}. It is stronger when adjacent to more owned land units, and these other units don''t need to be next to the enemy in order to boost the {TXT_KEY_UNIT_GREEK_HOPLITE}''s strength.'
+SET Text = 'The Hoplite is stronger when adjacent to more owned land units, and these other units don''t need to be next to the enemy in order to boost the Hoplite''s strength. Look to advance in tight formations to maximize adjacencies and remember to always move units to maximize adjacencies before attacking.'
 WHERE Tag = 'TXT_KEY_UNIT_GREEK_HOPLITE_STRATEGY';
 
 --------------------
