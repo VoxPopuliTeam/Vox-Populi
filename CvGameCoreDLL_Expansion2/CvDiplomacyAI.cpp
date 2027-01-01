@@ -7622,7 +7622,7 @@ void CvDiplomacyAI::ChangeNumTimesTheyPlottedAgainstUs(PlayerTypes ePlayer, int 
 {
 	SetNumTimesTheyPlottedAgainstUs(ePlayer, GetNumTimesTheyPlottedAgainstUs(ePlayer) + iChange);
 	
-	if (iChange > 0 && GetRecentAssistValue(ePlayer) < 0)
+	if (iChange > 0 && GetRecentAssistValue(ePlayer) > 0)
 	{
 		SetRecentAssistValue(ePlayer, 0);
 	}
@@ -7956,7 +7956,7 @@ void CvDiplomacyAI::SetProposalSupportDelta(PlayerTypes ePlayer, int iValue)
 	int iCurrentValue = GetProposalSupportDelta(ePlayer);
 
 	// The easy cases
-	if (iCurrentValue == 0 || IsTeammate(ePlayer))
+	if (iSetValue == 0 || iCurrentValue == 0 || IsTeammate(ePlayer))
 	{
 		m_aiProposalSupportDelta[ePlayer] = iSetValue;
 	}
@@ -8040,7 +8040,7 @@ void CvDiplomacyAI::SetProposalSupportDelta(PlayerTypes ePlayer, int iValue)
 		}
 		else
 		{
-			int iNewAwardPercentage = (iOpinionWeight * 100) / max(1, iDifference);
+			int iNewAwardPercentage = (iOpinionWeight * 100) / max(1, abs(iDifference));
 			iNewCurrentValue = iNewAwardPercentage / max(1, /*2*/ GD_INT_GET(OPINION_WEIGHT_PER_VOTE_PERCENT));
 		}
 
@@ -10523,7 +10523,7 @@ void CvDiplomacyAI::DoUpdateVictoryBlockLevels()
 
             if (eConquestGrandStrategy == eTheirGrandStrategy)
 			{
-				if (GetWarmongerThreat(eLoopPlayer) < THREAT_SEVERE && GetPlayerNumMajorsConquered(eLoopPlayer) >= GC.getGame().GetNumMajorCivsEver() / 3)
+				if (GetWarmongerThreat(eLoopPlayer) < THREAT_SEVERE && GetPlayerNumMajorsConquered(eLoopPlayer) < GC.getGame().GetNumMajorCivsEver() / 3)
 				{
 					SetVictoryBlockLevel(eLoopPlayer, BLOCK_LEVEL_NONE);
 					continue;
@@ -10552,7 +10552,7 @@ void CvDiplomacyAI::DoUpdateVictoryBlockLevels()
 
 			if (eCultureGrandStrategy == eTheirGrandStrategy)
 			{
-				if (!IsWonderSpammer(eLoopPlayer) && GetPolicyBlockLevel(eLoopPlayer) < BLOCK_LEVEL_STRONG && GET_PLAYER(eLoopPlayer).GetCulture()->GetNumCivsInfluentialOn() > 1)
+				if (!IsWonderSpammer(eLoopPlayer) && GetPolicyBlockLevel(eLoopPlayer) < BLOCK_LEVEL_STRONG && GET_PLAYER(eLoopPlayer).GetCulture()->GetNumCivsInfluentialOn() <= 1)
 				{
 					SetVictoryBlockLevel(eLoopPlayer, BLOCK_LEVEL_NONE);
 					continue;
@@ -11125,8 +11125,9 @@ void CvDiplomacyAI::DoUpdatePlayerStrengthEstimates()
 	PlayerTypes eOurPlayer = GetID();
 	TeamTypes eOurTeam = GetTeam();
 	vector<PlayerTypes> vOurTeam = GET_TEAM(eOurTeam).getPlayers();
-	vector<PlayerTypes> vValidPlayers;
 
+	// first populate a vector of other players this person has met and are alive
+	vector<PlayerTypes> vValidPlayers;
 	for (int iPlayerLoop = 0; iPlayerLoop < MAX_CIV_PLAYERS; iPlayerLoop++)
 	{
 		PlayerTypes ePlayer = (PlayerTypes) iPlayerLoop;
@@ -11134,7 +11135,16 @@ void CvDiplomacyAI::DoUpdatePlayerStrengthEstimates()
 			continue;
 
 		vValidPlayers.push_back(ePlayer);
+	}
 
+	// now calculate positive and negative contributions from all those valid players,
+	// including looping over their diplomatic relations with other valid players
+	for (int iPlayerLoop = 0; iPlayerLoop < MAX_CIV_PLAYERS; iPlayerLoop++)
+	{
+		PlayerTypes ePlayer = (PlayerTypes) iPlayerLoop;
+		if (ePlayer == GetID() || !GET_PLAYER(ePlayer).isAlive() || !IsHasMet(ePlayer, true))
+			continue;
+		
 		// First we update economic strength, that's easy
 		int iTheirEconomicStrength = GET_PLAYER(ePlayer).getNumCities() > 0 ? max(GET_PLAYER(ePlayer).GetEconomicMight(), 1) : 1;
 		int iEconomicRatio = iTheirEconomicStrength * /*100*/ GD_INT_GET(ECONOMIC_STRENGTH_RATIO_MULTIPLIER) / iEconomicStrength;
@@ -12100,20 +12110,20 @@ void CvDiplomacyAI::DoUpdateEasyTargets()
 
 			// If we're at a stalemate or defensive in a war against any other players, they can't be an easy target
 			bool bValueSet = false;
-			for (int iPlayerLoop = 0; iPlayerLoop < MAX_CIV_PLAYERS; iPlayerLoop++)
+			for (int iOtherPlayerLoop = 0; iOtherPlayerLoop < MAX_CIV_PLAYERS; iOtherPlayerLoop++)
 			{
-				PlayerTypes eLoopPlayer = (PlayerTypes) iPlayerLoop;
+				PlayerTypes eLoopPlayer = (PlayerTypes) iOtherPlayerLoop;
 
 				// Don't look at the guy we're already thinking about
 				if (IsPlayerValid(eLoopPlayer) && ePlayer != eLoopPlayer && IsAtWar(eLoopPlayer))
 				{
 					// Ignore phony wars
-					if (IsPhonyWar(ePlayer))
+					if (IsPhonyWar(eLoopPlayer))
 					{
 						continue;
 					}
 
-					if (GET_PLAYER(ePlayer).isMinorCiv()) // caution requirement is lower for City-States
+					if (GET_PLAYER(eLoopPlayer).isMinorCiv()) // caution requirement is lower for City-States
 					{
 						if (GetWarState(eLoopPlayer) <= WAR_STATE_TROUBLED)
 						{
@@ -12165,7 +12175,7 @@ void CvDiplomacyAI::DoUpdateEasyTargets()
 			bool bSkillRatingBoost = false;
 			if (GetPlayer()->GetMilitaryRating() > GC.getGame().GetStartingMilitaryRating() && GetPlayer()->GetMilitaryRating() > GET_PLAYER(ePlayer).GetMilitaryRating())
 			{
-				if (GetPlayer()->GetMilitaryRating() * 2 > GET_PLAYER(ePlayer).GetMilitaryRating())
+				if (GetPlayer()->GetMilitaryRating() > GET_PLAYER(ePlayer).GetMilitaryRating() * 2)
 					bSkillRatingBoost = true;
 
 				if (GET_PLAYER(ePlayer).GetMilitaryRating() < GC.getGame().GetStartingMilitaryRating())
@@ -12173,7 +12183,7 @@ void CvDiplomacyAI::DoUpdateEasyTargets()
 			}
 			else if (GET_PLAYER(ePlayer).GetMilitaryRating() > GC.getGame().GetStartingMilitaryRating() && GET_PLAYER(ePlayer).GetMilitaryRating() > GetPlayer()->GetMilitaryRating())
 			{
-				if (GET_PLAYER(ePlayer).GetMilitaryRating() * 2 > GetPlayer()->GetMilitaryRating())
+				if (GET_PLAYER(ePlayer).GetMilitaryRating() > GetPlayer()->GetMilitaryRating() * 2)
 					bSkillRatingPenalty = true;
 
 				if (GetPlayer()->GetMilitaryRating() < GC.getGame().GetStartingMilitaryRating())
@@ -12438,7 +12448,8 @@ int CvDiplomacyAI::CountAggressiveMilitaryScore(PlayerTypes ePlayer, bool bHalve
 		// At war with someone? Because if this Unit is in the vicinity of another player he's already at war with, don't count this Unit as aggressive
 		if (bIsAtWarWithSomeone)
 		{
-			// Loop through all players...
+			// Loop through all players to see if we should score this unit
+    		bool bIgnoreUnit = false;
 			for (int iOtherPlayerLoop = 0; iOtherPlayerLoop < MAX_PLAYERS; iOtherPlayerLoop++)
 			{
 				PlayerTypes eLoopOtherPlayer = (PlayerTypes) iOtherPlayerLoop;
@@ -12452,9 +12463,14 @@ int CvDiplomacyAI::CountAggressiveMilitaryScore(PlayerTypes ePlayer, bool bHalve
 
 					// Is the unit close to the other player?
 					if (!bAlly && pUnitPlot->IsCloseToCity(eLoopOtherPlayer))
-						continue;
+					{
+						bIgnoreUnit = true;
+						break;
+					}
 				}
 			}
+			if (bIgnoreUnit)
+				continue;
 		}
 
 		// If the Unit is in the other team's territory, halve its "aggression value", since he may just be defending himself
@@ -18113,7 +18129,7 @@ void CvDiplomacyAI::SelectBestApproachTowardsMajorCiv(PlayerTypes ePlayer, bool 
 				else if (IsTeammate(eLoopPlayer) || IsDoFAccepted(eLoopPlayer) || IsHasDefensivePact(eLoopPlayer))
 				{
 					// At war with a friend of ours
-					if (!bIgnore && GET_TEAM(eTeam).isAtWar(GET_PLAYER(ePlayer).getTeam()))
+					if (!bIgnore && GET_TEAM(eTeam).isAtWar(GET_PLAYER(eLoopPlayer).getTeam()))
 					{
 						iEnemiesWithFriendWarPenalty += vApproachBias[CIV_APPROACH_WAR];
 						iEnemiesWithFriendHostilePenalty += vApproachBias[CIV_APPROACH_HOSTILE];
@@ -20320,7 +20336,7 @@ void CvDiplomacyAI::SelectBestApproachTowardsMajorCiv(PlayerTypes ePlayer, bool 
 					}
 					else if (iFlavorMod < 0)
 					{
-						iReduction *= 100 + iFlavorMod;
+						iReduction *= 100 - iFlavorMod;
 						iReduction /= 100;
 					}
 
@@ -22282,7 +22298,7 @@ void CvDiplomacyAI::DoUpdatePlanningExchanges()
 				continue;
 			}
 			// Being nasty to us
-			if (GetNumTimesTheyPlottedAgainstUs(*it) > 0 || GetNumTimesPerformedCoupAgainstUs(*it) > 0 || GetCoopWarAgreementScore(*it) < -1 || GetRecentAssistValue(*it) > 75 || GetNumTimesCultureBombed(*it) > 0)
+			if (GetNumTimesTheyPlottedAgainstUs(*it) > 0 || GetNumTimesPerformedCoupAgainstUs(*it) > 0 || GetCoopWarAgreementScore(*it) < -1 || GetRecentAssistValue(*it) < -75 || GetNumTimesCultureBombed(*it) > 0)
 			{
 				continue;
 			}
@@ -33095,7 +33111,7 @@ void CvDiplomacyAI::DoPlayerDeclaredWarOnSomeone(PlayerTypes ePlayer, TeamTypes 
 				// Clear positive diplomatic values
 				SetCommonFoeValue(ePlayer, 0);
 				SetVassalProtectValue(ePlayer, 0);
-				if (GetRecentAssistValue(ePlayer) < 0)
+				if (GetRecentAssistValue(ePlayer) > 0)
 					SetRecentAssistValue(ePlayer, 0);
 			}
 		}
@@ -42595,7 +42611,7 @@ int CvDiplomacyAI::GetCoopWarDesireScore(PlayerTypes eAllyPlayer, PlayerTypes eT
 
 		// Have they helped us in war before?
 		iScore += GetCoopWarAgreementScore(eAllyPlayer) * 3;
-		iScore += GetCommonFoeScore(eAllyPlayer) / /*-4*/ max(GD_INT_GET(OPINION_WEIGHT_COMMON_FOE_MAX) / 25, 1);
+		iScore += GetCommonFoeScore(eAllyPlayer) / /*-4*/ min(GD_INT_GET(OPINION_WEIGHT_COMMON_FOE_MAX) / 25, -1);
 	}
 
 	// Are we in danger of getting conquered by the target?
@@ -42622,7 +42638,7 @@ int CvDiplomacyAI::GetCoopWarDesireScore(PlayerTypes eAllyPlayer, PlayerTypes eT
 		if (iDangerMod > 0)
 		{
 			iDangerMod += GetCoopWarAgreementScore(eAllyPlayer);
-			iDangerMod += GetCommonFoeScore(eAllyPlayer) / /*-20*/ max(GD_INT_GET(OPINION_WEIGHT_COMMON_FOE_MAX) / 5, 1);
+			iDangerMod += GetCommonFoeScore(eAllyPlayer) / /*-20*/ min(GD_INT_GET(OPINION_WEIGHT_COMMON_FOE_MAX) / 5, -1);
 		}
 
 		// Dangerous player is a neighbor, other player is at least close
@@ -45920,13 +45936,13 @@ void CvDiplomacyAI::TestOpinionModifiers()
 		checkAndUpdatePromise(this, ePlayer, iTurn,
 			&CvDiplomacyAI::IgnoredNoDiggingPromise,
 			&CvDiplomacyAI::GetNoDiggingPromiseTurn,
-			&CvDiplomacyAI::SetNoConvertPromiseState,
+			&CvDiplomacyAI::SetNoDiggingPromiseState,
 			/*30*/ GD_INT_GET(DIGGING_PROMISE_IGNORED_TURNS_UNTIL_FORGIVEN));
 
 		checkAndUpdatePromise(this, ePlayer, iTurn,
 			&CvDiplomacyAI::BrokeNoDiggingPromise,
 			&CvDiplomacyAI::GetNoDiggingPromiseTurn,
-			&CvDiplomacyAI::SetNoConvertPromiseState,
+			&CvDiplomacyAI::SetNoDiggingPromiseState,
 			/*50*/ GD_INT_GET(DIGGING_PROMISE_BROKEN_TURNS_UNTIL_FORGIVEN));
 
 		// Coop War Promise
@@ -55052,9 +55068,6 @@ int CvDiplomacyAIHelpers::GetCityLiberationValue(CvCity* pCity, PlayerTypes eLib
 		iLiberationValue *= 2;
 	}
 
-	if (iLiberationValue <= 0)
-		return 0;
-
 	// ////////////////////////////////////
 	// GLOBAL WARMONGERING MODIFIERS
 	// ////////////////////////////////////
@@ -57948,7 +57961,7 @@ void CvDiplomacyAI::DoWeMadeVassalageWithSomeone(TeamTypes eMasterTeam, bool bVo
 			{
 				SetMinorCivDisputeLevel(eOtherTeamPlayer, DISPUTE_LEVEL_NONE);
 				
-				if (GetRecentAssistValue(eOtherTeamPlayer) > 0)
+				if (GetRecentAssistValue(eOtherTeamPlayer) < 0)
 				{
 					SetRecentAssistValue(eOtherTeamPlayer, 0);
 				}

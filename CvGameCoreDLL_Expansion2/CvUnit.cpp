@@ -10879,6 +10879,12 @@ bool CvUnit::foundCity()
 
 	CvInterfacePtr<ICvUnit1> pDllUnit(new CvDllUnit(this));
 	gDLL->GameplayUnitVisibility(pDllUnit.get(), false);
+
+	if(IsGreatPerson())
+	{
+		kPlayer.DoGreatPersonExpended(getUnitType(), this);
+	}
+	
 	kill(true);
 
 	return true;
