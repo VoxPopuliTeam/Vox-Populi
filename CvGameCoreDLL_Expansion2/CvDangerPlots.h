@@ -117,6 +117,8 @@ struct UnitDangerEstimate
 	int iWorstSingleAttack;
 };
 
+class CvTacticalPosition;
+class CDangerCache;
 struct CvDangerPlotContents
 {
 	CvDangerPlotContents()
@@ -137,8 +139,9 @@ struct CvDangerPlotContents
 		m_apCaptureUnits.clear(); if (m_apCaptureUnits.capacity() > 5) { m_apCaptureUnits.release(); }
 	};
 
-	int GetDanger(const CvUnit* pUnit, const SUnitIDValueContainer& extraUnitDamage, int iExtraDamage, AirActionType iAirAction, class CDangerCache* pCache = NULL);
-	int GetDanger(const CvCity* pCity, const CvUnit* pPretendGarrison, const SUnitIDValueContainer& extraUnitDamage, int iExtraSelfDamage = 0);
+	// a tactical position, when given, supplies the tiles that predicted withdrawals moved enemy units to
+	int GetDanger(const CvUnit* pUnit, const SUnitIDValueContainer& extraUnitDamage, int iExtraDamage, AirActionType iAirAction, class CDangerCache* pCache = NULL, const CvTacticalPosition* plan = NULL);
+	int GetDanger(const CvCity* pCity, const CvUnit* pPretendGarrison, const SUnitIDValueContainer& extraUnitDamage, int iExtraSelfDamage = 0, const CvTacticalPosition* plan = NULL);
 	std::vector<CvUnit*> GetPossibleAttackers(TeamTypes eTeamForVisibilityCheck) const;
 
 	// should not normally be used if a city or unit is known, primarily for compatibility
@@ -177,6 +180,10 @@ public:
 	int GetDanger(const CvPlot& pPlot, const CvUnit* pUnit, const SUnitIDValueContainer& unitDamageDealt, int iExtraDamage = 0, AirActionType iAirAction = AIR_ACTION_ATTACK, class CDangerCache* pCache = NULL);
 	int GetDanger(const CvCity* pCity, const CvUnit* pPretendGarrison = NULL, const SUnitIDValueContainer& unitDamageDealt = SUnitIDValueContainer());
 	int GetDanger(const CvPlot& pPlot, bool bFixedDamageOnly);
+
+	// the plot's threats with the units that a tactical position moved seen from their new tiles
+	void GetPlannedContents(const CvPlot& plot, const CvTacticalPosition& plan, CDangerCache& cache, CvDangerPlotContents& contents) const;
+	int GetPlannedDanger(const CvPlot& plot, const CvUnit* unit, const CvTacticalPosition& plan, int damage, CDangerCache& cache, CDangerCache* attacks);
 
 	std::vector<CvUnit*> GetPossibleAttackers(const CvPlot& Plot, TeamTypes eTeamForVisibilityCheck) const;
 	bool IsKnownAttacker(const CvUnit* pUnit) const;

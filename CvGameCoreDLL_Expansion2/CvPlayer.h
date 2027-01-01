@@ -165,6 +165,10 @@ struct SAreaEffectUnitInfo
 		, iInterceptRange(0)
 	{
 	}
+
+	// This provider's leadership, sapper or heal value at a plot distance, or MIN_INT when the effect does not reach
+	// that far. The game and the tactical forecast share this comparison.
+	int GetModifierAt(AreaEffectType eType, int iPlotDistance) const;
 };
 
 class CvPlayer : public UIDSystem::UIDObject<CvPlayerAI>
@@ -2616,6 +2620,8 @@ public:
 	int GetPlotDanger(const CvPlot& Plot, const CvUnit* pUnit, const SUnitIDValueContainer& unitDamageDealt = SUnitIDValueContainer(), int iExtraDamage = 0, AirActionType iAirAction = AIR_ACTION_ATTACK, class CDangerCache* pCache = NULL);
 	int GetPlotDanger(const CvCity* pCity, const CvUnit* pPretendGarrison = NULL, const SUnitIDValueContainer& unitDamageDealt = SUnitIDValueContainer());
 	int GetPlotDanger(const CvPlot& Plot, bool bFixedDamageOnly);
+	//danger on the board a tactical search plans, where predicted retreats have moved enemy units
+	int GetPlannedPlotDanger(const CvPlot& Plot, const CvUnit* pUnit, const class CvTacticalPosition& plan, int iExtraDamage, class CDangerCache& cache);
 	bool IsVanishedUnit(const IDInfo& id) const;
 	std::vector<CvUnit*> GetPossibleAttackers(const CvPlot& Plot, TeamTypes eTeamForVisibilityCheck);
 

@@ -2686,6 +2686,11 @@ CvString CvDeal::GetReasonsItemUntradeable(PlayerTypes ePlayer, PlayerTypes eToP
 							return GetLocalizedText("TXT_KEY_DIPLO_MINOR_PERMANENT_WAR");
 						}
 						// Peace blocked?
+						int iPeaceBlockedTurns = GET_PLAYER(vMembers[i]).GetMinorCivAI()->GetPeaceBlockedTurns(eFromTeam);
+						if (iPeaceBlockedTurns > 0)
+						{
+							return GetLocalizedText("TXT_KEY_DIPLO_BLOCKED_MINOR_RECENTLY_ATTACKED", iPeaceBlockedTurns);
+						}
 						if (GET_PLAYER(vMembers[i]).GetMinorCivAI()->IsPeaceBlocked(eFromTeam))
 						{
 							return GetLocalizedText("TXT_KEY_DIPLO_MINOR_ALLY_AT_WAR");
@@ -3110,7 +3115,7 @@ bool CvDeal::ContainsItemType(TradeableItems eItemType, PlayerTypes eFrom /* = N
 	return false;
 }
 
-bool CvDeal::ContainsItemTypes(vector<TradeableItems> vItemTypes, PlayerTypes eFrom /* = NO_PLAYER */)
+bool CvDeal::ContainsItemTypes(const vector<TradeableItems>& vItemTypes, PlayerTypes eFrom /* = NO_PLAYER */)
 {
 	TradedItemList::iterator it;
 	for (it = m_TradedItems.begin(); it != m_TradedItems.end(); ++it)

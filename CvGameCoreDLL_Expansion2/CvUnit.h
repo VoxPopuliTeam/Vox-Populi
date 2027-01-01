@@ -206,11 +206,14 @@ private:
 	bool isKilled(const CvUnit* pUnit) const;
 	// Places a search unit unless its planned damage killed it.
 	bool place(const SUnitStats& stats, SPlacedUnit& placed) const;
+	// A defender that a predicted withdrawal moved, at its planned plot, or NULL.
+	const SPlacedUnit* findMoved(const CvUnit* pUnit) const;
 	const CvTacticalPosition* m_pPosition;
 	PlayerTypes m_ePlayer;
 	SNeighborhoodCache* m_pCache;
 	const CvUnit* m_pAttacker;
 	const CvPlot* m_pAttackerPlot;
+	std::vector<SPlacedUnit> m_moved;   // living defenders on their predicted retreat plots
 	std::vector<SPlacedUnit> m_placed;
 	std::vector<std::pair<int, int> > m_plannedIDs;
 };
@@ -229,9 +232,9 @@ struct SGiveAuras
 	int iOutsideLands;
 };
 
-// Neighbor terms used to estimate one attack on the planned board. General support, sappers, blockade
-// and the ranged belief bonus against other religions remain outside this record. Unused terms keep their
-// defaults, and melee flank counts keep only their difference to let equivalent attacks share cache entries.
+// Neighbor terms used to estimate one attack on the planned board, including leadership and sappers.
+// Blockade and the ranged belief bonus against other religions remain outside this record. Unused terms
+// keep their defaults, and melee flank counts keep only their difference to let equivalent attacks share cache entries.
 struct SCombatNeighborhood
 {
 	static const int ATTACKER = 0;
@@ -250,10 +253,11 @@ struct SCombatNeighborhood
 		short iGiveDefense;
 		short iGiveOutsideLands;
 		short iReverseGeneral;    // the strongest enemy reverse-general aura that reaches this side's plot
+		short iLeadership;        // the strongest great general or admiral aura on this side's unit
 
 		/// Starts with no neighbors.
 		Side() : bFriendAdjacent(false), bNearbyClass(false), iFlankCount(0), iFlankSupport(0), iClassGeneric(0), iClassAttack(0), iClassDefense(0),
-			iGiveCombat(0), iGiveDefense(0), iGiveOutsideLands(0), iReverseGeneral(0) {}
+			iGiveCombat(0), iGiveDefense(0), iGiveOutsideLands(0), iReverseGeneral(0), iLeadership(0) {}
 
 		/// Compares two sides field by field.
 		bool operator==(const Side& rhs) const
@@ -261,20 +265,21 @@ struct SCombatNeighborhood
 			return bFriendAdjacent == rhs.bFriendAdjacent && bNearbyClass == rhs.bNearbyClass && iFlankCount == rhs.iFlankCount && iFlankSupport == rhs.iFlankSupport &&
 				iClassGeneric == rhs.iClassGeneric && iClassAttack == rhs.iClassAttack && iClassDefense == rhs.iClassDefense &&
 				iGiveCombat == rhs.iGiveCombat && iGiveDefense == rhs.iGiveDefense && iGiveOutsideLands == rhs.iGiveOutsideLands &&
-				iReverseGeneral == rhs.iReverseGeneral;
+				iReverseGeneral == rhs.iReverseGeneral && iLeadership == rhs.iLeadership;
 		}
 	};
 
 	Side sides[2];
 	bool bDefenderTrapped; // no retreat tile away from the attacker; filled only for attackers with heavy charge or morale break
+	short iSapper;         // the attacker's sapper modifier against the attacked city, zero for other targets
 
 	/// Starts with no neighbors and the defender free to retreat.
-	SCombatNeighborhood() : bDefenderTrapped(false) {}
+	SCombatNeighborhood() : bDefenderTrapped(false), iSapper(0) {}
 
 	/// Compares two records field by field.
 	bool operator==(const SCombatNeighborhood& rhs) const
 	{
-		return sides[0] == rhs.sides[0] && sides[1] == rhs.sides[1] && bDefenderTrapped == rhs.bDefenderTrapped;
+		return sides[0] == rhs.sides[0] && sides[1] == rhs.sides[1] && bDefenderTrapped == rhs.bDefenderTrapped && iSapper == rhs.iSapper;
 	}
 	// Whether any strength term differs.
 	bool operator!=(const SCombatNeighborhood& rhs) const { return !(*this == rhs); }
@@ -283,12 +288,13 @@ struct SCombatNeighborhood
 	size_t hash() const
 	{
 		size_t h = (size_t)bDefenderTrapped;
+		h ^= (size_t)iSapper + 0x9e3779b9 + (h << 6) + (h >> 2);
 		for (int i = 0; i < 2; i++)
 		{
 			const Side& s = sides[i];
-			int aValues[11] = { s.bFriendAdjacent, s.bNearbyClass, s.iFlankCount, s.iClassGeneric, s.iClassAttack, s.iClassDefense,
-				s.iGiveCombat, s.iGiveDefense, s.iGiveOutsideLands, s.iReverseGeneral, s.iFlankSupport };
-			for (int j = 0; j < 11; j++)
+			int aValues[12] = { s.bFriendAdjacent, s.bNearbyClass, s.iFlankCount, s.iClassGeneric, s.iClassAttack, s.iClassDefense,
+				s.iGiveCombat, s.iGiveDefense, s.iGiveOutsideLands, s.iReverseGeneral, s.iFlankSupport, s.iLeadership };
+			for (int j = 0; j < 12; j++)
 				h ^= (size_t)aValues[j] + 0x9e3779b9 + (h << 6) + (h >> 2);
 		}
 		return h;
@@ -342,6 +348,8 @@ struct SNeighborhoodCache
 	/// Whether the live move check keeps a defender out of a plot, worked out on first use. Without unit checks the
 	/// check ignores stacking and enemies, so only terrain, territory and cities count.
 	bool isMoveBlocked(const CvUnit* pDefender, const CvPlot* pDestPlot, bool bUnitChecks);
+	/// Whether a unit cannot move onto a plot holding the given units, which may differ from the real board.
+	bool blocksRetreat(const CvUnit* unit, const CvPlot* dest, const std::vector<SPlacedUnit>& units, int flags);
 
 	/// The attacker side remembered for an attacker at a plot of the held position, or NULL when there is none.
 	const SCombatNeighborhood::Side* findHeldAttackerSide(const CvUnit* pAttacker, int iPlotIndex) const
@@ -621,12 +629,19 @@ enum AreaEffectType
 	AE_PASSIVE_HEAL
 };
 
+// The strongest area effect one owner's providers put on a plot, with each provider where the placement puts it.
+int GetPlacedAreaEffect(const CvCombatPlacement& placement, PlayerTypes eOwner, AreaEffectType eType, DomainTypes eDomain, const CvPlot* pTestPlot);
+
 enum SquadsEndMovementType
 {
 	ALERT_ON_ARRIVAL = 0,
 	WAKE_ON_EACH_UNIT_ARRIVED = 1,
 	WAKE_ON_ALL_ARRIVED = 2
 };
+
+// Units a hypothetical board has moved or killed, as (unit, plot) pairs with a NULL plot for a killed one.
+// Every unit not listed stands where it is.
+typedef std::vector<std::pair<const CvUnit*, const CvPlot*> > UnitRelocations;
 
 class CvUnit : public UIDSystem::UIDObject<CvUnit>
 {
@@ -821,7 +836,7 @@ public:
 	int GetCaptureChance(CvUnit *pEnemy);
 
 	void ChangeCannotBeCapturedCount(int iChange);
-	bool GetCannotBeCaptured();
+	bool GetCannotBeCaptured() const;
 	int getForcedDamageValue() const;
 	void ChangeForcedDamageValue(int iChange);
 
@@ -841,7 +856,8 @@ public:
 	int getTurnPromotionGained(PromotionTypes eIndex) const;
 	void SetTurnPromotionGained(PromotionTypes eIndex, int iValue);
 
-	int getNegatorPromotion();
+	int getNegatorPromotion() const;
+	int  GetWithdrawChanceForExits(int iNumFallBackPlotsAvailable, int iAttackerMovementRange) const;
 	void SetNegatorPromotion(int iValue);
 
 	bool canEmbarkAtPlot(const CvPlot* pPlot) const;
@@ -865,14 +881,14 @@ public:
 	bool canHeal(const CvPlot* pPlot, CvString* toolTipSink = NULL) const;
 	bool canSentry(const CvPlot* pPlot, bool bTestVisibility = false) const;
 
-	int healRate(const CvPlot* pPlot) const;
+	int healRate(const CvPlot* pPlot, const UnitRelocations* pRelocations = NULL) const;
 	int healTurns(const CvPlot* pPlot) const;
 	void doHeal();
 	void DoAttrition();
 	int GetDanger(const CvPlot* pAtPlot=NULL) const;
 	int GetDanger(const CvPlot* pAtPlot, const SUnitIDValueContainer& unitDamageDealt, int iExtraDamage, class CDangerCache* pCache = NULL) const;
 
-	int ActualHealRate(const CvPlot* pPlot, bool bCheckMovement = true) const;
+	int ActualHealRate(const CvPlot* pPlot, bool bCheckMovement = true, const UnitRelocations* pRelocations = NULL) const;
 
 	const CvPlot* getAirliftFromPlot(const CvPlot* pPlot, bool bIgnoreMoves = false) const;
 	const CvPlot* getAirliftToPlot(const CvPlot* pPlot, bool bIncludeCities) const;
@@ -1089,7 +1105,7 @@ public:
 	void AssignToSquad(int iNewSquadNumber);
 	void RemoveFromSquad();
 	CvPlot* GetSquadCenterOfMass();
-	void DoSquadPlotAssignmentsByDomain(std::vector<CvUnit*> eligibleUnits, CvPlot* pDestPlot, std::map<CvUnit*, CvPlot*>& unitToPlotMap);
+	void DoSquadPlotAssignmentsByDomain(const std::vector<CvUnit*>& eligibleUnits, CvPlot* pDestPlot, std::map<CvUnit*, CvPlot*>& unitToPlotMap);
 	std::map<CvUnit*, CvPlot*> DoSquadPlotAssignments(CvPlot* pDestPlot, bool escort, bool computeOnly);
 	void DoSquadMovement(CvPlot* pDestPlot, bool escort);
 	void GetSquadMovementPreview(std::vector<CvPlot*>& pPlotList, CvPlot* pDestPlot);
@@ -1890,9 +1906,9 @@ public:
 	int ResolveReverseGeneral(const CvPlot* pAtPlot, const CvCombatPlacement* pPlacement = NULL, std::vector<std::pair<const CvUnit*, int> >* pProviders = NULL) const;
 	bool IsNearbyUnitClassPresent(UnitClassTypes eUnitClass, int iUnitClassRange, const CvPlot* pAtPlot, const CvCombatPlacement* pPlacement = NULL) const;
 	int GetGiveDefenseModToUnit() const;
-	int GetHealEnemyTerritoryFromNearbyUnit() const;
-	int GetHealNeutralTerritoryFromNearbyUnit() const;
-	int GetHealFriendlyTerritoryFromNearbyUnit() const;
+	int GetHealEnemyTerritoryFromNearbyUnit(const CvPlot* pAtPlot = NULL) const;
+	int GetHealNeutralTerritoryFromNearbyUnit(const CvPlot* pAtPlot = NULL) const;
+	int GetHealFriendlyTerritoryFromNearbyUnit(const CvPlot* pAtPlot = NULL) const;
 	int GetGiveOutsideFriendlyLandsModifierToUnit() const;
 	int GetGiveExtraAttacksToUnit() const;
 	int GetGiveHPIfEnemyKilledToUnit() const;

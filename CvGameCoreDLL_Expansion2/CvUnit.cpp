@@ -6858,7 +6858,7 @@ void CvUnit::ChangeCannotBeCapturedCount(int iChange)
 	}
 }
 //	--------------------------------------------------------------------------------
-bool CvUnit::GetCannotBeCaptured()
+bool CvUnit::GetCannotBeCaptured() const
 {
 	VALIDATE_OBJECT();
 	return m_iCannotBeCapturedCount > 0;
@@ -6999,7 +6999,7 @@ void CvUnit::SetNegatorPromotion(int iValue)
 	}
 }
 
-int CvUnit::getNegatorPromotion()
+int CvUnit::getNegatorPromotion() const
 {
 	return m_iNegatorPromotion;
 }
@@ -7840,7 +7840,7 @@ bool CvUnit::canSentry(const CvPlot* pPlot, bool bTestVisibility) const
 }
 
 //	--------------------------------------------------------------------------------
-int CvUnit::ActualHealRate(const CvPlot* pPlot, bool bCheckMovement) const
+int CvUnit::ActualHealRate(const CvPlot* pPlot, bool bCheckMovement, const UnitRelocations* pRelocations) const
 {
 	ASSERT(!bCheckMovement || pPlot == plot(), "bCheckMovement should only be set when checking our current tile");
 
@@ -7857,7 +7857,7 @@ int CvUnit::ActualHealRate(const CvPlot* pPlot, bool bCheckMovement) const
 	{
 		// Normal heal only applies if unit hasn't moved, but cannot be negative
 		if (!bHasMoved)
-			iHeal += max(healRate(pPlot), 0);
+			iHeal += max(healRate(pPlot, pRelocations), 0);
 
 		// Flat heals apply regardless
 		iHeal += iFlat;
@@ -7889,8 +7889,21 @@ int CvUnit::ActualHealRate(const CvPlot* pPlot, bool bCheckMovement) const
 	return iHeal;
 }
 
+// Whether a relocation list moves or removes a unit, so its live plot no longer shows where it is.
+static bool IsRelocated(const CvUnit* pUnit, const UnitRelocations* pRelocations)
+{
+	if (!pRelocations)
+		return false;
+
+	for (UnitRelocations::const_iterator it = pRelocations->begin(); it != pRelocations->end(); ++it)
+		if (it->first == pUnit)
+			return true;
+
+	return false;
+}
+
 //	--------------------------------------------------------------------------------
-int CvUnit::healRate(const CvPlot* pPlot) const
+int CvUnit::healRate(const CvPlot* pPlot, const UnitRelocations* pRelocations) const
 {
 	if (isDelayedDeath())
 		return 0;
@@ -7912,9 +7925,9 @@ int CvUnit::healRate(const CvPlot* pPlot) const
 
 	if (MOD_API_AREA_EFFECT_PROMOTIONS)
 	{
-		iExtraFriendlyHeal += GetHealFriendlyTerritoryFromNearbyUnit();
-		iExtraNeutralHeal += GetHealNeutralTerritoryFromNearbyUnit();
-		iExtraEnemyHeal += GetHealEnemyTerritoryFromNearbyUnit();
+		iExtraFriendlyHeal += GetHealFriendlyTerritoryFromNearbyUnit(pPlot);
+		iExtraNeutralHeal += GetHealNeutralTerritoryFromNearbyUnit(pPlot);
+		iExtraEnemyHeal += GetHealEnemyTerritoryFromNearbyUnit(pPlot);
 	}
 
 	bool bReligionHealApplies = false;
@@ -7928,7 +7941,7 @@ int CvUnit::healRate(const CvPlot* pPlot) const
 	{
 		if (kPlayer.getCapitalCity() != NULL)
 		{
-			bReligionHealApplies = plot()->getOwner() == getOwner();
+			bReligionHealApplies = pPlot->getOwner() == getOwner();
 			eApplicableReligion = kPlayer.GetReligions()->GetStateReligion();
 			eSecondaryPantheon = eApplicableReligion != NO_RELIGION ? kPlayer.getCapitalCity()->GetCityReligions()->GetSecondaryReligionPantheonBelief() : NO_BELIEF;
 		}
@@ -7985,7 +7998,7 @@ int CvUnit::healRate(const CvPlot* pPlot) const
 		pLoopUnit = ::GetPlayerUnit(*pUnitNode);
 		pUnitNode = pPlot->nextUnitNode(pUnitNode);
 
-		if (pLoopUnit && pLoopUnit->getTeam() == getTeam() && pLoopUnit != this)
+		if (pLoopUnit && pLoopUnit->getTeam() == getTeam() && pLoopUnit != this && !IsRelocated(pLoopUnit, pRelocations))
 		{
 			int iHeal = pLoopUnit->getSameTileHeal();
 			if (iHeal > iBestHealFromUnits)
@@ -8004,13 +8017,30 @@ int CvUnit::healRate(const CvPlot* pPlot) const
 				pLoopUnit = ::GetPlayerUnit(*pUnitNode);
 				pUnitNode = pLoopPlot->nextUnitNode(pUnitNode);
 
-				if (pLoopUnit && pLoopUnit->getTeam() == getTeam() && pLoopUnit->getDomainType() == getDomainType() && pLoopUnit != this)
+				if (pLoopUnit && pLoopUnit->getTeam() == getTeam() && pLoopUnit->getDomainType() == getDomainType() && pLoopUnit != this &&
+					!IsRelocated(pLoopUnit, pRelocations))
 				{
 					int iHeal = pLoopUnit->getAdjacentTileHeal();
 					if (iHeal > iBestHealFromUnits)
 						iBestHealFromUnits = iHeal;
 				}
 			}
+		}
+	}
+	// A moved unit counts from where the list puts it, under the same rules.
+	if (pRelocations)
+	{
+		for (UnitRelocations::const_iterator it = pRelocations->begin(); it != pRelocations->end(); ++it)
+		{
+			pLoopUnit = it->first;
+			if (!it->second || pLoopUnit == this || pLoopUnit->getTeam() != getTeam())
+				continue;
+
+			const int iDistance = plotDistance(*it->second, *pPlot);
+			if (iDistance == 0)
+				iBestHealFromUnits = max(iBestHealFromUnits, pLoopUnit->getSameTileHeal());
+			else if (iDistance == 1 && pLoopUnit->getDomainType() == getDomainType())
+				iBestHealFromUnits = max(iBestHealFromUnits, pLoopUnit->getAdjacentTileHeal());
 		}
 	}
 	iExtraHeal += iBestHealFromUnits;
@@ -8095,7 +8125,7 @@ int CvUnit::healRate(const CvPlot* pPlot) const
 	PRECONDITION(iBaseHeal >= 0, "Base healing rate not expected to be negative!");
 
 	int iTotalHeal = iBaseHeal + iExtraHeal;
-	TerrainTypes eTerrain = plot()->getTerrainType();
+	TerrainTypes eTerrain = pPlot->getTerrainType();
 	if(eTerrain != NO_TERRAIN)
 	{
 		if(isTerrainDoubleHeal(eTerrain))
@@ -8103,7 +8133,7 @@ int CvUnit::healRate(const CvPlot* pPlot) const
 			iTotalHeal *= 2;
 		}
 	}
-	FeatureTypes eFeature = plot()->getFeatureType();
+	FeatureTypes eFeature = pPlot->getFeatureType();
 	if(eFeature != NO_FEATURE)
 	{
 		if(isFeatureDoubleHeal(eFeature))
@@ -15293,12 +15323,12 @@ CvPlot* CvUnit::GetSquadCenterOfMass()
 	return pCOM;
 }
 
-void CvUnit::DoSquadPlotAssignmentsByDomain(std::vector<CvUnit*> eligibleUnits, CvPlot* pDestPlot, std::map<CvUnit*, CvPlot*> &unitToPlotMap)
+void CvUnit::DoSquadPlotAssignmentsByDomain(const std::vector<CvUnit*>& eligibleUnits, CvPlot* pDestPlot, std::map<CvUnit*, CvPlot*> &unitToPlotMap)
 {
 	bool isDestWater = pDestPlot->isWater();
 
 	std::vector<ScoredUnit> unitsToMoveByDistance;
-	for (std::vector<CvUnit*>::iterator it = eligibleUnits.begin(); it != eligibleUnits.end(); ++it)
+	for (std::vector<CvUnit*>::const_iterator it = eligibleUnits.begin(); it != eligibleUnits.end(); ++it)
 	{
 		CvUnit* pLoopUnit = *it;
 		int dist = plotDistance(*pLoopUnit->plot(), *pDestPlot);
@@ -16317,10 +16347,11 @@ int CvUnit::GetGenericMeleeStrengthModifier(const CvUnit* pOtherUnit, const CvPl
 	}
 
 	// a neighborhood record supplies every term that depends on other units, whatever the flags say, and
-	// the fixed board terms run as in full rules. The Great General is left to the caller.
+	// the fixed board terms run as in full rules.
 	if (pSide)
 	{
 		const CvPlot* pMyPlot = bAttacking ? pFromPlot : pBattlePlot;
+		iModifier += pSide->iLeadership;
 		iModifier += pSide->iReverseGeneral;
 		iModifier += GetNearbyImprovementModifier(pMyPlot);
 		if (pSide->bNearbyClass)
@@ -16662,12 +16693,15 @@ int CvUnit::GetMaxAttackStrength(const CvPlot* pFromPlot, const CvPlot* pToPlot,
 			iModifier += cityAttackModifier();
 
 			// City is blockaded
-			// a caller with a neighborhood record applies blockade and sappers itself
+			// a caller with a neighborhood record applies blockade itself
 			if (!bQuickAndDirty && !pNeighborhood && pToPlot->getPlotCity()->IsBlockadedWaterAndLand())
 				iModifier += max(0, /*0 in CP, 20 in VP*/ GD_INT_GET(BLOCKADED_CITY_ATTACK_MODIFIER));
 
 			// Nearby unit sapping this city
-			iModifier += (bQuickAndDirty || pNeighborhood) ? 0 : kPlayer.GetAreaEffectModifier(AE_SAPPER, NO_DOMAIN, pToPlot);
+			if (pNeighborhood)
+				iModifier += pNeighborhood->iSapper;
+			else if (!bQuickAndDirty)
+				iModifier += kPlayer.GetAreaEffectModifier(AE_SAPPER, NO_DOMAIN, pToPlot);
 
 			//bonus for attacking same unit over and over in a turn?
 			int iTempModifier = getMultiAttackBonus() + kPlayer.GetPlayerTraits()->GetMultipleAttackBonus();
@@ -17120,13 +17154,14 @@ int CvUnit::GetMaxRangedCombatStrength(const CvUnit* pOtherUnit, const CvCity* p
 	}
 
 	// a neighborhood record supplies every term that depends on other units, whatever the flags say, and
-	// the fixed board terms run as in full rules. The Great General is left to the caller.
+	// the fixed board terms run as in full rules.
 	if (pSide)
 	{
 		if (pSide->bFriendAdjacent)
 			iModifier += GetAdjacentModifier() + pSide->iClassGeneric + (bAttacking ? pSide->iClassAttack : pSide->iClassDefense);
 		else
 			iModifier += GetNoAdjacentUnitModifier();
+		iModifier += pSide->iLeadership;
 		iModifier += pSide->iReverseGeneral;
 		if (MOD_API_AREA_EFFECT_PROMOTIONS)
 			iModifier += pSide->iGiveCombat;
@@ -17393,7 +17428,7 @@ int CvUnit::GetMaxRangedCombatStrength(const CvUnit* pOtherUnit, const CvCity* p
 			}
 		}
 
-		if (pOtherUnit != NULL && getDomainType() == DOMAIN_LAND && !bQuickAndDirty && !pNeighborhood)
+		if (pOtherUnit != NULL && getDomainType() == DOMAIN_LAND && (pNeighborhood != NULL || !bQuickAndDirty))
 		{
 			if (!pOtherUnit->isBarbarian() && !GET_PLAYER(pOtherUnit->getOwner()).isMinorCiv() && pOtherUnit->getOwner() != NO_PLAYER)
 			{
@@ -17612,12 +17647,14 @@ int CvUnit::GetMaxRangedCombatStrength(const CvUnit* pOtherUnit, const CvCity* p
 			iModifier += cityAttackModifier();
 
 			// City is blockaded?
-			// a caller with a neighborhood record applies blockade and sappers itself
+			// a caller with a neighborhood record applies blockade itself
 			if (!pNeighborhood && pCity->IsBlockadedWaterAndLand())
 				iModifier += max(0, /*0 in CP, 20 in VP*/ GD_INT_GET(BLOCKADED_CITY_ATTACK_MODIFIER));
 
 			// Nearby unit sapping this city
-			if (!pNeighborhood)
+			if (pNeighborhood)
+				iModifier += pNeighborhood->iSapper;
+			else
 				iModifier += kPlayer.GetAreaEffectModifier(AE_SAPPER, NO_DOMAIN, pOtherPlot);
 
 			//bonus for attacking same unit over and over in a turn?
@@ -24111,14 +24148,16 @@ int CvUnit::GetGiveDefenseModToUnit() const
 	ResolveGiveAuras(plot(), auras);
 	return auras.iDefense;
 }
-int CvUnit::GetHealEnemyTerritoryFromNearbyUnit() const
+int CvUnit::GetHealEnemyTerritoryFromNearbyUnit(const CvPlot* pAtPlot) const
 {
 	VALIDATE_OBJECT();
 	int iRange = 0;
 	int iHeal = 0;
-	if (plot() == NULL)
+	if (pAtPlot == NULL)
 	{
-		return 0;
+		pAtPlot = plot();
+		if (pAtPlot == NULL)
+			return 0;
 	}
 
 	CvPlayer& kPlayer = GET_PLAYER(getOwner());
@@ -24127,14 +24166,14 @@ int CvUnit::GetHealEnemyTerritoryFromNearbyUnit() const
 	{
 		//first quick check with a large, fixed distance
 		CvPlot* pUnitPlot = GC.getMap().plotByIndexUnchecked(it->second);
-		if (plotDistance(pUnitPlot->getX(), pUnitPlot->getY(), getX(), getY()) > 4)
+		if (plotDistance(pUnitPlot->getX(), pUnitPlot->getY(), pAtPlot->getX(), pAtPlot->getY()) > 4)
 			continue;
 
 		CvUnit* pUnit = kPlayer.getUnit(it->first);
 		if (pUnit && pUnit->getNearbyHealEnemyTerritory() != 0 && pUnit != this)
 		{
 			iRange = pUnit->GetNearbyUnitPromotionsRange();
-			if (plotDistance(getX(), getY(), pUnit->getX(), pUnit->getY()) <= iRange)
+			if (plotDistance(pAtPlot->getX(), pAtPlot->getY(), pUnit->getX(), pUnit->getY()) <= iRange)
 			{
 				if (pUnit->getGiveDomain() != NO_DOMAIN && (pUnit->getGiveDomain() == getDomainType()))
 				{
@@ -24145,14 +24184,16 @@ int CvUnit::GetHealEnemyTerritoryFromNearbyUnit() const
 	}
 	return iHeal;
 }
-int CvUnit::GetHealNeutralTerritoryFromNearbyUnit() const
+int CvUnit::GetHealNeutralTerritoryFromNearbyUnit(const CvPlot* pAtPlot) const
 {
 	VALIDATE_OBJECT();
 		int iRange = 0;
 	int iHeal = 0;
-	if (plot() == NULL)
+	if (pAtPlot == NULL)
 	{
-		return 0;
+		pAtPlot = plot();
+		if (pAtPlot == NULL)
+			return 0;
 	}
 
 	CvPlayer& kPlayer = GET_PLAYER(getOwner());
@@ -24161,14 +24202,14 @@ int CvUnit::GetHealNeutralTerritoryFromNearbyUnit() const
 	{
 		//first quick check with a large, fixed distance
 		CvPlot* pUnitPlot = GC.getMap().plotByIndexUnchecked(it->second);
-		if (plotDistance(pUnitPlot->getX(), pUnitPlot->getY(), getX(), getY()) > 4)
+		if (plotDistance(pUnitPlot->getX(), pUnitPlot->getY(), pAtPlot->getX(), pAtPlot->getY()) > 4)
 			continue;
 
 		CvUnit* pUnit = kPlayer.getUnit(it->first);
 		if (pUnit && pUnit->getNearbyHealNeutralTerritory() != 0 && pUnit != this)
 		{
 			iRange = pUnit->GetNearbyUnitPromotionsRange();
-			if (plotDistance(getX(), getY(), pUnit->getX(), pUnit->getY()) <= iRange)
+			if (plotDistance(pAtPlot->getX(), pAtPlot->getY(), pUnit->getX(), pUnit->getY()) <= iRange)
 			{
 				if (pUnit->getGiveDomain() != NO_DOMAIN && (pUnit->getGiveDomain() == getDomainType()))
 				{
@@ -24179,14 +24220,16 @@ int CvUnit::GetHealNeutralTerritoryFromNearbyUnit() const
 	}
 	return iHeal;
 }
-int CvUnit::GetHealFriendlyTerritoryFromNearbyUnit() const
+int CvUnit::GetHealFriendlyTerritoryFromNearbyUnit(const CvPlot* pAtPlot) const
 {
 	VALIDATE_OBJECT();
 	int iRange = 0;
 	int iHeal = 0;
-	if (plot() == NULL)
+	if (pAtPlot == NULL)
 	{
-		return 0;
+		pAtPlot = plot();
+		if (pAtPlot == NULL)
+			return 0;
 	}
 
 	CvPlayer& kPlayer = GET_PLAYER(getOwner());
@@ -24195,14 +24238,14 @@ int CvUnit::GetHealFriendlyTerritoryFromNearbyUnit() const
 	{
 		//first quick check with a large, fixed distance
 		CvPlot* pUnitPlot = GC.getMap().plotByIndexUnchecked(it->second);
-		if (plotDistance(pUnitPlot->getX(), pUnitPlot->getY(), getX(), getY()) > 4)
+		if (plotDistance(pUnitPlot->getX(), pUnitPlot->getY(), pAtPlot->getX(), pAtPlot->getY()) > 4)
 			continue;
 
 		CvUnit* pUnit = kPlayer.getUnit(it->first);
 		if (pUnit && pUnit->getNearbyHealFriendlyTerritory() != 0 && pUnit != this)
 		{
 			iRange = pUnit->GetNearbyUnitPromotionsRange();
-			if (plotDistance(getX(), getY(), pUnit->getX(), pUnit->getY()) <= iRange)
+			if (plotDistance(pAtPlot->getX(), pAtPlot->getY(), pUnit->getX(), pUnit->getY()) <= iRange)
 			{
 				if (pUnit->getGiveDomain() != NO_DOMAIN && (pUnit->getGiveDomain() == getDomainType()))
 				{
@@ -32099,10 +32142,17 @@ int CvUnit::GetWithdrawChance(const CvUnit& attacker, int iAttackerMoves) const
 	if (iWithdrawChance == 0)
 		return 0;
 
-	int iNumFallBackPlotsAvailable = GetNumFallBackPlotsAvailable(attacker);
+	return GetWithdrawChanceForExits(GetNumFallBackPlotsAvailable(attacker),
+		iAttackerMoves >= 0 ? iAttackerMoves : attacker.baseMoves(attacker.isEmbarked()));
+}
+
+// The withdrawal chance for a number of open retreat directions, shared by live and planned boards
+int CvUnit::GetWithdrawChanceForExits(int iNumFallBackPlotsAvailable, int iAttackerMovementRange) const
+{
+	int iWithdrawChance = getExtraWithdrawal();
 
 	if (iNumFallBackPlotsAvailable == 0)
-		return 0;	
+		return 0;
 
 	if (MOD_BALANCE_VP)
 	{
@@ -32112,7 +32162,6 @@ int CvUnit::GetWithdrawChance(const CvUnit& attacker, int iAttackerMoves) const
 	{
 		// Does attacker have a greater speed than defender? Reduce withdrawal chance for each point the attacker is faster
 		int iDefenderMovementRange = baseMoves(isEmbarked());
-		int iAttackerMovementRange = iAttackerMoves >= 0 ? iAttackerMoves : attacker.baseMoves(attacker.isEmbarked());
 		if (iAttackerMovementRange > iDefenderMovementRange)
 			iWithdrawChance += (/*-20*/ GD_INT_GET(WITHDRAW_MOD_ENEMY_MOVES) * (iAttackerMovementRange - iDefenderMovementRange));
 
@@ -35139,6 +35188,31 @@ int SCombatNeighborhood::scanNeighbors(const CvCombatPlacement& placement, SNeig
 	return iFlank;
 }
 
+// The strongest area effect one owner's providers put on a plot, with each provider where the placement puts it. As in
+// the area effect cache, leadership serves only the provider's own domain and stops while the provider is embarked; a
+// caller passes NO_DOMAIN for an effect that serves every domain.
+int GetPlacedAreaEffect(const CvCombatPlacement& placement, PlayerTypes eOwner, AreaEffectType eType, DomainTypes eDomain, const CvPlot* pTestPlot)
+{
+	const CvPlayer& kPlayer = GET_PLAYER(eOwner);
+	const vector<SAreaEffectUnitInfo>& providers = kPlayer.GetAreaEffectUnits();
+	int iResult = MIN_INT;
+	for (vector<SAreaEffectUnitInfo>::const_iterator itP = providers.begin(); itP != providers.end(); ++itP)
+	{
+		if ((eType == AE_GREAT_GENERAL ? itP->iLeadershipModifier : itP->iSapperModifier) == 0)
+			continue;
+
+		const CvUnit* pProvider = kPlayer.getUnit(itP->iUnitID);
+		SPlacedUnit placed;
+		if (!pProvider || !placement.locate(pProvider, placed))
+			continue;
+		if (eDomain != NO_DOMAIN && (placed.bEmbarked || pProvider->getDomainType() != eDomain))
+			continue;
+
+		iResult = std::max(iResult, itP->GetModifierAt(eType, plotDistance(*placed.pPlot, *pTestPlot)));
+	}
+	return iResult == MIN_INT ? 0 : iResult;
+}
+
 // Fills a side's aura and nearby-class terms. The attacker's own auras come from the placement. The defender's reverse
 // general uses cached candidates with placement and range checked per record. The defender's own auras and the reverse
 // general on the attacker use cached providers the search doesn't move, with survival checked per record.
@@ -35147,6 +35221,9 @@ void SCombatNeighborhood::fillAuras(const CvCombatPlacement& placement, SNeighbo
 {
 	side.bNearbyClass = pUnit->getNearbyUnitClassBonus() != 0 &&
 		pUnit->IsNearbyUnitClassPresent(pUnit->getCombatBonusFromNearbyUnitClass(), pUnit->getNearbyUnitClassBonusRange(), pPlot, &placement);
+
+	side.iLeadership = pUnit->IsIgnoreGreatGeneralBenefit() ? 0 :
+		static_cast<short>(GetPlacedAreaEffect(placement, pUnit->getOwner(), AE_GREAT_GENERAL, pUnit->getDomainType(), pPlot));
 
 	if (bAttacking)
 	{
@@ -35168,6 +35245,52 @@ void SCombatNeighborhood::fillAuras(const CvCombatPlacement& placement, SNeighbo
 	}
 }
 
+// Whether a unit cannot move onto a tile holding the given units. Terrain and territory come from the real board.
+bool SNeighborhoodCache::blocksRetreat(const CvUnit* unit, const CvPlot* dest, const std::vector<SPlacedUnit>& units, int flags)
+{
+	const bool standard = flags == (CvUnit::MOVEFLAG_DESTINATION | CvUnit::MOVEFLAG_NO_EMBARK);
+	if (standard)
+	{
+		const std::vector<SPlacedUnit>& board = getBoardUnits(dest);
+		bool same = board.size() == units.size();
+		for (size_t i = 0; same && i < units.size(); ++i)
+		{
+			bool found = false;
+			for (size_t j = 0; !found && j < board.size(); ++j)
+				found = board[j].pUnit == units[i].pUnit;
+			same = found;
+		}
+		// the plan left this tile as it is, so the live check applies unchanged
+		if (same)
+			return isMoveBlocked(unit, dest, true);
+	}
+
+	// terrain, territory and cities come from the live check with unit checks off; the planned units on the
+	// tile then go through the live per-unit rules for stacking and for enemies the unit can see
+	if (standard ? isMoveBlocked(unit, dest, false) :
+		!unit->canMoveInto(*dest, flags | CvUnit::MOVEFLAG_IGNORE_STACKING_SELF | CvUnit::MOVEFLAG_IGNORE_ENEMIES))
+		return true;
+
+	const TeamTypes team = unit->getTeam();
+	const bool visible = dest->isVisible(team);
+	const bool checkEnemies = visible || !unit->isHuman(ISHUMAN_AI_UNITS) || unit->isEmbarked();
+	if (checkEnemies && dest->isEnemyCity(*unit))
+		return true;
+
+	int stacked = 0;
+	for (size_t i = 0; i < units.size(); ++i)
+	{
+		const CvUnit* other = units[i].pUnit;
+		if (visible && CvPlot::IsEnemyUnitFor(other, team, /*bCombatOnly*/ true))
+			return true;
+		if (checkEnemies && (unit->isEmbarked() || dest->needsEmbarkation(unit)) && GET_TEAM(team).isAtWar(other->getTeam()))
+			return true;
+		if (unit->IsCombatUnit() && !unit->IsStackingUnit() && unit->IsStackingConflict(other, dest))
+			++stacked;
+	}
+	return (flags & CvUnit::MOVEFLAG_DESTINATION) && !unit->IsCivilianUnit() && stacked >= dest->getUnitLimit();
+}
+
 // Whether the defender has no retreat tile away from the attacker, as CvUnit::GetNumFallBackPlotsAvailable returning 0,
 // with the units on each tile taken from the placement. Terrain and territory still come from the real board.
 bool SCombatNeighborhood::isDefenderTrapped(const CvCombatPlacement& placement, SNeighborhoodCache& cache, const CvUnit* pDefender, const CvPlot* pDefenderPlot,
@@ -35178,7 +35301,6 @@ bool SCombatNeighborhood::isDefenderTrapped(const CvCombatPlacement& placement, 
 		return true;
 
 	std::vector<SPlacedUnit>& units = cache.scratch;
-	TeamTypes eTeam = pDefender->getTeam();
 
 	DirectionTypes eAttackDirection = directionXY(pAttackerPlot, pDefenderPlot);
 	int iBiases[3] = { 0,-1,1 };
@@ -35190,46 +35312,7 @@ bool SCombatNeighborhood::isDefenderTrapped(const CvCombatPlacement& placement, 
 			return false;
 
 		placement.getUnitsAt(pDestPlot, units);
-		const std::vector<SPlacedUnit>& realUnits = cache.getBoardUnits(pDestPlot);
-		bool bSameUnits = units.size() == realUnits.size();
-		for (size_t j = 0; j < units.size() && bSameUnits; j++)
-		{
-			bool bFound = false;
-			for (size_t k = 0; k < realUnits.size() && !bFound; k++)
-				bFound = realUnits[k].pUnit == units[j].pUnit;
-			bSameUnits = bFound;
-		}
-
-		bool bBlocked = false;
-		if (bSameUnits)
-		{
-			// the plan left this tile as it is, so the live check applies unchanged
-			bBlocked = cache.isMoveBlocked(pDefender, pDestPlot, true);
-		}
-		else
-		{
-			// terrain, territory and cities come from the live check with unit checks off; the planned units on the
-			// tile then go through the live per-unit rules for stacking and for enemies the defender can see
-			bBlocked = cache.isMoveBlocked(pDefender, pDestPlot, false);
-
-			bool bSeesUnits = !pDefender->isHuman(ISHUMAN_AI_UNITS) || pDestPlot->isVisible(eTeam);
-			if (!bBlocked && bSeesUnits && pDestPlot->isEnemyCity(*pDefender))
-				bBlocked = true;
-
-			int iStacked = 0;
-			for (size_t j = 0; j < units.size() && !bBlocked; j++)
-			{
-				const CvUnit* pLoopUnit = units[j].pUnit;
-				if (bSeesUnits && pDestPlot->isVisible(eTeam) && CvPlot::IsEnemyUnitFor(pLoopUnit, eTeam, /*bCombatOnly*/ true))
-					bBlocked = true;
-				else if (pDefender->IsCombatUnit() && !pDefender->IsStackingUnit() && pDefender->IsStackingConflict(pLoopUnit, pDestPlot))
-					iStacked++;
-			}
-			if (!bBlocked && !pDefender->IsCivilianUnit() && iStacked >= pDestPlot->getUnitLimit())
-				bBlocked = true;
-		}
-
-		if (!bBlocked)
+		if (!cache.blocksRetreat(pDefender, pDestPlot, units, CvUnit::MOVEFLAG_DESTINATION | CvUnit::MOVEFLAG_NO_EMBARK))
 			return false;
 	}
 	return true;
@@ -35268,6 +35351,9 @@ void SCombatNeighborhood::build(const CvCombatPlacement& placement, const CvUnit
 		fillAuras(placement, cache, pAttacker, pAttackerPlot, true, sides[ATTACKER]);
 		cache.rememberHeldAttackerSide(pAttacker, pAttackerPlot->GetPlotIndex(), sides[ATTACKER]);
 	}
+	// A sapper near an attacked city helps the attacker; a city attack needs no defender unit.
+	if (pDefenderPlot->isCity())
+		iSapper = static_cast<short>(GetPlacedAreaEffect(placement, pAttacker->getOwner(), AE_SAPPER, NO_DOMAIN, pDefenderPlot));
 	if (!pDefender)
 		return;
 
