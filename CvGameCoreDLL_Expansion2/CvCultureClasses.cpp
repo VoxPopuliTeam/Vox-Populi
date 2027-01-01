@@ -4987,13 +4987,14 @@ void CvPlayerCulture::DoPublicOpinion()
 				if (MOD_BALANCE_VP)
 				{
 					//Only for popular+ civs.
-					if (iTheirInfluenceLevel > (int)INFLUENCE_LEVEL_FAMILIAR)
+					if (iTheirInfluenceLevel < (int)INFLUENCE_LEVEL_POPULAR)
 					{
-						//INFLUENCE_TREND_RISING = 1, INFLUENCE_TREND_STATIC = 0, INFLUENCE_TREND_FALLING = -1
-
-						iTheirInfluenceLevel -= (int)(kPlayer.GetCulture()->GetInfluenceTrend(m_pPlayer->GetID())) - 1;
-						iOurInfluenceLevel -= (int)(m_pPlayer->GetCulture()->GetInfluenceTrend((PlayerTypes)iLoopPlayer)) - 1;
+						continue;
 					}
+					//INFLUENCE_TREND_RISING = 1, INFLUENCE_TREND_STATIC = 0, INFLUENCE_TREND_FALLING = -1
+
+					iTheirInfluenceLevel -= (int)(kPlayer.GetCulture()->GetInfluenceTrend(m_pPlayer->GetID())) - 1;
+					iOurInfluenceLevel -= (int)(m_pPlayer->GetCulture()->GetInfluenceTrend((PlayerTypes)iLoopPlayer)) - 1;
 				}
 
 				iCulturalDominanceOverUs = max(0, iTheirInfluenceLevel) - max(0, iOurInfluenceLevel);
