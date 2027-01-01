@@ -478,6 +478,7 @@
     <File md5="20D0863DB17ED978E5ED9E42664A3F8C" import="1">Core Files/Overrides/EspionageOverview.lua</File>
     <File md5="5965201A71E00881AB8639C5D6A79A04" import="1">Core Files/Overrides/EspionageOverview.xml</File>
     <File md5="D8A8BB74144BC653D26E1A07D7A9717E" import="1">Core Files/Overrides/GPList.lua</File>
+    <File md5="9B93768ECFC650825EF66A717F3DDA30" import="1">Core Files/Overrides/GPList.xml</File>
     <File md5="A0B9DBA07F98E3B8D050AAD5A247EFCB" import="1">Core Files/Overrides/HappinessInfo.lua</File>
     <File md5="3F0909308CAEA0B4F8CD7073E4DF6047" import="1">Core Files/Overrides/HappinessInfo.xml</File>
     <File md5="4835BCD74F2D08517B7002E4B6069624" import="1">Core Files/Overrides/Includes/FLuaVector.lua</File>
@@ -739,6 +740,7 @@
     <File md5="3993322327728B69B44A59FEEC05ABC9" import="1">Kit/FP/CPK.FP.Void.lua</File>
     <File md5="175F2EBB8FA726D7924EB24F863BA70A" import="1">Kit/Math/CPK.Math.Clamp.lua</File>
     <File md5="31585A9C176BCC617AB796689D96362E" import="1">Kit/Math/CPK.Math.Lerp.lua</File>
+    <File md5="71B49D652908F9457B22BE5A8D305D8B" import="1">Kit/Math/CPK.Math.RatioOf.lua</File>
     <File md5="3459D0B19E016946254A12B5CE5944C1" import="1">Kit/Math/CPK.Math.Round.lua</File>
     <File md5="13253AD667D284FD59AF9D74A72A065A" import="1">Kit/Misc/CPK.Misc.AsPercentage.lua</File>
     <File md5="2F1CBE77CF4739EE08FEB7F92B955B9E" import="1">Kit/Misc/CPK.Misc.CustomModOptionEnabled.lua</File>
