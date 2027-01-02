@@ -821,14 +821,39 @@ size_t CvMilitaryAI::UpdateAttackTargets()
 	m_potentialAttackTargets.clear();
 	m_exposedCities.clear();
 
+	if (m_pPlayer->getNumCities() == 0)
+		return 0;
+
+	// All muster cities and both domains use the same set of revealed targets.
+	vector<CvPlot*> vPotentialTargets;
+	for (int iPlayer = 0; iPlayer < MAX_PLAYERS; ++iPlayer)
+	{
+		CvPlayer& kLoopPlayer = GET_PLAYER((PlayerTypes)iPlayer);
+
+		//skip teammates and allied city states
+		if (kLoopPlayer.getTeam() == m_pPlayer->getTeam())
+			continue;
+		if (kLoopPlayer.GetMinorCivAI()->GetAlly() == m_pPlayer->GetID())
+			continue;
+
+		//don't need to filter for coastal cities, pathfinder will sort it out
+		int iCity = 0;
+		for (CvCity* pDestCity = kLoopPlayer.firstCity(&iCity); pDestCity != NULL; pDestCity = kLoopPlayer.nextCity(&iCity))
+			if (pDestCity->plot()->isCity() && pDestCity->plot()->isAdjacentRevealed(m_pPlayer->getTeam())) //idiot proofing
+				vPotentialTargets.push_back(pDestCity->plot());
+	}
+
+	if (vPotentialTargets.empty())
+		return 0;
+
 	vector<OptionWithScore<CvAttackTarget>> vAttackOptions;
 	vector<OptionWithScore<CvAttackTarget>> vDefenseOptions;
 
 	int iCityLoop = 0;
 	for (CvCity* pMusterCity = m_pPlayer->firstCity(&iCityLoop); pMusterCity != NULL; pMusterCity = m_pPlayer->nextCity(&iCityLoop))
 	{
-		map<int, SPath> landpaths = GetArmyPathsFromCity(pMusterCity, false);
-		map<int, SPath> waterpaths = GetArmyPathsFromCity(pMusterCity, true);
+		map<int, SPath> landpaths = GetArmyPathsFromCity(pMusterCity, false, vPotentialTargets);
+		map<int, SPath> waterpaths = GetArmyPathsFromCity(pMusterCity, true, vPotentialTargets);
 
 		//first filter land targets
 		for (map<int, SPath>::iterator it = landpaths.begin(); it != landpaths.end(); ++it)
@@ -968,26 +993,8 @@ size_t CvMilitaryAI::UpdateAttackTargets()
 	return m_potentialAttackTargets.size();
 }
 
-map<int, SPath> CvMilitaryAI::GetArmyPathsFromCity(CvCity* pMusterCity, bool bWater)
+map<int, SPath> CvMilitaryAI::GetArmyPathsFromCity(CvCity* pMusterCity, bool bWater, const vector<CvPlot*>& vPotentialTargets)
 {
-	vector<CvPlot*> vPotentialTargets;
-	for (int iPlayer = 0; iPlayer < MAX_PLAYERS; ++iPlayer)
-	{
-		CvPlayer& kLoopPlayer = GET_PLAYER((PlayerTypes)iPlayer);
-
-		//skip teammates and allied city states
-		if (kLoopPlayer.getTeam() == m_pPlayer->getTeam())
-			continue;
-		if (kLoopPlayer.GetMinorCivAI()->GetAlly() == m_pPlayer->GetID())
-			continue;
-
-		//don't need to filter for coastal cities, pathfinder will sort it out
-		int iCity = 0;
-		for (CvCity* pDestCity = kLoopPlayer.firstCity(&iCity); pDestCity != NULL; pDestCity = kLoopPlayer.nextCity(&iCity))
-			if (pDestCity->plot()->isCity() && pDestCity->plot()->isAdjacentRevealed(m_pPlayer->getTeam())) //idiot proofing
-				vPotentialTargets.push_back(pDestCity->plot());
-	}
-
 	//re-use trade route distance to get an era-appropriate max distance
 	int iMaxNormDist = m_pPlayer->GetTrade()->GetTradeRouteRange(bWater?DOMAIN_SEA:DOMAIN_LAND, pMusterCity);
 	SPathFinderUserData data(m_pPlayer->GetID(), bWater?PT_ARMY_WATER:PT_ARMY_LAND, NO_PLAYER, INT_MAX);
