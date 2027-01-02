@@ -2816,8 +2816,9 @@ bool CvHomelandAI::ExecuteExplorerMoves(CvUnit* pUnit)
 		args->Push(pUnit->getOwner());
 		args->Push(pUnit->GetID());
 
+		// True if any script took the unit. A hook would only return the answer of the scripts that started listening last.
 		bool bResult = false;
-		LuaSupport::CallHook(pkScriptSystem, "UnitGetSpecialExploreTarget", args.get(), bResult);
+		LuaSupport::CallTestAny(pkScriptSystem, "UnitGetSpecialExploreTarget", args.get(), bResult);
 
 		if (bResult)
 			return true;
