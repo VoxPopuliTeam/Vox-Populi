@@ -7335,9 +7335,9 @@ CvPlot* HomelandAIHelpers::GetPlotForEmbassy(CvUnit* pUnit, CvCity* pCity)
 	// Is there an available spot for us to build on?
 	BuildTypes eEmbassyBuild = (BuildTypes)GC.getInfoTypeForString("BUILD_EMBASSY");
 
-	std::set<int> siPlots = pCity->GetPlotList();
+	const std::vector<int>& viPlots = pCity->GetPlotList();
 	WeightedPlotVector aBestPlotList;
-	for (std::set<int>::const_iterator it = siPlots.begin(); it != siPlots.end(); ++it)
+	for (std::vector<int>::const_iterator it = viPlots.begin(); it != viPlots.end(); ++it)
 	{
 		CvPlot* pLoopPlot = GC.getMap().plotByIndex(*it);
 		// Don't be captured but allow some fog danger

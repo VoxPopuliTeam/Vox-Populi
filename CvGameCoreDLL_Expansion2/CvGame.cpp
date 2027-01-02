@@ -47,6 +47,9 @@
 // CoCreateGuid is exported from ole32.dll (ole32.lib is already linked).
 extern "C" __declspec(dllimport) long __stdcall CoCreateGuid(GUID* pguid);
 
+// For savegame version mismatch warning dialog.
+extern "C" __declspec(dllimport) int __stdcall MessageBoxA(void* hWnd, const char* lpText, const char* lpCaption, unsigned int uType);
+
 // SQLite statistics logging
 #include "SqliteLogger.h"
 
@@ -11065,6 +11068,40 @@ void CvGame::Read(FDataStream& kStream)
 		CUSTOMLOG("Savefile was generated from gamecore version %s", save_gamecore_version.c_str());
 		if (strcmp(save_gamecore_version.c_str(), CURRENT_GAMECORE_VERSION)!=0)
 			CUSTOMLOG("----> Potential savefile format mismatch, gamecore is version %s!", CURRENT_GAMECORE_VERSION);
+
+		// Show warning dialog if both save and current versions are known
+		const bool bSaveKnown = strcmp(save_gamecore_version.c_str(), "Unknown - Git Not Found") != 0
+			&& strcmp(save_gamecore_version.c_str(), "Unknown - Not Git Repo") != 0;
+		const bool bCurrentKnown = strcmp(CURRENT_GAMECORE_VERSION, "Unknown - Git Not Found") != 0
+			&& strcmp(CURRENT_GAMECORE_VERSION, "Unknown - Not Git Repo") != 0;
+
+		if (bSaveKnown && bCurrentKnown && save_gamecore_version != CURRENT_GAMECORE_VERSION)
+		{
+			char szWarning[1024];
+			_snprintf_s(szWarning, _countof(szWarning), _TRUNCATE,
+				"WARNING: Savegame version mismatch!\n\n"
+				"The savegame was created with version:\n"
+				"  %s\n\n"
+				"This DLL is version:\n"
+				"  %s\n\n"
+				"Loading this savegame may crash or cause corruption.\n\n"
+				"OK - Continue loading\n"
+				"Cancel - Exit to desktop",
+				save_gamecore_version.c_str(), CURRENT_GAMECORE_VERSION);
+
+			// Windows MessageBox constants (from winuser.h)
+			const unsigned int MB_OKCANCEL = 0x00000001L;
+			const unsigned int MB_ICONWARNING = 0x00000030L;
+			const unsigned int MB_SYSTEMMODAL = 0x00001000L;
+			const unsigned int MB_SETFOREGROUND = 0x00010000L;
+			const int IDOK = 1;
+
+			const int nResult = MessageBoxA(NULL, szWarning, "Savegame Version Mismatch",
+				MB_OKCANCEL | MB_ICONWARNING | MB_SYSTEMMODAL | MB_SETFOREGROUND);
+
+			if (nResult != IDOK)
+				TerminateProcess(GetCurrentProcess(), 1);
+		}
 
 		// MAX_MAJOR_CIVS of the build that made the save, in the low byte under a fixed tag. A save from before this
 		// field has game data here instead, which never carries the tag: its count is unknown (-1).

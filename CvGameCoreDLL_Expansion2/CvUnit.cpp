@@ -8485,25 +8485,25 @@ bool CvUnit::canAirliftAt(const CvPlot* pPlot, int iX, int iY, bool bIgnoreMoves
 {
 	VALIDATE_OBJECT();
 	const CvPlot* pFromPlot = getAirliftFromPlot(pPlot, bIgnoreMoves);
-	
 	if(pFromPlot == NULL)
 		return false;
 
 	CvPlot* pTargetPlot = GC.getMap().plot(iX, iY);
-	if (pPlot == pTargetPlot)
+	if (pTargetPlot == NULL || pTargetPlot==pFromPlot)
 		return false;
 
 	int iMoveFlags = CvUnit::MOVEFLAG_DESTINATION;
 	if(!pTargetPlot || !canMoveInto(*pTargetPlot, iMoveFlags) || pTargetPlot->isWater())
-	{
 		return false;
-	}
 
-	const CvPlot* pToPlot = getAirliftToPlot(pTargetPlot, pFromPlot->isCity());
+	const CvPlot* pToPlot = getAirliftToPlot(pTargetPlot, true);
 	if(pToPlot == NULL)
 		return false;
 
-	if (pToPlot == pFromPlot)
+	//do not allow airlift from a city to itself
+	CvCity* pFromCity = pFromPlot->getPlotCity() ? pFromPlot->getPlotCity() : pFromPlot->GetAdjacentCity();
+	CvCity* pToCity = pToPlot->getPlotCity() ? pToPlot->getPlotCity() : pToPlot->GetAdjacentCity();
+	if (pFromCity && pToCity && pFromCity == pToCity)
 		return false;
 
 	// No enemy units adjacent
@@ -8514,9 +8514,7 @@ bool CvUnit::canAirliftAt(const CvPlot* pPlot, int iX, int iY, bool bIgnoreMoves
 		{
 			CvUnit* pDefender = pAdjacentPlot->getBestDefender(NO_PLAYER, getOwner(), NULL, true);
 			if (pDefender)
-			{
 				return false;
-			}
 		}
 	}
 
@@ -8710,45 +8708,32 @@ bool CvUnit::canSealiftAt(const CvPlot* pPlot, int iX, int iY, bool bIgnoreMoves
 {
 	VALIDATE_OBJECT();
 	const CvPlot* pFromPlot = getSealiftFromPlot(pPlot, bIgnoreMoves);
-	
 	if(pFromPlot == NULL)
 		return false;
 
 	CvPlot* pTargetPlot = GC.getMap().plot(iX, iY);
-	if (pPlot == pTargetPlot)
+	if (pTargetPlot == NULL || pTargetPlot==pFromPlot)
 		return false;
 
 	int iMoveFlags = CvUnit::MOVEFLAG_DESTINATION;
 	if(!pTargetPlot || !canMoveInto(*pTargetPlot, iMoveFlags) || pTargetPlot->isWater())
-	{
 		return false;
-	}
 
-	const CvPlot* pToPlot = getSealiftToPlot(pTargetPlot, pFromPlot->isCity());
+	const CvPlot* pToPlot = getSealiftToPlot(pTargetPlot, true);
 	if(pToPlot == NULL)
 		return false;
 
-	if (pToPlot == pFromPlot)
+	//do not allow sealift from a city to itself
+	CvCity* pFromCity = pFromPlot->getPlotCity() ? pFromPlot->getPlotCity() : pFromPlot->GetAdjacentCity();
+	CvCity* pToCity = pToPlot->getPlotCity() ? pToPlot->getPlotCity() : pToPlot->GetAdjacentCity();
+	if (pFromCity && pToCity && pFromCity == pToCity)
 		return false;
 
 	// We have valid endpoints, but are the cities connected by water?
-	CvCity* pCurrentCity = pFromPlot->getPlotCity();  // the origin city should be on this plot
-	if (pCurrentCity == NULL)
-	{
-		pCurrentCity = pFromPlot->GetAdjacentCity();  
-	}
-	CvCity* pTargetCity = pToPlot->getPlotCity();  // the target city might not be this plot specifically
-	if (pTargetCity == NULL)
-	{
-		// to get here, getSealiftToPlot cannot have failed. so this must populate correctly
-		pTargetCity = pToPlot->GetAdjacentCity();  
-	}
-	CvPlayer& kPlayer = GET_PLAYER(pCurrentCity->getOwner());
-	bool bWaterConnection = kPlayer.GetCityConnections()->AreCitiesDirectlyConnected(pCurrentCity, pTargetCity, CvCityConnections::CONNECTION_ANY_WATER);
+	CvPlayer& kPlayer = GET_PLAYER(pFromCity->getOwner());
+	bool bWaterConnection = kPlayer.GetCityConnections()->AreCitiesDirectlyConnected(pFromCity, pToCity, CvCityConnections::CONNECTION_ANY_WATER);
 	if (!bWaterConnection)
-	{
 		return false;
-	}
 
 	// No enemy units adjacent
 	for(int iI = 0; iI < NUM_DIRECTION_TYPES; ++iI)
@@ -8758,9 +8743,7 @@ bool CvUnit::canSealiftAt(const CvPlot* pPlot, int iX, int iY, bool bIgnoreMoves
 		{
 			CvUnit* pDefender = pAdjacentPlot->getBestDefender(NO_PLAYER, getOwner(), NULL, true);
 			if (pDefender)
-			{
 				return false;
-			}
 		}
 	}
 
@@ -9320,8 +9303,8 @@ bool CvUnit::changeTradeUnitHomeCity(int iX, int iY)
 }
 
 //	--------------------------------------------------------------------------------
-bool CvUnit::canChangeAdmiralPort(const CvPlot* pPlot) const
-{\
+bool CvUnit::canChangePort(const CvPlot* pPlot) const
+{
 	if (!m_pUnitInfo->IsCanChangePort())
 	{
 		return false;
@@ -9352,9 +9335,9 @@ bool CvUnit::canChangeAdmiralPort(const CvPlot* pPlot) const
 }
 
 //	--------------------------------------------------------------------------------
-bool CvUnit::canChangeAdmiralPortAt(const CvPlot* pPlot, int iX, int iY) const
+bool CvUnit::canChangePortAt(const CvPlot* pPlot, int iX, int iY) const
 {
-	if (!canChangeAdmiralPort(pPlot))
+	if (!canChangePort(pPlot))
 	{
 		return false;
 	}
@@ -9412,7 +9395,7 @@ bool CvUnit::canChangeAdmiralPortAt(const CvPlot* pPlot, int iX, int iY) const
 //	--------------------------------------------------------------------------------
 bool CvUnit::changeAdmiralPort(int iX, int iY)
 {
-	if (!canChangeAdmiralPortAt(plot(), iX, iY))
+	if (!canChangePortAt(plot(), iX, iY))
 	{
 		return false;
 	}
@@ -9962,8 +9945,8 @@ bool CvUnit::sellExoticGoods()
 				if (!pCapital)
 					continue;
 
-				std::set<int> siPlots = pCapital->GetPlotList();
-				for (std::set<int>::const_iterator it = siPlots.begin(); it != siPlots.end(); ++it)
+				const std::vector<int>& viPlots = pCapital->GetPlotList();
+				for (std::vector<int>::const_iterator it = viPlots.begin(); it != viPlots.end(); ++it)
 				{
 					CvPlot* pLoopPlot = GC.getMap().plotByIndex(*it);
 					if (!pLoopPlot || pLoopPlot->getOwner() != ePlotOwner || pLoopPlot->isCity() || pLoopPlot->isWater())

@@ -352,7 +352,7 @@ public:
 	std::set<int> GetAccomplishmentsWithBonuses() const;
 	void AddToAccomplishmentsWithBonuses(AccomplishmentTypes eAccomplishment);
 
-	const std::set<int>& GetPlotList() const;
+	const std::vector<int>& GetPlotList() const;
 	void AddToPlotList(CvPlot* pPlot);
 	void RemoveFromPlotList(CvPlot* pPlot);
 
@@ -1986,7 +1986,7 @@ protected:
 	std::vector<int> m_aiBaseYieldRateFromLeague;
 	int m_iTotalScienceyAid;
 	int m_iTotalArtsyAid;
-	std::set<int> m_siPlots;
+	std::vector<int> m_viPlots; //ordered by ownership duration
 	std::set<int> m_siAccomplishmentsWithBonuses;
 	std::vector<int> m_aiChangeGrowthExtraYield;
 	std::vector<int> m_aiYieldFromPassingTR;
@@ -2400,7 +2400,7 @@ SYNC_ARCHIVE_VAR(std::vector<int>, m_aiBaseYieldRateFromSpecialists)
 SYNC_ARCHIVE_VAR(std::vector<int>, m_aiBaseYieldRateFromMisc)
 SYNC_ARCHIVE_VAR(std::vector<int>, m_aiBaseYieldRatePermanentWLTKDTimes100)
 SYNC_ARCHIVE_VAR(std::vector<int>, m_aiBaseYieldRateFromLeague)
-SYNC_ARCHIVE_VAR(std::set<int>, m_siPlots)
+SYNC_ARCHIVE_VAR(std::vector<int>, m_viPlots)
 SYNC_ARCHIVE_VAR(std::set<int>, m_siAccomplishmentsWithBonuses)
 SYNC_ARCHIVE_VAR(int, m_iTotalScienceyAid)
 SYNC_ARCHIVE_VAR(int, m_iTotalArtsyAid)

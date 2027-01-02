@@ -115,10 +115,6 @@ CvAStar::CvAStar()
       m_iBasicPlotCost(1),
       m_iMovesCached(0),
       m_iTurnsCached(0),
-	  m_bAirliftCitiesChecked(false),
-	  m_bAirliftImprovementsChecked(false),
-	  m_bSealiftCitiesChecked(false),
-	  m_bChangePortCitiesChecked(false),
       m_strName("AStar") // for debugging
 {
 }
@@ -252,11 +248,6 @@ void CvAStar::Reset()
 	m_iProcessedNodes = 0;
 	m_iTestedNodes = 0;
 	m_iRounds = 0;
-
-	m_bAirliftCitiesChecked = false;
-	m_bAirliftImprovementsChecked = false;
-	m_bSealiftCitiesChecked = false;
-	m_bChangePortCitiesChecked = false;
 
 	//will be set multiple times but who cares
 	g_bPathFinderLogging = false;
@@ -609,12 +600,6 @@ void CvAStar::CreateChildren(CvAStarNode* node)
 {
 	LogNodeAction(node, m_iRounds, NS_CURRENT);
 
-	// LinkChild rejects every move past the turn limit. Still enumerate transfers
-	// because they update the search's record of destinations already checked.
-	if (m_sData.ePath == PT_UNIT_MOVEMENT && node->m_iMoves == 0 &&
-		node->m_iTurns + 1 >= m_sData.iMaxTurns && !node->m_kCostCacheData.hasTransport())
-		return;
-
 	//one is enough, theoretically we could add one for every neighbor
 	bool bHaveStopNodeHere = false;
 
@@ -652,16 +637,7 @@ void CvAStar::CreateChildren(CvAStarNode* node)
 	{
 		vector<pair<int, int>> extraChildren;
 		GetExtraChildren(node,extraChildren);
-		if (!extraChildren.empty())
-		{
-			// update the cache flags if we have found extra children
-			if (node->m_kCostCacheData.bCanAirliftFromPlotCity)
-				SetAirliftCitiesChecked(true);
-			else if (node->m_kCostCacheData.bCanAirliftFromPlotImprovement)
-				SetAirliftImprovementsChecked(true);
-			else if (node->m_kCostCacheData.bCanChangePortFromPlot)
-				SetChangePortCitiesChecked(true);
-		}
+
 		for(size_t i = 0; i < extraChildren.size(); i++)
 		{
 			int x = extraChildren[i].first;
@@ -978,13 +954,6 @@ void UpdateNodeCacheData(const CvAStarNode* node, const CvUnit* pUnit, const CvA
 		}
 	}
 
-	const CvPlot* pAirliftFromPlot = pUnit->getAirliftFromPlot(pPlot, true);
-	kToNodeCacheData.bCanAirliftFromPlotCity = pAirliftFromPlot && pAirliftFromPlot->isCity();
-	kToNodeCacheData.bCanAirliftFromPlotImprovement = pAirliftFromPlot && !pAirliftFromPlot->isCity();
-	const CvPlot* pSealiftFromPlot = pUnit->getSealiftFromPlot(pPlot, true);
-	kToNodeCacheData.bCanSealiftFromPlotCity = pSealiftFromPlot && pSealiftFromPlot->isCity();
-	kToNodeCacheData.bCanChangePortFromPlot = pUnit->canChangeAdmiralPort(pPlot);
-
 	kToNodeCacheData.bIsVisibleEnemyUnit = false;
 	kToNodeCacheData.bIsVisibleEnemyCombatUnit = false;
 	kToNodeCacheData.bIsVisibleNeutralCombatUnit = false;
@@ -1207,13 +1176,19 @@ int PathDestValid(int iToX, int iToY, const SPathFinderUserData&, const CvAStar*
 
 //	--------------------------------------------------------------------------------
 /// Standard path finder - determine heuristic cost
-int PathHeuristic(int /*iCurrentX*/, int /*iCurrentY*/, int iNextX, int iNextY, int iDestX, int iDestY, int iBaseMoves)
+int PathHeuristic(int /*iCurrentX*/, int /*iCurrentY*/, int iNextX, int iNextY, int iDestX, int iDestY, int iBaseMoves, int iDomain)
 {
 	//for the heuristic to be admissible, it needs to never overestimate the cost of reaching the target
 	//a regular step by a unit costs PATH_BASE_COST*MOVE_DENOMINATOR/MOVES_PER_TURN
-	//for a unit on a road, moves per turn can be high ... let's assume 10 per movement point
+	//land units can be fast on railroads ... let's assume 10 tiles per movement point, which gives a
+	//floor of MOVE_DENOMINATOR/10 per step (this also matches the free city disembark cost)
+	//air and naval units can't use land routes at all: their cheapest step is one full movement point
+	//so they get a 10x tighter floor without breaking admissibility
+	//unknown domains fall back to the conservative land floor
+	int iMinStepCost = (iDomain == DOMAIN_SEA || iDomain == DOMAIN_AIR) ?
+		GD_INT_GET(MOVE_DENOMINATOR) : GD_INT_GET(MOVE_DENOMINATOR)/10;
 
-	return plotDistance(iNextX, iNextY, iDestX, iDestY)*PATH_BASE_COST*6/iBaseMoves;
+	return plotDistance(iNextX, iNextY, iDestX, iDestY)*PATH_BASE_COST*iMinStepCost/iBaseMoves;
 }
 
 //	--------------------------------------------------------------------------------
@@ -1450,6 +1425,7 @@ int PathCost(const CvAStarNode* parent, const CvAStarNode* node, const SPathFind
 		//important, use the cached value
 		int iMaxMoves = pUnitDataCache->baseMoves(kToNodeCacheData.bIsNonNativeDomain)*GD_INT_GET(MOVE_DENOMINATOR); 
 
+		//note that for airlift/sealift pFromPlot and pToPlot are not adjacent so the movement cost implicitly is the full turn!
 		if (bCheckZOC)
 		{
 			if (finder->HaveFlag(CvUnit::MOVEFLAG_SELECTIVE_ZOC))
@@ -1733,8 +1709,8 @@ void CvTwoLayerPathFinder::NodeAddedToPath(CvAStarNode* parent, CvAStarNode* nod
 	if (node->m_iHeuristicCost == 0 && udHeuristic && isValid(m_iXdest, m_iYdest))
 	{
 		int iHeuristicCost = parent ?
-			udHeuristic(parent->m_iX, parent->m_iY, node->m_iX, node->m_iY, m_iXdest, m_iYdest, pCacheData->baseMoves(false)):
-			udHeuristic(m_iXstart, m_iYstart, node->m_iX, node->m_iY, m_iXdest, m_iYdest, pCacheData->baseMoves(false));
+			udHeuristic(parent->m_iX, parent->m_iY, node->m_iX, node->m_iY, m_iXdest, m_iYdest, pCacheData->baseMoves(false), pCacheData->getDomainType()):
+			udHeuristic(m_iXstart, m_iYstart, node->m_iX, node->m_iY, m_iXdest, m_iYdest, pCacheData->baseMoves(false), pCacheData->getDomainType());
 		node->m_iHeuristicCost = iHeuristicCost;
 	}
 	node->m_iTotalCost = node->m_iKnownCost*giKnownCostWeight + node->m_iHeuristicCost*giHeuristicCostWeight;
@@ -1828,14 +1804,14 @@ int StepDestValid(int iToX, int iToY, const SPathFinderUserData&, const CvAStar*
 
 //	--------------------------------------------------------------------------------
 /// Default heuristic cost
-int StepHeuristic(int /*iCurrentX*/, int /*iCurrentY*/, int iNextX, int iNextY, int iDestX, int iDestY, int /*iBaseMoves*/)
+int StepHeuristic(int /*iCurrentX*/, int /*iCurrentY*/, int iNextX, int iNextY, int iDestX, int iDestY, int /*iBaseMoves*/, int /*iDomain*/)
 {
 	return plotDistance(iNextX, iNextY, iDestX, iDestY) * PATH_BASE_COST;
 }
 
 //	--------------------------------------------------------------------------------
 /// Heuristic cost for land trade routes. Plot costs can be much lower than PATH_BASE_COST, see TradePathLandCost
-int StepHeuristicTradeLand(int /*iCurrentX*/, int /*iCurrentY*/, int iNextX, int iNextY, int iDestX, int iDestY, int /*iBaseMoves*/)
+int StepHeuristicTradeLand(int /*iCurrentX*/, int /*iCurrentY*/, int iNextX, int iNextY, int iDestX, int iDestY, int /*iBaseMoves*/, int /*iDomain*/)
 {
 	return plotDistance(iNextX, iNextY, iDestX, iDestY) * PATH_BASE_COST / 4;
 }
@@ -1972,9 +1948,10 @@ void CvStepFinder::NodeAddedToPath(CvAStarNode* parent, CvAStarNode* node, int i
 	//compute heuristic cost only once ...
 	if (node->m_iHeuristicCost == 0 && udHeuristic && isValid(m_iXdest, m_iYdest))
 	{
+		//no unit involved, so there's no domain to pass - the step heuristics ignore the parameter
 		int iHeuristicCost = parent ?
-			udHeuristic(parent->m_iX, parent->m_iY, node->m_iX, node->m_iY, m_iXdest, m_iYdest, 1):
-			udHeuristic(m_iXstart, m_iYstart, node->m_iX, node->m_iY, m_iXdest, m_iYdest, 1);
+			udHeuristic(parent->m_iX, parent->m_iY, node->m_iX, node->m_iY, m_iXdest, m_iYdest, 1, NO_DOMAIN):
+			udHeuristic(m_iXstart, m_iYstart, node->m_iX, node->m_iY, m_iXdest, m_iYdest, 1, NO_DOMAIN);
 		node->m_iHeuristicCost = iHeuristicCost;
 	}
 	node->m_iTotalCost = node->m_iKnownCost*giKnownCostWeight + node->m_iHeuristicCost*giHeuristicCostWeight;
@@ -2230,128 +2207,120 @@ int UnitPathGetExtraChildren(const CvAStarNode* node, const CvAStar* finder, vec
 {
 	out.clear();
 
-	if (!node->m_kCostCacheData.hasTransport())
+	//important: only allow one teleport in the path - directly from the path origin
+	//otherwise it would break the admissibility of the heuristic cost
+	//let's use all possible conditions to make this watertight
+	bool isOrigin = (node->m_iX == finder->GetStartX() && node->m_iY == finder->GetStartY());
+	if (!isOrigin ||
+		node->m_bIsStopNode ||
+		node->m_pParent != NULL ||
+		node->m_iKnownCost != 0)
+	{
 		return 0;
+	}
 
 	CvPlot* pPlot = GC.getMap().plotCheckInvalid(node->m_iX, node->m_iY);
 	if (!pPlot)
 		return 0;
 
 	PlayerTypes ePlayer = finder->GetData().ePlayer;
-
 	CvUnit* pUnit = GET_PLAYER(ePlayer).getUnit(finder->GetData().iUnitID);
 	if (!pUnit)
 		return 0;
 
+	// only with full moves
+	if (node->m_iMoves != pUnit->baseMoves(false) * GD_INT_GET(MOVE_DENOMINATOR) && node->m_iMoves != 0)
+		return 0;
+
 	// land units can move from city to city using airports
-	if (node->m_kCostCacheData.bCanAirliftFromPlotCity || node->m_kCostCacheData.bCanAirliftFromPlotImprovement)
+	bool bCanAirliftFromHere = (pUnit->getAirliftFromPlot(pPlot, true) != NULL);
+	if (bCanAirliftFromHere)
 	{
-		// only with full moves
-		if (node->m_iMoves != pUnit->baseMoves(false) * GD_INT_GET(MOVE_DENOMINATOR) && node->m_iMoves != 0)
-			return 0;
-
-		if (node->m_kCostCacheData.bCanAirliftFromPlotCity)
+		// valid targets are all airport cities owned by us or our minor civ allies
+		vector<PlayerTypes> vFriendlyPlayers;
+		vFriendlyPlayers.push_back(ePlayer);
+		for (uint iMinorLoop = MAX_MAJOR_CIVS; iMinorLoop < MAX_CIV_PLAYERS; iMinorLoop++)
 		{
-			// airlift target plots only need to be checked once during pathfinding. they don't depend on the starting plot so considering them early is always better
-			if (finder->IsAirliftCitiesChecked())
-				return 0;
-			
-			// valid targets are all airport cities owned by us or our minor civ allies
-			vector<PlayerTypes> vFriendlyPlayers;
-			vFriendlyPlayers.push_back(ePlayer);
-			for (uint iMinorLoop = MAX_MAJOR_CIVS; iMinorLoop < MAX_CIV_PLAYERS; iMinorLoop++)
-			{
-				PlayerTypes eMinor = (PlayerTypes)iMinorLoop;
+			PlayerTypes eMinor = (PlayerTypes)iMinorLoop;
 
-				if (!GET_PLAYER(eMinor).isAlive())
+			if (!GET_PLAYER(eMinor).isAlive())
+				continue;
+
+			if (GET_PLAYER(eMinor).GetMinorCivAI()->GetAlly() == ePlayer)
+				vFriendlyPlayers.push_back(eMinor);
+		}
+
+		for (vector<PlayerTypes>::iterator it = vFriendlyPlayers.begin(); it != vFriendlyPlayers.end(); ++it)
+		{
+			int iCityLoop = 0;
+			CvCity* pLoopCity = NULL;
+			for (pLoopCity = GET_PLAYER(*it).firstCity(&iCityLoop); pLoopCity != NULL; pLoopCity = GET_PLAYER(*it).nextCity(&iCityLoop))
+			{
+				if (!pLoopCity->CanAirlift())
 					continue;
 
-				if (GET_PLAYER(eMinor).GetMinorCivAI()->GetAlly() == ePlayer)
-					vFriendlyPlayers.push_back(eMinor);
-			}
-
-			for (vector<PlayerTypes>::iterator it = vFriendlyPlayers.begin(); it != vFriendlyPlayers.end(); ++it)
-			{
-				int iCityLoop = 0;
-				CvCity* pLoopCity = NULL;
-				for (pLoopCity = GET_PLAYER(*it).firstCity(&iCityLoop); pLoopCity != NULL; pLoopCity = GET_PLAYER(*it).nextCity(&iCityLoop))
+				CvPlot* pCityPlot = pLoopCity->plot();
+				for (int i = 0; i < RING1_PLOTS; i++)
 				{
-					if (!pLoopCity->CanAirlift())
+					CvPlot* pLoopPlot = iterateRingPlots(pCityPlot, i);
+					if (!pLoopPlot)
 						continue;
 
-					CvPlot* pCityPlot = pLoopCity->plot();
-					for (int i = 0; i < RING1_PLOTS; i++)
-					{
-						CvPlot* pLoopPlot = iterateRingPlots(pCityPlot, i);
-						if (!pLoopPlot)
-							continue;
-
-						if (pUnit->canAirliftAt(pPlot, pLoopPlot->getX(), pLoopPlot->getY(), true))
-							out.push_back(make_pair(pLoopPlot->getX(), pLoopPlot->getY()));
-					}
+					if (pUnit->canAirliftAt(pPlot, pLoopPlot->getX(), pLoopPlot->getY(), true))
+						out.push_back(make_pair(pLoopPlot->getX(), pLoopPlot->getY()));
 				}
 			}
 		}
-
-		// todo: improvements that allow airlift
-
 	}	
-	if (node->m_kCostCacheData.bCanSealiftFromPlotCity)
+
+	bool bCanSealiftFromHere = (pUnit->getSealiftFromPlot(pPlot, true) != NULL);
+	if (bCanSealiftFromHere)
 	{
-		// only with full moves
-		if (node->m_iMoves != pUnit->baseMoves(false) * GD_INT_GET(MOVE_DENOMINATOR) && node->m_iMoves != 0)
-			return 0;
-
-		if (node->m_kCostCacheData.bCanSealiftFromPlotCity)
+		// valid targets are all sealift cities owned by us or our minor civ allies
+		vector<PlayerTypes> vFriendlyPlayers;
+		vFriendlyPlayers.push_back(ePlayer);
+		for (uint iMinorLoop = MAX_MAJOR_CIVS; iMinorLoop < MAX_CIV_PLAYERS; iMinorLoop++)
 		{
-			// valid targets are all sealift cities owned by us or our minor civ allies
-			vector<PlayerTypes> vFriendlyPlayers;
-			vFriendlyPlayers.push_back(ePlayer);
-			for (uint iMinorLoop = MAX_MAJOR_CIVS; iMinorLoop < MAX_CIV_PLAYERS; iMinorLoop++)
-			{
-				PlayerTypes eMinor = (PlayerTypes)iMinorLoop;
+			PlayerTypes eMinor = (PlayerTypes)iMinorLoop;
 
-				if (!GET_PLAYER(eMinor).isAlive())
+			if (!GET_PLAYER(eMinor).isAlive())
+				continue;
+
+			if (GET_PLAYER(eMinor).GetMinorCivAI()->GetAlly() == ePlayer)
+				vFriendlyPlayers.push_back(eMinor);
+		}
+
+		for (vector<PlayerTypes>::iterator it = vFriendlyPlayers.begin(); it != vFriendlyPlayers.end(); ++it)
+		{
+			int iCityLoop = 0;
+			CvCity* pLoopCity = NULL;
+			for (pLoopCity = GET_PLAYER(*it).firstCity(&iCityLoop); pLoopCity != NULL; pLoopCity = GET_PLAYER(*it).nextCity(&iCityLoop))
+			{
+				if (!pLoopCity->CanSealift())
 					continue;
 
-				if (GET_PLAYER(eMinor).GetMinorCivAI()->GetAlly() == ePlayer)
-					vFriendlyPlayers.push_back(eMinor);
-			}
-
-			for (vector<PlayerTypes>::iterator it = vFriendlyPlayers.begin(); it != vFriendlyPlayers.end(); ++it)
-			{
-				int iCityLoop = 0;
-				CvCity* pLoopCity = NULL;
-				for (pLoopCity = GET_PLAYER(*it).firstCity(&iCityLoop); pLoopCity != NULL; pLoopCity = GET_PLAYER(*it).nextCity(&iCityLoop))
+				CvPlot* pCityPlot = pLoopCity->plot();
+				for (int i = 0; i < RING1_PLOTS; i++)
 				{
-					if (!pLoopCity->CanSealift())
+					CvPlot* pLoopPlot = iterateRingPlots(pCityPlot, i);
+					if (!pLoopPlot)
 						continue;
 
-					CvPlot* pCityPlot = pLoopCity->plot();
-					for (int i = 0; i < RING1_PLOTS; i++)
-					{
-						CvPlot* pLoopPlot = iterateRingPlots(pCityPlot, i);
-						if (!pLoopPlot)
-							continue;
-
-						if (pUnit->canSealiftAt(pPlot, pLoopPlot->getX(), pLoopPlot->getY(), true))
-							out.push_back(make_pair(pLoopPlot->getX(), pLoopPlot->getY()));
-					}
+					if (pUnit->canSealiftAt(pPlot, pLoopPlot->getX(), pLoopPlot->getY(), true))
+						out.push_back(make_pair(pLoopPlot->getX(), pLoopPlot->getY()));
 				}
 			}
 		}
 	}
-	if (node->m_kCostCacheData.bCanChangePortFromPlot)
-	{
-		// great admiral target plots only need to be checked once during pathfinding. they don't depend on the starting plot so considering them early is always better
-		if (finder->IsChangePortCitiesChecked())
-			return 0;
 
+	bool bCanChangePort = pUnit->canChangePort(pPlot);
+	if (bCanChangePort)
+	{
 		int iCityLoop = 0;
 		CvCity* pLoopCity = NULL;
 		for (pLoopCity = GET_PLAYER(ePlayer).firstCity(&iCityLoop); pLoopCity != NULL; pLoopCity = GET_PLAYER(ePlayer).nextCity(&iCityLoop))
 		{
-			if (pUnit->canChangeAdmiralPortAt(pPlot, pLoopCity->getX(), pLoopCity->getY()))
+			if (pUnit->canChangePortAt(pPlot, pLoopCity->getX(), pLoopCity->getY()))
 				out.push_back(make_pair(pLoopCity->getX(), pLoopCity->getY()));
 		}
 	}
@@ -3107,10 +3076,7 @@ bool CvTwoLayerPathFinder::AddStopNodeIfRequired(const CvAStarNode* current, con
 		bAttrition = (!bAttritionCurrent && bAttritionNext);
 	}
 
-	bool bAirlift = current->m_kCostCacheData.bCanAirliftFromPlotCity || current->m_kCostCacheData.bCanAirliftFromPlotImprovement;
-	bool bSealift = current->m_kCostCacheData.bCanSealiftFromPlotCity;
-
-	if (bBlockAhead || bTempPlotAhead || bAttrition || bAirlift || bSealift)
+	if (bBlockAhead || bTempPlotAhead || bAttrition)
 	{
 		CvPlot* pToPlot = GC.getMap().plot(current->m_iX, current->m_iY);
 		int iEndTurnCost = PathEndTurnCost(pToPlot, current->m_kCostCacheData, pUnitDataCache, current->m_iTurns, GetData().iFlags);
@@ -3138,6 +3104,12 @@ bool CvTwoLayerPathFinder::AddStopNodeIfRequired(const CvAStarNode* current, con
 		pStopNode->m_kCostCacheData = current->m_kCostCacheData;
 		pStopNode->m_bIsStopNode = true;
 		
+		//NOTE: this AddToOpen is deliberately not guarded by an m_bIsOpen check. It's safe because each
+		//first-layer node is expanded at most once per run (CreateChildren runs once per popped node and
+		//LinkChild never re-adds open or closed nodes), so the partial-move node can't already be in the
+		//open list here. Stop nodes have m_iMoves == 0, so if one is expanded later, the guard at the top
+		//of this function prevents nested stop nodes. If that once-per-run invariant ever breaks, duplicate
+		//open-list entries would corrupt m_iOpenListIndex and the heap.
 		AddToOpen(pStopNode);
 		return true;
 	}
@@ -3272,7 +3244,7 @@ bool CvStepFinder::Configure(const SPathFinderUserData& config)
 		m_iBasicPlotCost = PATH_BASE_COST;
 		break;
 	case PT_CITY_CONNECTION_LAND:
-		SetFunctionPointers(NULL, StepHeuristic, NULL, CityConnectionLandValid, config.bUseRivers ? CityConnectionLandGetExtraChildren : NULL, NULL, NULL);
+		SetFunctionPointers(NULL, config.bUseRivers ? NULL : StepHeuristic, NULL, CityConnectionLandValid, config.bUseRivers ? CityConnectionLandGetExtraChildren : NULL, NULL, NULL);
 		m_iBasicPlotCost = PATH_BASE_COST;
 		break;
 	case PT_CITY_CONNECTION_WATER:
@@ -3280,11 +3252,11 @@ bool CvStepFinder::Configure(const SPathFinderUserData& config)
 		m_iBasicPlotCost = PATH_BASE_COST;
 		break;
 	case PT_CITY_CONNECTION_MIXED:
-		SetFunctionPointers(NULL, StepHeuristic, NULL, CityConnectionLandValid, CityConnectionGetExtraChildren, NULL, NULL);
+		SetFunctionPointers(NULL, NULL, NULL, CityConnectionLandValid, CityConnectionGetExtraChildren, NULL, NULL);
 		m_iBasicPlotCost = PATH_BASE_COST;
 		break;
 	case PT_AIR_REBASE:
-		SetFunctionPointers(NULL, StepHeuristic, NULL, RebaseValid, RebaseGetExtraChildren, UnitPathInitialize, UnitPathUninitialize);
+		SetFunctionPointers(NULL, NULL, NULL, RebaseValid, RebaseGetExtraChildren, UnitPathInitialize, UnitPathUninitialize);
 		m_iBasicPlotCost = PATH_BASE_COST;
 		break;
 	case PT_WORKER_LAND_UNIT_SAFE:
@@ -3307,6 +3279,9 @@ bool CvStepFinder::Configure(const SPathFinderUserData& config)
 		//not implemented here
 		return false;
 	}
+
+	//make sure we do not violate cost admissability
+	ASSERT_DEBUG( udHeuristic == NULL || udGetExtraChildrenFunc == NULL, "must not combine extra children with step heuristic cost" )
 
 	return true;
 }
@@ -3770,7 +3745,8 @@ static int TradeYieldDiscount(const CvPlot* pToPlot, PlayerTypes ePlayer)
 
 // need to be very careful here - trade distance is used in lots of places
 // what's more, there is a maximum trade distance and cities might appear unreachable
-// when adding discounts, make sure StepHeuristicTradeLand returns the lowest possible cost per step, otherwise the heuristic is inadmissible and paths can be missed
+// when adding discounts, make sure StepHeuristicTradeLand returns the lowest possible cost per step
+// otherwise the heuristic is inadmissible and paths can be missed
 // --------------------------------------------------------------------------------
 int TradePathLandCost(const CvAStarNode* parent, const CvAStarNode* node, const SPathFinderUserData&, CvAStar* finder)
 {

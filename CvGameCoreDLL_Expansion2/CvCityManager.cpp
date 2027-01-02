@@ -10,7 +10,12 @@
 #include "CvCityManager.h"
 #include "CvGameCoreUtils.h"
 
-typedef std::map<CvCity*, CvCityManager::CityList> CityMap;
+struct PrSortByCityID
+{
+	bool operator()(const CvCity* lhs, const CvCity* rhs) const { return lhs->GetID() < rhs->GetID(); }
+};
+
+typedef std::map<CvCity*, CvCityManager::CityList, PrSortByCityID> CityMap;
 
 static CityMap ms_kCityMap;
 

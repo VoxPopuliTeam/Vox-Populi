@@ -2580,6 +2580,29 @@ int CvDealAI::GetOpenBordersValue(bool bFromMe, PlayerTypes eOtherPlayer) const
 				}
 			}
 		}
+
+		// Reduce value if none of our units are close enough to their territory to benefit from open borders
+		bool bHasUnitsNearTerritory = false;
+		const int iThreshold = 5;
+
+		int iUnitLoop = 0;
+		CvUnit* pLoopUnit = GetPlayer()->firstUnit(&iUnitLoop);
+		while (pLoopUnit != NULL && !bHasUnitsNearTerritory)
+		{
+			int iCityLoop = 0;
+			CvCity* pLoopCity = GET_PLAYER(eOtherPlayer).firstCity(&iCityLoop);
+			while (pLoopCity != NULL && !bHasUnitsNearTerritory)
+			{
+				if (plotDistance(*pLoopUnit->plot(), *pLoopCity->plot()) <= iThreshold)
+					bHasUnitsNearTerritory = true;
+				pLoopCity = GET_PLAYER(eOtherPlayer).nextCity(&iCityLoop);
+			}
+
+			pLoopUnit = GetPlayer()->nextUnit(&iUnitLoop);
+		}
+
+		if (!bHasUnitsNearTerritory)
+			iItemValue /= 5;
 	}
 
 	return max(iItemValue, GetOneGPTValue(false));

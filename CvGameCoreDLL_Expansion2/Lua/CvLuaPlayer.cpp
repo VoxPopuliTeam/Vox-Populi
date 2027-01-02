@@ -6244,7 +6244,7 @@ int CvLuaPlayer::lGetPotentialAdmiralNewPort(lua_State* L)
 	lua_createtable(L, 0, 0);
 	int index = 1;
 
-	if (pkUnit->canChangeAdmiralPort(pkUnitPlot))
+	if (pkUnit->canChangePort(pkUnitPlot))
 	{
 		int iCityLoop = 0;
 		CvCity* pLoopCity = NULL;
@@ -6259,7 +6259,7 @@ int CvLuaPlayer::lGetPotentialAdmiralNewPort(lua_State* L)
 				continue;
 			}
 
-			if (pkUnit->canChangeAdmiralPortAt(pkUnitPlot, iLoopCityX, iLoopCityY))
+			if (pkUnit->canChangePortAt(pkUnitPlot, iLoopCityX, iLoopCityY))
 			{
 				lua_createtable(L, 0, 0);
 				const int t = lua_gettop(L);
