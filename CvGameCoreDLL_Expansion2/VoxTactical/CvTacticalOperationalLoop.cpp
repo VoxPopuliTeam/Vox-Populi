@@ -160,7 +160,7 @@ void GetDefaultOperationalSettings(OperationalSettings* pSettings)
 }
 
 // The game runs the defaults for every player.
-void GetOperationalSettings(PlayerTypes ePlayer, OperationalSettings* pSettings)
+void GetOperationalSettings(PlayerTypes /*ePlayer*/, OperationalSettings* pSettings)
 {
 	GetDefaultOperationalSettings(pSettings);
 }
@@ -876,6 +876,10 @@ struct SOperationalLoopScope
 				(int)timing.estimates, timing.estimateNs / 1000000.0,
 				(int)timing.engagements, timing.searchNs / 1000000.0));
 	}
+
+private:
+	// Never assigned, since it holds references.
+	SOperationalLoopScope& operator=(const SOperationalLoopScope&);
 };
 
 // Picks the top ready fight, Reinforce or Withdraw offer, checks it, executes it on a pass, retires the offers it
@@ -1522,6 +1526,10 @@ struct SOperationalSharedExposurePlots
 				return true;
 		return false;
 	}
+
+private:
+	// Never assigned, since it holds references.
+	SOperationalSharedExposurePlots& operator=(const SOperationalSharedExposurePlots&);
 };
 
 // Allocates occupied plots in the original order for this layout, then caps each attacker across the board.
@@ -2572,6 +2580,9 @@ private:
 	{
 		return &selectedRoute;
 	}
+
+	// Never assigned, since it holds references.
+	SOperationalMarchGate& operator=(const SOperationalMarchGate&);
 };
 
 // Checks that multiple incoming units fit the same stop under the native stacking rules.
@@ -4741,7 +4752,7 @@ eOperationalCheckResult CvTacticalOperationalLoop::CheckReinforce(CvTacticalAI& 
 }
 
 // Confirms the order that produced the current March offer.
-eOperationalCheckResult CvTacticalOperationalLoop::CheckArmyMarch(CvTacticalAI& kTactical, SOperationalTurn& turn,
+eOperationalCheckResult CvTacticalOperationalLoop::CheckArmyMarch(CvTacticalAI& kTactical, SOperationalTurn& /*turn*/,
 	SOperationalBattlefield& field)
 {
 	vector<SOperationalPreparedArmy>::iterator order;
@@ -4926,6 +4937,10 @@ struct SOperationalMovedUnitsScan
 	{
 		RecordMovedUnits(kPlayer, vUnitIDs, startPlots, record);
 	}
+
+private:
+	// Never assigned, since it holds references.
+	SOperationalMovedUnitsScan& operator=(const SOperationalMovedUnitsScan&);
 };
 
 // Restores the processed flags of a Withdraw's recruits on every exit, including an interrupted search.
@@ -4947,6 +4962,10 @@ struct SOperationalWithdrawFlags
 				pUnit->SetTurnProcessed(true);
 		}
 	}
+
+private:
+	// Never assigned, since it holds references.
+	SOperationalWithdrawFlags& operator=(const SOperationalWithdrawFlags&);
 };
 
 // Validates the selected army's order, then admits and positions units by destination.
@@ -5081,7 +5100,7 @@ void CvTacticalOperationalLoop::ExecuteMarch(CvTacticalAI& kTactical, const SOpe
 }
 
 // Admits the one claimant and issues a single move mission. Native entry pays the bounty.
-void CvTacticalOperationalLoop::ExecuteCampClaim(CvTacticalAI& kTactical, const SOperationalTurn& turn,
+void CvTacticalOperationalLoop::ExecuteCampClaim(CvTacticalAI& kTactical, const SOperationalTurn& /*turn*/,
 	const SOperationalBattlefield& field, SOperationalCommand& record)
 {
 	CvPlayer& kPlayer = *kTactical.m_pPlayer;
@@ -5539,6 +5558,10 @@ struct SOperationalEngagementScope
 		if (report.iAttempts > 0) pTurn->performance.engagements++;
 		if (pTurn->bTiming) pTurn->performance.searchNs += report.searchNs;
 	}
+
+private:
+	// Never assigned, since it holds references.
+	SOperationalEngagementScope& operator=(const SOperationalEngagementScope&);
 };
 
 // The geometry comes first so the flavors can follow the zones the search covers.

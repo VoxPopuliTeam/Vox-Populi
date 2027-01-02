@@ -3705,7 +3705,7 @@ CvUnit* CvPlot::getBestDefender(PlayerTypes eOwner, PlayerTypes eAttackingPlayer
 /// A defender counts as if it stood on this plot and had already taken the given damage.
 int CvPlot::GetAirCoverChance(PlayerTypes ePlayer, const CvUnit* pDefender, int iMaxChance, const SUnitIDValueContainer& unitDamageDealt, int iDefenderDamage) const
 {
-	if (ePlayer == NO_PLAYER)
+	if (ePlayer == NO_PLAYER || !CanInterceptOver(ePlayer))
 		return 0;
 
 	CvPlayer& kPlayer = GET_PLAYER(ePlayer);
@@ -3767,7 +3767,7 @@ CvUnit* CvPlot::GetBestInterceptor(PlayerTypes eAttackingPlayer, const CvUnit* p
 			continue;
 			
 		// Do not violate neutral players' airspace
-		if (isOwned() && !kLoopPlayer.IsAtWarWith(getOwner()) && !IsFriendlyTerritory(*it))
+		if (!CanInterceptOver(*it))
 			continue;
 
 		const vector<SAreaEffectUnitInfo>& vAreaEffectUnits = kLoopPlayer.GetAreaEffectUnits();
@@ -3857,8 +3857,7 @@ int CvPlot::GetInterceptorValue(const CvUnit* pInterceptorUnit, int iDistance, b
 		return -1;
 
 	//do not violate neutral players' airspace
-	CvPlayer& kInterceptorOwner = GET_PLAYER(pInterceptorUnit->getOwner());
-	if (isOwned() && !kInterceptorOwner.IsAtWarWith(getOwner()) && !IsFriendlyTerritory(kInterceptorOwner.GetID()))
+	if (!CanInterceptOver(pInterceptorUnit->getOwner()))
 		return -1;
 
 	if (iExtraDamage > 0 && iExtraDamage >= pInterceptorUnit->GetCurrHitPoints())
@@ -5051,6 +5050,13 @@ bool CvPlot::IsFriendlyTerritory(PlayerTypes ePlayer) const
 	}
 
 	return false;
+}
+
+//	--------------------------------------------------------------------------------
+/// May the player's interceptors stop an aircraft over this plot? They stay out of neutral airspace, such as a city-state without open borders.
+bool CvPlot::CanInterceptOver(PlayerTypes ePlayer) const
+{
+	return !isOwned() || GET_PLAYER(ePlayer).IsAtWarWith(getOwner()) || IsFriendlyTerritory(ePlayer);
 }
 
 //	--------------------------------------------------------------------------------

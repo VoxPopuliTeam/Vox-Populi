@@ -297,6 +297,7 @@ public:
 	bool isFriendlyCityForTeam(TeamTypes eTeam) const;
 	bool isCoastalCityOrPassableImprovement(PlayerTypes ePlayer, bool bCityMustBeFriendly, bool bImprovementMustBeFriendly) const;
 	bool IsFriendlyTerritory(PlayerTypes ePlayer) const;
+	bool CanInterceptOver(PlayerTypes ePlayer) const;
 
 	bool isBeingWorked() const;
 

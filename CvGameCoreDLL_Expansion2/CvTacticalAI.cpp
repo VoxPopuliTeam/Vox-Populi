@@ -8556,6 +8556,9 @@ static const CvPlot* GetPlannedInterceptorPlot(const CvTacticalPosition& positio
 // ignored either way.
 static int GetSearchAirCover(const CvTacticalPosition& position, const CvUnit* pDefender, int iDefenderDamage, const CvPlot* pPlot, bool bStartingCover, const vector<int>* pPatrols = NULL)
 {
+	if (!pPlot->CanInterceptOver(position.getPlayer()))
+		return 0;
+
 	const int iMaxChance = CvDangerPlots::MAX_AIR_COVER_CHANCE;
 	const vector<SNeighborhoodCache::SInterceptor>& interceptors = gTactPosStorage.getNeighborhoodCache().getInterceptors(position.getPlayer());
 	int iBest = 0;

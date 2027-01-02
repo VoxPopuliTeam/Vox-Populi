@@ -1485,7 +1485,7 @@ struct SPatrolBoard
 		for (size_t i = 0; i < strikes.size(); ++i)
 		{
 			const int distance = plotDistance(*strikes[i].plot, *defender.base);
-			if (distance > defender.unit->GetAirInterceptRange())
+			if (distance > defender.unit->GetAirInterceptRange() || !strikes[i].plot->CanInterceptOver(defender.unit->getOwner()))
 				uncovered = max(uncovered, strikes[i].damage);
 			else if (!covered || strikes[i].damage > covered->damage)
 			{
@@ -1521,7 +1521,7 @@ struct SPatrolBoard
 			for (int dy = -radius; dy <= radius; ++dy)
 			{
 				const CvPlot* tile = plotXYWithRangeCheck(origin->getX(), origin->getY(), dx, dy, radius);
-				if (!tile || (tile->isOwned() && !GET_PLAYER(player).IsAtWarWith(tile->getOwner()) && !tile->IsFriendlyTerritory(player)))
+				if (!tile || !tile->CanInterceptOver(player))
 					continue;
 				vector<int> order;
 				for (int i = 0; i < (int)defenders.size(); ++i)
