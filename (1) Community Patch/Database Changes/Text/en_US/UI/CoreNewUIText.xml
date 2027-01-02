@@ -2580,6 +2580,9 @@
 		<Row Tag="TXT_KEY_MP_FIRETUNER_ALREADY_ENABLED">
 			<Text>[COLOR_WARNING_TEXT]FireTuner is already enabled on this machine.[ENDCOLOR]</Text>
 		</Row>
+		<Row Tag="TXT_KEY_MP_FIRETUNER_OFF">
+			<Text>[COLOR_NEGATIVE_TEXT]FireTuner is turned off on this machine. To use it, set EnableTuner = 1 in config.ini and restart the game.[ENDCOLOR]</Text>
+		</Row>
 		<Row Tag="TXT_KEY_MP_FIRETUNER_REFUSED">
 			<Text>[COLOR_NEGATIVE_TEXT]FireTuner could not be enabled ({1_Reason}).[ENDCOLOR]</Text>
 		</Row>
