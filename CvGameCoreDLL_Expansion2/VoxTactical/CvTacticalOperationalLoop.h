@@ -73,8 +73,7 @@ enum eVpFlavorLayer
 	VP_FLAVOR_LAYER_ACTIVE,      // the whole flavor
 	VP_FLAVOR_LAYER_PERSONALITY, // the leader's own personality, or the custom value
 	VP_FLAVOR_LAYER_INTENT,      // 50 plus the grand strategy's mod, or the custom value
-	VP_FLAVOR_LAYER_STRATEGY,    // the strategy rows' change
-	NUM_VP_FLAVOR_LAYERS
+	VP_FLAVOR_LAYER_STRATEGY     // the strategy rows' change
 };
 
 // One VP flavor as the flavor manager holds it
@@ -577,14 +576,6 @@ struct SOperationalPerformance
 		executeNs(0), retireNs(0), searchNs(0), estimates(0), checks(0), commands(0), engagements(0) {}
 };
 
-// Distinguishes normal positioning from an interrupted March.
-enum eOperationalPositionResult
-{
-	OPERATIONAL_POSITION_COMPLETE,
-	OPERATIONAL_POSITION_YIELDED
-};
-
-
 // One player-turn of the loop: settings, weights, the fixed scales, the threat maps and the battlefields
 struct SOperationalTurn
 {
@@ -815,7 +806,7 @@ public:
 	// The current unit, city or camp plot. Returns NULL when the target unit or city is gone.
 	static CvPlot* BattlefieldPlot(SOperationalBattlefield& field);
 	// Prices the claim at a camp seen empty and returns false if the camp is gone or guarded.
-	static bool EstimateCampClaim(CvTacticalAI& kTactical, CvPlot& kPlot, SOperationalBattlefield& field, bool bCheck = false);
+	static bool EstimateCampClaim(CvTacticalAI& kTactical, CvPlot& kPlot, SOperationalBattlefield& field, bool bCheck);
 	// Values local destruction, exposure, ground and city relief at a unit, city progress and garrison destruction at
 	// an enemy city, or city danger and endangered recruits at ours. Uses the battlefield's shared theater.
 	static bool EstimateFight(CvTacticalAI& kTactical, const SOperationalTurn& turn, SOperationalEstimateCache& cache, const SOperationalLocalSet& local,
@@ -845,9 +836,6 @@ public:
 		bool bLand, bool bSea, vector<SOperationalCandidate>& vCandidates);
 	// A unit's strike reach in plots: its base moves, at least 1, plus its range when it attacks at range.
 	static int StrikeReach(const CvUnit& kUnit);
-	// Gathers our local set around a center in the given domains; bDamage also gathers the damage filter.
-	static void GatherLocalSet(CvTacticalAI& kTactical, PlayerTypes ePlayer, const CvPlot& kPlot, bool bLand, bool bSea,
-		SOperationalLocalSet& local, bool bDamage = true, const SOperationalBattlefield* pFight = NULL);
 	// Gathers a local set in the target plot's domains, using terrain alone for unit target estimates.
 	static void GatherTargetLocalSet(CvTacticalAI& kTactical, PlayerTypes ePlayer, const CvPlot& kTarget,
 		SOperationalLocalSet& local, bool bDamage, bool bUnitTarget = false, const SOperationalBattlefield* pFight = NULL);
@@ -866,7 +854,7 @@ public:
 		eOperationalStrikeReadiness eReadiness);
 	// Estimates realizable damage from city fire and local units; reports rejected damage separately for scoring.
 	static int LocalUnitDamage(PlayerTypes ePlayer, const CvUnit& kTarget, const SOperationalLocalSet& local, int iRisk, int& iRejected,
-		SOperationalForecast* pForecast = NULL, bool bSample = false);
+		SOperationalForecast* pForecast, bool bSample);
 	// Keeps admitted air attacks and legal immediate strikes at their full estimate.
 	static bool StrikeNow(const CvUnit& kUnit, const CvPlot& kTarget);
 	// Checks native ranged target legality independently of the current firing origin.
@@ -899,8 +887,8 @@ public:
 	// Our local strength L around our city: the city's strength, which counts its garrison, plus the other local units.
 	static double LocalCityStrength(const CvCity& kCity, const SOperationalLocalSet& local);
 	// The enemy strength T against our city: its approach list together with the visible units native danger says can
-	// attack it next turn, each once. pCounted, when given, receives the counted units.
-	static double EnemyCityStrength(const SOperationalTurn& turn, const CvCity& kCity, set<pair<int, int> >* pCounted = NULL);
+	// attack it next turn, each once. counted receives the counted units.
+	static double EnemyCityStrength(const SOperationalTurn& turn, const CvCity& kCity, set<pair<int, int> >& counted);
 	// Enemy strength T includes visible hostile non-air combat units within 4 plots in the given domains,
 	// visible hostile cities within 4 plots at no less than 1 HP, and a revealed center city even in fog.
 	// A counted city's garrison is part of its strength; units in fog stay excluded. The extra player counts as hostile.
@@ -953,8 +941,8 @@ public:
 	static CvPlot* CanMarch(CvTacticalAI& kTactical, CvUnit* pUnit, CvPlot* pTarget, bool bWithdraw = false, int iClaimTurns = 0);
 	// The positioning copy's path flags for a unit marching toward the target.
 	static int MarchFlags(const CvUnit& kUnit, const CvPlot& kTarget, bool bWithdraw = false);
-	// Plots within the search's near distance of the target for one domain, measured as the search measures it.
-	static ReachablePlots SearchReachPlots(PlayerTypes ePlayer, CvPlot* pTarget, DomainTypes eDomain);
+	// Plots within iMaxTurns of the start for one domain, measured as the search measures it.
+	static ReachablePlots SearchReachPlots(PlayerTypes ePlayer, const CvPlot* pStart, DomainTypes eDomain, int iMaxTurns);
 	// Picks a reachable friendly city for one domain, preferring shelter on routes of similar length.
 	static int WithdrawDestination(CvTacticalAI& kTactical, PlayerTypes ePlayer, const CvPlot& kStart, DomainTypes eDomain);
 	// Validates the selected army's order, then admits and positions units by destination.
@@ -1042,14 +1030,14 @@ public:
 		const OperationalSettings& settings, int& iAggressionRisk);
 
 	// creates the Army March gate before positioning its units.
-	static eOperationalPositionResult PositionUnitsAroundTarget(CvTacticalAI& kTactical, const vector<CvUnit*>& vUnits, CvPlot* pTarget,
+	static void PositionUnitsAroundTarget(CvTacticalAI& kTactical, const vector<CvUnit*>& vUnits, CvPlot* pTarget,
 		PlayerTypes eCounterpart, SOperationalEngagementReport& report, const SOperationalTurn& turn, SOperationalCommand& command,
 		const vector<CvPlot*>* pMarchCorridor);
 	// Copy of CvTacticalAI::PositionUnitsAroundTarget with the loop's engagement in place of AL_LOW and the search intent:
 	// the geometry, blend and aggression follow the spotter move. The spotter and path moves skip held garrisons, and
 	// Army March's gate checks the selected route or the prepared corridor for contact. Other far movers go through
 	// CanMarch. A Withdraw skips the spotter move, sends every recruit that can still move and orders damaged units first.
-	static eOperationalPositionResult PositionUnitsAroundTargetWithGate(CvTacticalAI& kTactical, const vector<CvUnit*>& vUnits,
+	static void PositionUnitsAroundTargetWithGate(CvTacticalAI& kTactical, const vector<CvUnit*>& vUnits,
 		const vector<int>& vUnitIDs, CvPlot* pTarget, PlayerTypes eCounterpart, SOperationalEngagementReport& report, const SOperationalTurn& turn,
 		SOperationalCommand& command, STacticalMovementGate* pGate);
 	// Copy of the unit overload of CvDangerPlotContents::GetDanger, with enemy-roll damage and per-threat contributions.

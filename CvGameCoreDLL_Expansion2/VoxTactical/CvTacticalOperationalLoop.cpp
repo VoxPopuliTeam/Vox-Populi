@@ -3,8 +3,6 @@
 	a native function names its original in its comment, so a Vox Populi update can be diffed against it.
 	------------------------------------------------------------------------------------------------------- */
 #include "CvGameCoreDLLPCH.h"
-// Arrival readiness distinguishes a missing route from any finite travel time.
-#include <limits>
 #include "CvTacticalAI.h"
 #include "CvTacticalSearchShared.h"
 #include "CvTacticalAirSearch.h"
@@ -19,8 +17,6 @@
 #include "CvGameCoreUtils.h"
 #include "CvTypes.h"
 #include <math.h>
-// The host clock uses the same performance counter as cvStopWatch.
-#include "cvStopWatch.h"
 #include "LintFree.h"
 
 // the search shares one scope across all its branches.
@@ -2256,7 +2252,7 @@ static void EstimateArmyMarchTheater(CvTacticalAI& kTactical, const SOperational
 	const PlayerTypes eEnemy = kOperation.GetEnemy();
 	const PlayerTypes eExtraHostile = !bOurCity && pCity->getOwner() == eEnemy && !GET_PLAYER(turn.ePlayer).IsAtWarWith(eEnemy) ?
 		eEnemy : NO_PLAYER;
-	const double fEnemy = bOurCity ? CvTacticalOperationalLoop::EnemyCityStrength(turn, *pCity, &countedUnits) :
+	const double fEnemy = bOurCity ? CvTacticalOperationalLoop::EnemyCityStrength(turn, *pCity, countedUnits) :
 		CvTacticalOperationalLoop::EnemyCenterStrength(turn.ePlayer, *pCity->plot(), local.bLand, local.bSea,
 			countedUnits, countedCities, eExtraHostile);
 	double fWithArmy = fLocal;
@@ -2771,7 +2767,7 @@ void CvTacticalOperationalLoop::EstimateTheater(const SOperationalTurn& turn, co
 	if (bOurCity)
 	{
 		reinforce.fLocal = LocalCityStrength(*kPlot.getPlotCity(), local);
-		reinforce.fEnemy = EnemyCityStrength(turn, *kPlot.getPlotCity(), &reinforce.countedUnits);
+		reinforce.fEnemy = EnemyCityStrength(turn, *kPlot.getPlotCity(), reinforce.countedUnits);
 	}
 	else
 	{
@@ -3665,25 +3661,30 @@ struct PrOperationalUnitID
 	}
 };
 
+// Gathers a local set in the target plot's domains, using terrain alone for unit target estimates.
 // Plain distance, no pathfinding. In-domain land and sea units add strength within strike reach; ranged
 // units of either domain and aircraft in range can join the damage filter. Local attackers need a roster spot, an attack
 // left and the checks from CvTacticalAI::FindUnitsWithinStrikingDistance that need no pathfinding. Fighters can strike
 // with air search on if they can also sweep from their current plot.
-void CvTacticalOperationalLoop::GatherLocalSet(CvTacticalAI& kTactical, PlayerTypes ePlayer, const CvPlot& kPlot, bool bLand, bool bSea,
-	SOperationalLocalSet& local, bool bDamage, const SOperationalBattlefield* pFight)
+void CvTacticalOperationalLoop::GatherTargetLocalSet(CvTacticalAI& kTactical, PlayerTypes ePlayer, const CvPlot& kTarget,
+	SOperationalLocalSet& local, bool bDamage, bool bUnitTarget, const SOperationalBattlefield* pFight)
 {
 	local = SOperationalLocalSet();
+	const CvCity* pCity = kTarget.getPlotCity();
+	// A unit target takes the plot's terrain domain, even at a city.
+	const CvCity* pDomainCity = bUnitTarget ? NULL : pCity;
+	const bool bLand = pDomainCity != NULL || !kTarget.isWater();
+	const bool bSea = pDomainCity ? pDomainCity->isCoastal() : kTarget.isWater();
 	local.bLand = bLand;
 	local.bSea = bSea;
 	CvPlayer& kPlayer = GET_PLAYER(ePlayer);
 	const set<int> roster(kTactical.m_CurrentTurnUnits.begin(), kTactical.m_CurrentTurnUnits.end());
-	const CvCity* pCity = kPlot.getPlotCity();
 	int iLoop = 0;
 	for (CvUnit* pUnit = kPlayer.firstUnit(&iLoop); pUnit != NULL; pUnit = kPlayer.nextUnit(&iLoop))
 	{
 		if (pUnit->isDelayedDeath() || !pUnit->plot() || !(pUnit->IsCombatUnit() || pUnit->IsCanAttackRanged()))
 			continue;
-		const int iDistance = plotDistance(*pUnit->plot(), kPlot);
+		const int iDistance = plotDistance(*pUnit->plot(), kTarget);
 		if (pUnit->getDomainType() == DOMAIN_AIR)
 		{
 			if (iDistance > pUnit->GetRange())
@@ -3708,14 +3709,14 @@ void CvTacticalOperationalLoop::GatherLocalSet(CvTacticalAI& kTactical, PlayerTy
 		// A sweep needs a valid target plot but does not need to pass the city strike test.
 		if (pUnit->getUnitInfo().GetDefaultUnitAIType() == UNITAI_DEFENSE_AIR)
 		{
-			if (pUnit->getDomainType() != DOMAIN_AIR || !pUnit->canAirSweepAt(kPlot.getX(), kPlot.getY()))
+			if (pUnit->getDomainType() != DOMAIN_AIR || !pUnit->canAirSweepAt(kTarget.getX(), kTarget.getY()))
 				continue;
 			local.vSweepers.push_back(pUnit);
 			if (!MOD_VOX_TACTICAL_AIR_SEARCH)
 				continue;
 		}
 		// Range alone does not make an air strike legal: the target may be unseen, immune or have no unit to hit.
-		if (pUnit->getDomainType() == DOMAIN_AIR && !TacticalAIHelpers::CanAirUnitStrikeFrom(pUnit, pUnit->plot(), &kPlot))
+		if (pUnit->getDomainType() == DOMAIN_AIR && !TacticalAIHelpers::CanAirUnitStrikeFrom(pUnit, pUnit->plot(), &kTarget))
 			continue;
 		if (!pCity || CanStrikeCity(kTactical, *pUnit, *pCity))
 		{
@@ -3725,15 +3726,6 @@ void CvTacticalOperationalLoop::GatherLocalSet(CvTacticalAI& kTactical, PlayerTy
 	}
 	std::sort(local.vDamage.begin(), local.vDamage.end(), PrOperationalUnitID());
 	std::sort(local.vSweepers.begin(), local.vSweepers.end(), PrOperationalUnitID());
-}
-
-// Gathers local units, keeping unit fight estimates in the plot's terrain domain even at a city.
-void CvTacticalOperationalLoop::GatherTargetLocalSet(CvTacticalAI& kTactical, PlayerTypes ePlayer, const CvPlot& kTarget,
-	SOperationalLocalSet& local, bool bDamage, bool bUnitTarget, const SOperationalBattlefield* pFight)
-{
-	const CvCity* pCity = bUnitTarget ? NULL : kTarget.getPlotCity();
-	GatherLocalSet(kTactical, ePlayer, kTarget, pCity != NULL || !kTarget.isWater(),
-		pCity ? pCity->isCoastal() : kTarget.isWater(), local, bDamage, pFight);
 }
 
 // The unit-specific city filters in CvTacticalAI::FindUnitsWithinStrikingDistance: no capture prohibition, and a ranged
@@ -4167,9 +4159,9 @@ int CvTacticalOperationalLoop::UnitDanger(const SOperationalTurn& turn, const Cv
 }
 
 // Native danger lists the visible enemy units that can attack the city plot; a unit on both lists counts once.
-double CvTacticalOperationalLoop::EnemyCityStrength(const SOperationalTurn& turn, const CvCity& kCity, set<pair<int, int> >* pCounted)
+double CvTacticalOperationalLoop::EnemyCityStrength(const SOperationalTurn& turn, const CvCity& kCity, set<pair<int, int> >& counted)
 {
-	set<pair<int, int> > counted;
+	counted.clear();
 	double fStrength = 0.0;
 	map<int, vector<pair<int, int> > >::const_iterator approach = turn.cityApproach.find(kCity.GetID());
 	if (approach != turn.cityApproach.end())
@@ -4192,8 +4184,6 @@ double CvTacticalOperationalLoop::EnemyCityStrength(const SOperationalTurn& turn
 		if (counted.insert(make_pair(static_cast<int>(pUnit->getOwner()), pUnit->GetID())).second)
 			fStrength += UnitStrengthAgainstCity(*pUnit, kCity);
 	}
-	if (pCounted)
-		pCounted->swap(counted);
 	return fStrength;
 }
 
@@ -4498,7 +4488,6 @@ void CvTacticalOperationalLoop::ExecuteFight(CvTacticalAI& kTactical, const SOpe
 {
 	CvPlayer& kPlayer = *kTactical.m_pPlayer;
 	const PlayerTypes ePlayer = kPlayer.GetID();
-	record.bSearchRan = false;
 	CvPlot* pPlot = GC.getMap().plotByIndex(field.iPlotIndex);
 	if (!pPlot)
 		return;
@@ -4673,7 +4662,6 @@ void CvTacticalOperationalLoop::ExecuteCityDefense(CvTacticalAI& kTactical, cons
 {
 	record.eKind = OPERATIONAL_KIND_OWN_CITY_FIGHT;
 	CvPlayer& kPlayer = *kTactical.m_pPlayer;
-	record.bSearchRan = false;
 	CvPlot* pPlot = GC.getMap().plotByIndex(field.iPlotIndex);
 	CvCity* pCity = pPlot ? pPlot->getPlotCity() : NULL;
 	if (!pCity || pCity->getOwner() != kPlayer.GetID())
@@ -4878,7 +4866,7 @@ SOperationalReinforceReach CvTacticalOperationalLoop::ReinforceReach(CvTacticalA
 	{
 		const int iDomain = pUnit->getDomainType();
 		if (searchPlots.find(iDomain) == searchPlots.end())
-			searchPlots[iDomain] = SearchReachPlots(kTactical.m_pPlayer->GetID(), pTarget, pUnit->getDomainType());
+			searchPlots[iDomain] = SearchReachPlots(kTactical.m_pPlayer->GetID(), pTarget, pUnit->getDomainType(), TACTICAL_COMBAT_MAX_TARGET_DISTANCE);
 		const ReachablePlots& reachable = searchPlots[iDomain];
 		return reachable.find(iUnitPlot) != reachable.end() ? SOperationalReinforceReach::PASSED : SOperationalReinforceReach::INITIAL_REACH;
 	}
@@ -5076,11 +5064,11 @@ void CvTacticalOperationalLoop::ExecuteMarch(CvTacticalAI& kTactical, const SOpe
 		if (!record.bSearchRan)
 		{
 			record.bSearchRan = true;
-			const eOperationalPositionResult result = PositionUnitsAroundTarget(kTactical, vUnits, pDestination, eCounterpart,
+			PositionUnitsAroundTarget(kTactical, vUnits, pDestination, eCounterpart,
 				record.engagement, turn, record, bArmyMarch ? &order->vMarchCorridor : NULL);
 			if (bArmyMarch)
 				record.bSearchRan = record.engagement.iAttempts > 0;
-			if (result == OPERATIONAL_POSITION_YIELDED)
+			if (record.iYieldPlot >= 0)
 				return;
 		}
 		else
@@ -5802,8 +5790,8 @@ int CvTacticalOperationalLoop::MarchFlags(const CvUnit& kUnit, const CvPlot& kTa
 }
 
 // Copy of one domain of TacticalAIHelpers::UpdatePlotDistanceToTarget, the distance the search and the positioning
-// copy use to tell near units from far ones. Change: the flood stops at TACTICAL_COMBAT_MAX_TARGET_DISTANCE.
-ReachablePlots CvTacticalOperationalLoop::SearchReachPlots(PlayerTypes ePlayer, CvPlot* pTarget, DomainTypes eDomain)
+// copy use to tell near units from far ones. Change: the flood stops at the caller's limit.
+ReachablePlots CvTacticalOperationalLoop::SearchReachPlots(PlayerTypes ePlayer, const CvPlot* pStart, DomainTypes eDomain, int iMaxTurns)
 {
 	const bool bSea = eDomain == DOMAIN_SEA;
 	SPathFinderUserData data(ePlayer, bSea ? PT_NAVAL_UNIT_SIMPLE : PT_LAND_UNIT_SIMPLE);
@@ -5811,8 +5799,8 @@ ReachablePlots CvTacticalOperationalLoop::SearchReachPlots(PlayerTypes ePlayer, 
 		data.iFlags |= CvUnit::MOVEFLAG_NO_EMBARK;
 	if (bSea && !GET_TEAM(GET_PLAYER(ePlayer).getTeam()).CanBuildOceanCrossingUnit())
 		data.iFlags |= CvUnit::MOVEFLAG_NO_OCEAN;
-	data.iMaxTurns = TACTICAL_COMBAT_MAX_TARGET_DISTANCE;
-	return GC.GetStepFinder().GetPlotsInReach(pTarget, data);
+	data.iMaxTurns = iMaxTurns;
+	return GC.GetStepFinder().GetPlotsInReach(pStart, data);
 }
 
 // Ranks reachable cities by path length, preferring city shelter within one step of access by friendship.
@@ -5821,13 +5809,7 @@ int CvTacticalOperationalLoop::WithdrawDestination(CvTacticalAI& kTactical, Play
 	DomainTypes eDomain)
 {
 	const bool bSea = eDomain == DOMAIN_SEA;
-	SPathFinderUserData data(ePlayer, bSea ? PT_NAVAL_UNIT_SIMPLE : PT_LAND_UNIT_SIMPLE);
-	if (!bSea && !GET_PLAYER(ePlayer).CanEmbark())
-		data.iFlags |= CvUnit::MOVEFLAG_NO_EMBARK;
-	if (bSea && !GET_TEAM(GET_PLAYER(ePlayer).getTeam()).CanBuildOceanCrossingUnit())
-		data.iFlags |= CvUnit::MOVEFLAG_NO_OCEAN;
-	data.iMaxTurns = kTactical.GetRecruitRange();
-	const ReachablePlots reachable = GC.GetStepFinder().GetPlotsInReach(&kStart, data);
+	const ReachablePlots reachable = SearchReachPlots(ePlayer, &kStart, eDomain, kTactical.GetRecruitRange());
 	const TeamTypes eTeam = GET_PLAYER(ePlayer).getTeam();
 	int iBestPlot = -1;
 	pair<int, bool> best(INT_MAX, true);
@@ -5932,17 +5914,20 @@ static CvPlot* ArmyGatherApproach(CvTacticalAI& kTactical, CvUnit& unit, CvPlot&
 }
 
 // installs the movement gate for Army March.
-eOperationalPositionResult CvTacticalOperationalLoop::PositionUnitsAroundTarget(CvTacticalAI& kTactical, const vector<CvUnit*>& vUnitsIn, CvPlot* pTarget,
+void CvTacticalOperationalLoop::PositionUnitsAroundTarget(CvTacticalAI& kTactical, const vector<CvUnit*>& vUnitsIn, CvPlot* pTarget,
 	PlayerTypes eCounterpart, SOperationalEngagementReport& report, const SOperationalTurn& turn, SOperationalCommand& command,
 	const vector<CvPlot*>* pMarchCorridor)
 {
 	const vector<int> vUnitIDs = GetUnitIDs(vUnitsIn);
 	if (command.eKind != OPERATIONAL_KIND_ARMY_MARCH)
-		return PositionUnitsAroundTargetWithGate(kTactical, vUnitsIn, vUnitIDs, pTarget, eCounterpart, report, turn, command, NULL);
+	{
+		PositionUnitsAroundTargetWithGate(kTactical, vUnitsIn, vUnitIDs, pTarget, eCounterpart, report, turn, command, NULL);
+		return;
+	}
 
 	const set<int> admitted(vUnitIDs.begin(), vUnitIDs.end());
 	SOperationalMarchGate gate(turn, command, *pTarget, pMarchCorridor, admitted);
-	return PositionUnitsAroundTargetWithGate(kTactical, vUnitsIn, vUnitIDs, pTarget, eCounterpart, report, turn, command, &gate);
+	PositionUnitsAroundTargetWithGate(kTactical, vUnitsIn, vUnitIDs, pTarget, eCounterpart, report, turn, command, &gate);
 }
 
 // Copy of CvTacticalAI::PositionUnitsAroundTarget. Changes: the search runs through ExecuteEngagement over the units
@@ -5953,7 +5938,7 @@ eOperationalPositionResult CvTacticalOperationalLoop::PositionUnitsAroundTarget(
 // MOVEFLAG_SAFE_EMBARK_ONLY for land units in place of those two rules. A Withdraw skips the spotter, records
 // each unit's starting plot, sends every recruit that can still move and orders damaged units first.
 // After a successful Withdraw search a recruit it used on a plot with no danger stays.
-eOperationalPositionResult CvTacticalOperationalLoop::PositionUnitsAroundTargetWithGate(CvTacticalAI& kTactical, const vector<CvUnit*>& vUnitsIn,
+void CvTacticalOperationalLoop::PositionUnitsAroundTargetWithGate(CvTacticalAI& kTactical, const vector<CvUnit*>& vUnitsIn,
 	const vector<int>& vUnitIDs, CvPlot* pTarget, PlayerTypes eCounterpart, SOperationalEngagementReport& report, const SOperationalTurn& turn,
 	SOperationalCommand& command, STacticalMovementGate* pGate)
 {
@@ -5979,7 +5964,7 @@ eOperationalPositionResult CvTacticalOperationalLoop::PositionUnitsAroundTargetW
 		kTactical.ExecuteSpotterMove(vSpotters, pTarget, pGate);
 		// Spotting can disclose contact before Gather has any assignments.
 		if (pGate && pGate->AfterAction())
-			return OPERATIONAL_POSITION_YIELDED;
+			return;
 	}
 
 	vector<CvUnit*> vUnits;
@@ -5990,10 +5975,10 @@ eOperationalPositionResult CvTacticalOperationalLoop::PositionUnitsAroundTargetW
 	for (vector<CvUnit*>::const_iterator it = vUnits.begin(); it != vUnits.end(); ++it)
 		if ((*it)->canUseNow())
 			vSimUnits.push_back(*it);
-	bool bTactSimSuccess = vSimUnits.empty() ? false : ExecuteEngagement(ePlayer, vSimUnits, pTarget, eKind, eCounterpart,
+	bool bTactSimSuccess = ExecuteEngagement(ePlayer, vSimUnits, pTarget, eKind, eCounterpart,
 		turn.aiMapped, turn.settings, !bWithdraw, report, &turn, &command, pGate);
 	if (command.iYieldPlot >= 0)
-		return OPERATIONAL_POSITION_YIELDED;
+		return;
 	GetUnitsByID(ePlayer, vUnitIDs, vUnits);
 
 	//sometimes tactsim cannot use all units, eg if they are too far out
@@ -6064,7 +6049,7 @@ eOperationalPositionResult CvTacticalOperationalLoop::PositionUnitsAroundTargetW
 		else if (CanMarch(kTactical, pUnit, pTarget, bWithdraw))
 			kTactical.ExecuteMoveToPlot(pUnit, pTarget, true, MarchFlags(*pUnit, *pTarget, bWithdraw), NULL, bWithdraw);
 		if (command.iYieldPlot >= 0)
-			return OPERATIONAL_POSITION_YIELDED;
+			return;
 	}
 
 	// Withdraw uses the same positioning steps for independent and army recruits.
@@ -6073,7 +6058,6 @@ eOperationalPositionResult CvTacticalOperationalLoop::PositionUnitsAroundTargetW
 		GetUnitsByID(ePlayer, vUnitIDs, vUnits);
 		MoveArmyUnitsToSafety(vUnits);
 	}
-	return OPERATIONAL_POSITION_COMPLETE;
 }
 
 // Moves unused army members away from danger and ends their turn.
