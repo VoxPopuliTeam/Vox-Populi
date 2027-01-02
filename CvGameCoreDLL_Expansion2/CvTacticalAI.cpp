@@ -1528,9 +1528,10 @@ void CvTacticalAI::PlotGarrisonMoves(int iNumTurnsAway)
 			if (pGarrison->AI_getUnitAIType() == UNITAI_EXPLORE || pGarrison->isDelayedDeath() || pGarrison->TurnProcessed() || pGarrison->getArmyID()!=-1)
 				continue;
 
-			//first check how many enemies are around
+			// The last city and cities threatened by two enemies must keep the garrison in place.
+			bool bAllowMovement = m_pPlayer->getNumCities() > 1;
 			int iEnemyCount = 0;
-			for (int i = RING0_PLOTS; i < RING3_PLOTS; i++)
+			for (int i = RING0_PLOTS; bAllowMovement && i < RING3_PLOTS; i++)
 			{
 				CvPlot* pNeighbor = iterateRingPlots(pPlot, i);
 				if (pNeighbor && pNeighbor->isEnemyUnit(m_pPlayer->GetID(), true, true))
@@ -1548,12 +1549,15 @@ void CvTacticalAI::PlotGarrisonMoves(int iNumTurnsAway)
 						if (reachablePlots.find(pPlot->GetPlotIndex()) != reachablePlots.end())
 							iEnemyCount++;
 					}
+
+					if (iEnemyCount >= 2)
+						bAllowMovement = false;
 				}
 			}
 
 			//note: ranged garrisons are also used in ExecuteDestroyUnit etc if they can hit a target without moving
 			//here we have more advanced logic and allow some movement if it's safe (and it's not our last stand)
-			TacticalAIHelpers::PerformOpportunityAttack(pGarrison, iEnemyCount < 2 && m_pPlayer->getNumCities() > 1 );
+			TacticalAIHelpers::PerformOpportunityAttack(pGarrison, bAllowMovement);
 
 			//no need to call SetProcessed() because the unit was never in currentTurnUnits
 			//do not call finishMoves() else the garrison will not heal!
