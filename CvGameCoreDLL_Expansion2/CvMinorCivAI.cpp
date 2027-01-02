@@ -1281,9 +1281,9 @@ int CvMinorCivQuest::GetContestValueForPlayer(PlayerTypes ePlayer) const
 		}
 		else
 		{
-			int iStartFaith = pMinor->GetMinorCivAI()->GetQuestData1(ePlayer, eType);
-			int iEndFaith = GET_PLAYER(ePlayer).GetFaithEverGeneratedTimes100();
-			iValue = iEndFaith - iStartFaith;
+			int iStartFaithTimes100 = pMinor->GetMinorCivAI()->GetQuestData1(ePlayer, eType);
+			int iEndFaithTimes100 = GET_PLAYER(ePlayer).GetFaithEverGeneratedTimes100();
+			iValue = (iEndFaithTimes100 - iStartFaithTimes100) / 100;
 		}
 		break;
 	}
