@@ -100,237 +100,152 @@ CvPlot* PlotFromHex(CvMap& kMap, int iHexX, int iHexY)
 
 #define STRICT_LOOSE_CUTOFF	2
 //	---------------------------------------------------------------------------
-//	Test if the team can see from the supplied hex to a displacement in HEXSPACE
-//	from the start hex.
-//	This is the strict version that prevents you from seeing through partially blocked hexes
-//	after a certain distance threshold is reached.  Even when below the distance threshold
-//	more than one blockage will cause the LOS to fail.
+//	The displacement (dx, dy) in HEXSPACE as iA steps in the direction (iUX, iUY) and iB steps in the next direction clockwise or
+//	counterclockwise (iVX, iVY), with iA and iB >= 0.
+static void SplitDisplacement(int dx, int dy, int& iUX, int& iUY, int& iVX, int& iVY, int& iA, int& iB)
+{
+	if (dx >= 0 && dy >= 0)
+	{
+		iUX = 1; iUY = 0; iVX = 0; iVY = 1; iA = dx; iB = dy;
+	}
+	else if (dx <= 0 && dy <= 0)
+	{
+		iUX = -1; iUY = 0; iVX = 0; iVY = -1; iA = -dx; iB = -dy;
+	}
+	else if (dx > 0)
+	{
+		iVX = 1; iVY = -1;
+		if (dx >= -dy)
+		{
+			iUX = 1; iUY = 0; iA = dx + dy; iB = -dy;
+		}
+		else
+		{
+			iUX = 0; iUY = -1; iA = -dy - dx; iB = dx;
+		}
+	}
+	else
+	{
+		iVX = -1; iVY = 1;
+		if (-dx >= dy)
+		{
+			iUX = -1; iUY = 0; iA = -dx - dy; iB = dy;
+		}
+		else
+		{
+			iUX = 0; iUY = 1; iA = dy + dx; iB = -dx;
+		}
+	}
+}
+
+//	---------------------------------------------------------------------------
+//	The straight line between the centres of two plots, iA + iB rings apart (see SplitDisplacement), crosses each ring in between
+//	at a point between two neighbouring plots of that ring: the plot reached after iStep steps (iRest = iStep * iB mod (iA + iB))
+//	and the one next to it in direction (iVX - iUX, iVY - iUY). It passes through the first if 3 * iRest < iA + iB + max(iA, iB)
+//	and through the second if 3 * (iA + iB - iRest) < iA + iB + max(iA, iB). If iA == iB and 2 * iRest == iA + iB, it runs
+//	along the edge between the two.
+static bool IsBlockingPlot(CvMap& kMap, int iHexX, int iHexY, int fromLevel)
+{
+	CvPlot* pPlot = PlotFromHex(kMap, iHexX, iHexY);
+	TRACK_LAST_TARGET_PATH_ENTRY(pPlot);
+	return !pPlot || fromLevel < pPlot->seeThroughLevel();
+}
+
+//	---------------------------------------------------------------------------
+//	Test if the team can see from the supplied hex to a displacement in HEXSPACE from the start hex.
+//	It can if the straight line between the centres of the two plots passes no blocking plot. Where the line runs along the edge
+//	between two plots, it is blocked if both are blocking, and after STRICT_LOOSE_CUTOFF steps if one of them is.
 static bool CanSeeDisplacementPlot_Strict(int startX, int startY, int dx, int dy, int fromLevel)
 {
-	int originalDX = dx;
-	int originalDY = dy;
-
 	CvMap& kMap = GC.getMap();
+	int iUX = 0, iUY = 0, iVX = 0, iVY = 0, iA = 0, iB = 0;
+	SplitDisplacement(dx, dy, iUX, iUY, iVX, iVY, iA, iB);
+	const int iSteps = iA + iB;
+	const int iLimit = iSteps + max(iA, iB);
 
-	// Use Bresenham's line algorithm, with a slight modification, to step through the cells.
-	// The modification is that if we are stepping in the upper-right or lower-left quadrant,
-	// and we need to take a step on the 'short' axis, we will check the plot with just the
-	// adjustment to the X axis, before we do the normal check for the step on the X and Y
-	// axis.  This is needed because in those quadrants a change on both the X and Y axis 
-	// is not contiguous.
-
-	// Because the hex grid is low-resolution, checks are also made to allow the ray to continue 
-	// around a blockage if that blockage obscures only part of the next hex cell along the ray.
-	// This is done by 'looking back' at the alternate path the ray could have taken as it is 
-	// traversing the hex grid.
-
-	// Make DX and DY positive and adjust the step constant for the opposite axis.
-	int stepY = 0;
-	if (dy < 0) 
-	{ 
-		dy = -dy;  
-		stepY = -1; 
-	} 
-	else 
-		stepY = 1; 
-
-	int stepX = 0;
-	if (dx < 0) 
-	{ 
-		dx = -dx;  
-		stepX = -1; 
-	} 
-	else 
-		stepX = 1;
-
-	dy <<= 1;
-	dx <<= 1;
-
-	int currentDX = 0;
-	int currentDY = 0;
-
-	// If in an odd quadrant, stepping down on the short axis requires two checks to be contiguous
-	bool oddQuadrant = stepX != stepY;
-	// Is the line going to go such that it travels through the centers of the hexes?
-	// If so, we don't have to worry about testing to see if we can look around blocked hexes.
-	bool straightThrough = dx == 0 || dy == 0;
-
-	// Start from the next cell after the source plot
-	int lastDX = currentDX;
-	int lastDY = currentDY;
-	int lookbackDirection = -1;
-	int stepCount = 0;
-	int iBlockedCount = 0;
-
-	// If dx is greater than dy, scan along the x axis, adjusting the Y as needed
-	if (dx > dy) 
+	int iRest = 0;
+	int iX = startX;
+	int iY = startY;
+	for (int iStep = 1; iStep < iSteps; iStep++)
 	{
-		int shortAxisStepFactor = (dx >> 1); 
-		while (currentDX != originalDX) 
+		iRest += iB;
+		if (iRest >= iSteps)
 		{
-			shortAxisStepFactor += dy;
-
-			if (shortAxisStepFactor >= dx) 
-			{
-				shortAxisStepFactor -= dx;
-
-				if (oddQuadrant)
-				{
-					currentDX += stepX;
-					currentDY += stepY;
-				}
-				else
-				{
-					currentDX += stepX;
-
-					// Look back to see if we were possibly blocked by the alternate route to this hex.  We will ignore the check if inside the rings that allow the user to look around obstacles.
-					if (!straightThrough && lookbackDirection != -1)
-					{
-						CvPlot* passThroughPlot = PlotFromHex(kMap, startX + currentDX + ms_LookBackX[lookbackDirection], startY + currentDY + ms_LookBackY[lookbackDirection]);
-						TRACK_LAST_TARGET_PATH_ENTRY(passThroughPlot);
-						if(!passThroughPlot || fromLevel < passThroughPlot->seeThroughLevel())
-						{
-							++iBlockedCount;
-							if (stepCount > STRICT_LOOSE_CUTOFF || iBlockedCount >= 2)
-								return false;
-						}
-					}
-
-					// Don't test the destination, we only want to test the plots between the start and the destination
-					if (currentDX == originalDX && currentDY == originalDY)
-						break;	
-
-					CvPlot* passThroughPlot = PlotFromHex(kMap, startX + currentDX, startY + currentDY);
-					TRACK_LAST_TARGET_PATH_ENTRY(passThroughPlot);
-					if(!passThroughPlot || fromLevel < passThroughPlot->seeThroughLevel())
-						return false;
-
-					lookbackDirection = ms_HexDirection[(currentDX - lastDX) + 1][(currentDY - lastDY) + 1];
-
-					++stepCount;
-					lastDX = currentDX; lastDY = currentDY;
-
-					currentDY += stepY;
-				}
-			}
-			else
-				currentDX += stepX;
-
-			// Look back to see if we were possibly blocked by the alternate route to this hex.
-			if (!straightThrough && lookbackDirection != -1)
-			{
-				CvPlot* passThroughPlot = PlotFromHex(kMap, startX + currentDX + ms_LookBackX[lookbackDirection], startY + currentDY + ms_LookBackY[lookbackDirection]);
-				TRACK_LAST_TARGET_PATH_ENTRY(passThroughPlot);
-				if(!passThroughPlot || fromLevel < passThroughPlot->seeThroughLevel())
-				{
-					if (stepCount > STRICT_LOOSE_CUTOFF || ++iBlockedCount >= 2)
-						return false;
-				}
-			}
-
-			// Don't test the destination, we only want to test the plots between the start and the destination
-			if (currentDX == originalDX && currentDY == originalDY)
-				break;	
-
-			CvPlot* passThroughPlot = PlotFromHex(kMap, startX + currentDX, startY + currentDY);
-			TRACK_LAST_TARGET_PATH_ENTRY(passThroughPlot);
-			if(!passThroughPlot || fromLevel < passThroughPlot->seeThroughLevel())
-				return false;
-
-			lookbackDirection = ms_HexDirection[(currentDX - lastDX) + 1][(currentDY - lastDY) + 1];
-
-			++stepCount;
-			lastDX = currentDX; lastDY = currentDY;
+			iRest -= iSteps;
+			iX += iVX;
+			iY += iVY;
 		}
-	} 
-	else 
-	{
-		// Y axis runs are longer, scan along them and adjust the X as needed.
-		// The short axis step is primed slightly differently if the step ratio is 2:1
-		// so that the initial step goes in a more favorable direction
-		int shortAxisStepFactor = (dy!=dx && dx != 0 && (dy>>1) == dx)?((dy >> 1) - dx):(dy >> 1);
-		//int fraction = (dy >> 1);
-		while (currentDY != originalDY) 
+		else
 		{
-			shortAxisStepFactor += dx;
+			iX += iUX;
+			iY += iUY;
+		}
 
-			if (shortAxisStepFactor >= dy) 
-			{
-				shortAxisStepFactor -= dy;
-
-				if (oddQuadrant)
-				{
-					// A change in the X and Y axis will yield a contiguous line
-					currentDX += stepX;
-					currentDY += stepY;
-				}
-				else
-				{
-					// Adjust just the X axis, then check so that the line is contiguous.
-					currentDX += stepX;
-
-					// Look back to see if we were possibly blocked by the alternate route to this hex.
-					if (!straightThrough && lookbackDirection != -1)
-					{
-						CvPlot* passThroughPlot = PlotFromHex(kMap, startX + currentDX + ms_LookBackX[lookbackDirection], startY + currentDY + ms_LookBackY[lookbackDirection]);
-						TRACK_LAST_TARGET_PATH_ENTRY(passThroughPlot);
-						if(!passThroughPlot || fromLevel < passThroughPlot->seeThroughLevel())
-						{
-							if (stepCount > STRICT_LOOSE_CUTOFF || ++iBlockedCount >= 2)
-								return false;
-						}
-					}
-
-					// Don't test the destination, we only want to test the plots between the start and the destination
-					if (currentDX == originalDX && currentDY == originalDY)
-						break;	
-
-					CvPlot* passThroughPlot = PlotFromHex(kMap, startX + currentDX, startY + currentDY);
-					TRACK_LAST_TARGET_PATH_ENTRY(passThroughPlot);
-					if(!passThroughPlot || fromLevel < passThroughPlot->seeThroughLevel())
-						return false;
-
-					lookbackDirection = ms_HexDirection[(currentDX - lastDX) + 1][(currentDY - lastDY) + 1];
-
-					++stepCount;
-					lastDX = currentDX; lastDY = currentDY;
-
-					currentDY += stepY;
-				}
-			}
-			else
-				currentDY += stepY;
-
-			// Look back to see if we were possibly blocked by the alternate route to this hex.
-			if (!straightThrough && lookbackDirection != -1)
-			{
-				CvPlot* passThroughPlot = PlotFromHex(kMap, startX + currentDX + ms_LookBackX[lookbackDirection], startY + currentDY + ms_LookBackY[lookbackDirection]);
-				TRACK_LAST_TARGET_PATH_ENTRY(passThroughPlot);
-				if(!passThroughPlot || fromLevel < passThroughPlot->seeThroughLevel())
-				{
-					if (stepCount > STRICT_LOOSE_CUTOFF || ++iBlockedCount >= 2)
-						return false;
-				}
-			}
-
-			// Don't test the destination, we only want to test the plots between the start and the destination
-			if (currentDX == originalDX && currentDY == originalDY)
-				break;	
-
-			CvPlot* passThroughPlot = PlotFromHex(kMap, startX + currentDX, startY + currentDY);
-			TRACK_LAST_TARGET_PATH_ENTRY(passThroughPlot);
-			if(!passThroughPlot || fromLevel < passThroughPlot->seeThroughLevel())
+		const int iOtherX = iX + iVX - iUX;
+		const int iOtherY = iY + iVY - iUY;
+		const bool bAlongEdge = iA == iB && 2 * iRest == iSteps;
+		if (bAlongEdge && iStep <= STRICT_LOOSE_CUTOFF)
+		{
+			if (IsBlockingPlot(kMap, iX, iY, fromLevel) && IsBlockingPlot(kMap, iOtherX, iOtherY, fromLevel))
 				return false;
-
-			lookbackDirection = ms_HexDirection[(currentDX - lastDX) + 1][(currentDY - lastDY) + 1];
-
-			++stepCount;
-			lastDX = currentDX; lastDY = currentDY;
+		}
+		else
+		{
+			if ((bAlongEdge || 3 * iRest < iLimit) && IsBlockingPlot(kMap, iX, iY, fromLevel))
+				return false;
+			if ((bAlongEdge || 3 * (iSteps - iRest) < iLimit) && IsBlockingPlot(kMap, iOtherX, iOtherY, fromLevel))
+				return false;
 		}
 	}
 
 	return true;
 }
+
+//	---------------------------------------------------------------------------
+int CvTargeting::GetHighestLevelOnLine(const int* aiLevels, int iHalf, int dx, int dy)
+{
+	int iUX = 0, iUY = 0, iVX = 0, iVY = 0, iA = 0, iB = 0;
+	SplitDisplacement(dx, dy, iUX, iUY, iVX, iVY, iA, iB);
+	const int iSide = 2 * iHalf + 1;
+	const int iSteps = iA + iB;
+	const int iLimit = iSteps + max(iA, iB);
+	const int iStepU = iUY * iSide + iUX;
+	const int iStepV = iVY * iSide + iVX;
+
+	int iHighest = 0;
+	int iRest = 0;
+	int iIndex = iHalf * iSide + iHalf;
+	for (int iStep = 1; iStep < iSteps; iStep++)
+	{
+		iRest += iB;
+		if (iRest >= iSteps)
+		{
+			iRest -= iSteps;
+			iIndex += iStepV;
+		}
+		else
+			iIndex += iStepU;
+
+		const int iLevel = aiLevels[iIndex];
+		const int iOtherLevel = aiLevels[iIndex + iStepV - iStepU];
+		if (iA == iB && 2 * iRest == iSteps)
+		{
+			// along the edge between two plots: the lower one counts up to STRICT_LOOSE_CUTOFF steps, the higher one after that
+			const int iEdgeLevel = (iStep <= STRICT_LOOSE_CUTOFF) ? min(iLevel, iOtherLevel) : max(iLevel, iOtherLevel);
+			iHighest = max(iHighest, iEdgeLevel);
+		}
+		else
+		{
+			if (3 * iRest < iLimit)
+				iHighest = max(iHighest, iLevel);
+			if (3 * (iSteps - iRest) < iLimit)
+				iHighest = max(iHighest, iOtherLevel);
+		}
+	}
+
+	return iHighest;
+}
+
 
 //	---------------------------------------------------------------------------
 //	Test if the team can see from the supplied hex to a displacement in HEXSPACE
