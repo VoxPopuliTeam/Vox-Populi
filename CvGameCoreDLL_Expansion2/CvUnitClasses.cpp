@@ -63,13 +63,9 @@ CvUnitEntry::CvUnitEntry(void) :
 	m_bCanRepairFleet(false),
 	m_bCanChangePort(false),
 	m_iCombat(0),
-#if defined(MOD_GLOBAL_STACKING_RULES)
 	m_iStackCombat(0),
-#endif
-#if defined(MOD_CARGO_SHIPS)
 	m_iCargoCombat(0),
 	m_iSpecialUnitCargoLoad(NO_SPECIALUNIT),
-#endif
 	m_iRangedCombat(0),
 	m_bNoSupply(false),
 	m_iMaxHitPoints(100),
@@ -152,9 +148,7 @@ CvUnitEntry::CvUnitEntry(void) :
 	m_bTrade(false),
 	m_iNumExoticGoods(0),
 	m_iXPFromExploration(0),
-#if defined(MOD_GLOBAL_STACKING_RULES)
 	m_iNumberStackingUnits(0),
-#endif
 	m_iUnitFlagIconOffset(0),
 	m_iUnitPortraitOffset(0),
 	m_bUnitArtInfoCulturalVariation(false),
@@ -318,13 +312,9 @@ bool CvUnitEntry::CacheResults(Database::Results& kResults, CvDatabaseUtility& k
 	m_bUnitArtInfoCulturalVariation = kResults.GetBool("UnitArtInfoCulturalVariation");
 	m_bUnitArtInfoEraVariation = kResults.GetBool("UnitArtInfoEraVariation");
 
-#if defined(MOD_GLOBAL_STACKING_RULES)
 	m_iNumberStackingUnits = kResults.GetInt("NumberStackingUnits");
 	m_iStackCombat = kResults.GetInt("StackCombat");
-#endif
-#if defined(MOD_CARGO_SHIPS)
 	m_iCargoCombat = kResults.GetInt("CargoCombat");
-#endif
 
 	//References
 	const char* szTextVal = NULL;
@@ -345,10 +335,8 @@ bool CvUnitEntry::CacheResults(Database::Results& kResults, CvDatabaseUtility& k
 	if (m_iUnitPromotionType == NO_UNITCOMBAT) 
 		m_iUnitPromotionType = m_iUnitCombatType;
 
-#if defined(MOD_CARGO_SHIPS)
 	szTextVal = kResults.GetText("SpecialUnitCargoLoad");
 	m_iSpecialUnitCargoLoad = GC.getInfoTypeForString(szTextVal, true);
-#endif
 	m_iCostScalerNumBuilt = kResults.GetInt("CostScalerNumRepeats");
 
 	szTextVal = kResults.GetText("ResourceType");
@@ -980,12 +968,10 @@ int CvUnitEntry::GetSpecialCargo() const
 }
 
 /// Allows this Special unit type to be loaded onto a cargo ship (e.g. Great People)
-#if defined(MOD_CARGO_SHIPS)
 int CvUnitEntry::GetSpecialUnitCargoLoad() const
 {
 	return m_iSpecialUnitCargoLoad;
 }
-#endif
 
 /// Is there a class of units (domain) that this unit carries
 int CvUnitEntry::GetDomainCargo() const
@@ -1321,7 +1307,6 @@ void CvUnitEntry::SetCommandType(int iNewType)
 }
 
 /// Set unit's ability to stack with another combat unit
-#if defined(MOD_GLOBAL_STACKING_RULES)
 int CvUnitEntry::GetNumberStackingUnits() const
 {
 	return m_iNumberStackingUnits;
@@ -1379,13 +1364,10 @@ bool CvUnitEntry::IsHighSeaRaider() const
 {
 	return m_bHighSeaRaider;
 }
-#endif
-#if defined(MOD_CARGO_SHIPS)
 int CvUnitEntry::CargoCombat() const
 {
 	return m_iCargoCombat;
 }
-#endif
 
 // ARRAYS
 

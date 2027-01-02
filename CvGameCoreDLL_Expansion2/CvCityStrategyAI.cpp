@@ -2389,12 +2389,6 @@ bool CityStrategyAIHelpers::IsTestCityStrategy_NeedTileImprovers(AICityStrategyT
 	{
 		if(iNumWorkers >= iCurrentNumCities)
 			return false;
-#if defined(MOD_MINOR_CIV_EXTENDED)
-		// if we lost our worker, rebuild-it asap. (>50 turn in normal speed)
-		if (iNumWorkers == 0 && GC.getGame().getElapsedGameTurns()
-			> GC.getGame().getGameSpeedInfo().getTrainPercent() / 2)
-			return true;
-#endif
 	}
 	else
 	{
@@ -2503,12 +2497,6 @@ bool CityStrategyAIHelpers::IsTestCityStrategy_EnoughTileImprovers(AICityStrateg
 	{
 		if(iNumBuilders >= kPlayer.getNumCities())
 			return true;
-#if defined(MOD_MINOR_CIV_EXTENDED)
-		// if we lost our worker, rebuild-it asap. (>50 turn in normal speed)
-		if (iNumBuilders == 0 && GC.getGame().getElapsedGameTurns()
-			> GC.getGame().getGameSpeedInfo().getTrainPercent() / 2)
-			return false;
-#endif
 	}
 
 	CvAICityStrategyEntry* pCityStrategy = pCity->GetCityStrategyAI()->GetAICityStrategies()->GetEntry(eStrategy);

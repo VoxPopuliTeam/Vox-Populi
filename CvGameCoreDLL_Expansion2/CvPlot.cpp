@@ -225,9 +225,7 @@ void CvPlot::reset()
 	m_ePlayerThatClearedDigHere = NO_PLAYER;
 	m_ePlayerThatDestroyedCityHere = NO_PLAYER;
 	m_eRouteType = NO_ROUTE;
-#if defined(MOD_GLOBAL_STACKING_RULES)
 	m_eUnitIncrement = 0;
-#endif
 	m_eWorldAnchor = NO_WORLD_ANCHOR;
 	m_cWorldAnchorData = NO_WORLD_ANCHOR;
 	m_eRiverEFlowDirection = NO_FLOWDIRECTION;
@@ -748,7 +746,6 @@ void CvPlot::verifyUnitValidPlotInternal(PlayerTypes eForSpecificPlayer, vector<
 				pLoopUnit->kill(true);
 		}
 	}
-#if defined(MOD_GLOBAL_STACKING_RULES)
 	else
 	{
 		for (size_t iVectorLoop = 0; iVectorLoop < oldUnitList.size(); ++iVectorLoop)
@@ -824,7 +821,6 @@ void CvPlot::verifyUnitValidPlotInternal(PlayerTypes eForSpecificPlayer, vector<
 			}
 		}
 	}
-#endif
 }
 
 //	--------------------------------------------------------------------------------
@@ -6239,7 +6235,6 @@ int CvPlot::ComputeYieldFromAdjacentFeature(CvImprovementEntry& kImprovement, Yi
 }
 
 //	--------------------------------------------------------------------------------
-#if defined(MOD_GLOBAL_STACKING_RULES)
 int CvPlot::getStackingUnits() const
 {
     const IDInfo* pUnitNode = headUnitNode();
@@ -6290,7 +6285,6 @@ void CvPlot::calculateAdditionalUnitsFromImprovement()
 		}
 	}
 }
-#endif
 
 //	--------------------------------------------------------------------------------
 int CvPlot::getNumMajorCivsRevealed() const

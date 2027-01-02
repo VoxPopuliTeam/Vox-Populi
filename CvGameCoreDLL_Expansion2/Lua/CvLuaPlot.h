@@ -144,9 +144,7 @@ protected:
 	static int lgetNumFriendlyUnitsOfType(lua_State* L);
 	static int lIsFighting(lua_State* L);
 
-#if defined(MOD_GLOBAL_STACKING_RULES)
 	LUAAPIEXTN(GetUnitLimit, int);
-#endif
 
 	static int lIsRoute(lua_State* L);
 	static int lIsTradeRoute(lua_State* L);

@@ -8480,7 +8480,6 @@ void CvGame::doTurn()
 
 	gDLL->DoTurn();
 
-#if defined(MOD_ACTIVE_DIPLOMACY)
 	// Dodgy business to cleanup all the completed requests from last turn. Any still here should just be ones that were processed on other clients anyway.
 	if (MOD_ACTIVE_DIPLOMACY)
 	{
@@ -8499,7 +8498,6 @@ void CvGame::doTurn()
 			}
 		}
 	}
-#endif
 
 	doUpdateCacheOnTurn();
 
@@ -8698,13 +8696,11 @@ void CvGame::doTurn()
 	// Victory stuff
 	testVictory();
 
-#if defined(MOD_ACTIVE_DIPLOMACY)
 	if(GC.getGame().isReallyNetworkMultiPlayer() && MOD_ACTIVE_DIPLOMACY)
 	{
 		// JdH: humans may have been activated, check for AI diplomacy
 		CvDiplomacyRequests::DoAIMPDiplomacyWithHumans();
 	}
-#endif
 
 	// Who's Winning
 	if(GET_PLAYER(getActivePlayer()).isAlive() && !IsStaticTutorialActive())
@@ -9307,7 +9303,6 @@ void CvGame::updateTimers() const
 			kPlayer.updateTimers();
 		}
 	}
-#if defined(MOD_ACTIVE_DIPLOMACY)
 	if(!GC.getGame().isReallyNetworkMultiPlayer() || !MOD_ACTIVE_DIPLOMACY)
 	{
 		if(isHotSeat())
@@ -9322,7 +9317,6 @@ void CvGame::updateTimers() const
 			}
 		}
 	}
-#endif
 }
 
 //	-----------------------------------------------------------------------------------------------
@@ -10319,9 +10313,7 @@ int CvGame::calculateSyncChecksum()
 		}
 	}
 
-#if defined(MOD_CORE_DEBUGGING)
 	debugSyncChecksum();
-#endif
 
 	return iValue & 0xFFFFFFFF;
 }

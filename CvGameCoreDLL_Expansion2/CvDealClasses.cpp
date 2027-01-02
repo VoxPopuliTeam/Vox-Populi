@@ -4302,7 +4302,6 @@ void CvGameDeals::ClearAllRenewDealIDs()
 /// Save off a new deal that has been agreed to
 void CvGameDeals::AddProposedDeal(const CvDeal& kDeal)
 {
-#if defined(MOD_ACTIVE_DIPLOMACY)
 	if(GC.getGame().isReallyNetworkMultiPlayer() && MOD_ACTIVE_DIPLOMACY)
 	{
 		PlayerTypes eFrom = kDeal.GetFromPlayer();
@@ -4321,7 +4320,6 @@ void CvGameDeals::AddProposedDeal(const CvDeal& kDeal)
 			}
 		}
 	}
-#endif
 	// Store Deal away
 	m_ProposedDeals.push_back(kDeal);
 
@@ -4333,7 +4331,6 @@ void CvGameDeals::AddProposedDeal(const CvDeal& kDeal)
 	}
 }
 
-#if defined(MOD_ACTIVE_DIPLOMACY)
 /// Removes a deal from the proposed deals list (returns FALSE if deal not found)
 bool CvGameDeals::RemoveProposedDeal(PlayerTypes eFromPlayer, PlayerTypes eToPlayer, CvDeal* pDealOut, bool latest)
 {
@@ -4423,7 +4420,6 @@ void CvGameDeals::FinalizeDealValidAndAccepted(PlayerTypes eFromPlayer, PlayerTy
 	ActivateDeal(eFromPlayer, eToPlayer, kDeal, veNowAtPeacePairs);
 }
 
-#endif
 
 /// Moves a deal from the proposed list to the active one (returns FALSE if deal not found)
 bool CvGameDeals::FinalizeDeal(PlayerTypes eFromPlayer, PlayerTypes eToPlayer, bool bAccepted)
@@ -5624,7 +5620,6 @@ void CvGameDeals::DoCancelAllDealsWithPlayer(PlayerTypes eCancelPlayer)
 	}
 }
 
-#if defined(MOD_ACTIVE_DIPLOMACY)
 // JdH => added eTargetPlayers parameter to be able to control proposed deal removal
 void CvGameDeals::DoCancelAllProposedMPDealsWithPlayer(PlayerTypes eCancelPlayer, DiplomacyMode eTargetPlayers)
 {//Cancel all proposed deals involving eCancelPlayer.
@@ -5647,7 +5642,6 @@ void CvGameDeals::DoCancelAllProposedMPDealsWithPlayer(PlayerTypes eCancelPlayer
 		}
 	}
 }
-#endif
 
 void CvGameDeals::DoCancelAllProposedDealsWithPlayer(PlayerTypes eCancelPlayer)
 {//Cancel all proposed deals involving eCancelPlayer.
@@ -5927,14 +5921,12 @@ void CvGameDeals::LogDealComplete(CvDeal* pDeal)
 		CvString strOutBuf;
 		CvString strBaseString;
 		CvString playerName;
-#if defined(MOD_ACTIVE_DIPLOMACY)
 		if(GC.getGame().isReallyNetworkMultiPlayer() && MOD_ACTIVE_DIPLOMACY)
 		{
 			CvString playerName = GET_PLAYER(pDeal->GetFromPlayer()).getCivilizationShortDescription();
 		}
 
 		int iTotalValue = GET_PLAYER(pDeal->GetFromPlayer()).GetDealAI()->GetDealValue(pDeal);
-#endif
 		CvString otherPlayerName;
 
 		CvString strTemp;
