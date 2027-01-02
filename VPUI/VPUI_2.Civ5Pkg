@@ -18,6 +18,7 @@
 			<Directory>Core</Directory>
 			<Directory>FrontEnd</Directory>
 			<Directory>GameSetup</Directory>
+			<Directory>Options</Directory>
 		</Skin>
 	</UISkin>
 
