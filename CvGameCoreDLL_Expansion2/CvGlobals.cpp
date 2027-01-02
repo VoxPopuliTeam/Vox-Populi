@@ -2456,6 +2456,23 @@ static CvString MajorCivBuildName(int iMaxMajorCivs)
 	return CvString::format("a version for %d major civilizations", iMaxMajorCivs);
 }
 
+static void ReportMismatch(const CvString& strText)
+{
+	CUSTOMLOG("%s", strText.c_str());
+	if (!AreErrorPopupsSuppressed())
+		MessageBoxA(NULL, strText.c_str(), "Vox Populi", MB_OK | MB_ICONERROR | MB_SYSTEMMODAL);
+}
+
+void ReportSaveVersionMismatch(bool bNewer)
+{
+	if (bNewer)
+		ReportMismatch("This save was made with a newer version of the mod, which this game cannot load.\n\n"
+			"Update the mod to load it. The game will now close.");
+	else
+		ReportMismatch("This save was made with an older version of the mod, which this game cannot load.\n\n"
+			"Load the save with the version that made it. The game will now close.");
+}
+
 void ReportMajorCivCountMismatch(bool bSave, int iOtherMaxMajorCivs)
 {
 	const CvString strThis = MajorCivBuildName(MAX_MAJOR_CIVS);
@@ -2470,9 +2487,7 @@ void ReportMajorCivCountMismatch(bool bSave, int iOtherMaxMajorCivs)
 		strText = CvString::format("This save was made with %s, but this game runs %s, which cannot load it.\n\n"
 			"Load the save with the version that made it. The game will now close.", MajorCivBuildName(iOtherMaxMajorCivs).c_str(), strThis.c_str());
 
-	CUSTOMLOG("%s", strText.c_str());
-	if (!AreErrorPopupsSuppressed())
-		MessageBoxA(NULL, strText.c_str(), "Vox Populi", MB_OK | MB_ICONERROR | MB_SYSTEMMODAL);
+	ReportMismatch(strText);
 }
 
 #if defined(MOD_DEBUG_MINIDUMP)

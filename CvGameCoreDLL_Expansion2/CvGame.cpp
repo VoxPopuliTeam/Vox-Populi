@@ -11038,6 +11038,14 @@ void CvGame::Read(FDataStream& kStream)
 		uint32 saveVersion = 0;
 		kStream >> saveVersion;
 		GC.setSaveVersion(saveVersion);
+		const int iSaveVersion = static_cast<int>(saveVersion);
+		if (iSaveVersion > CvGlobals::SAVE_VERSION_LATEST || iSaveVersion < CvGlobals::SAVE_VERSION_OLDEST)
+		{
+			// Reading on would misread the save, and the engine has no way to cancel a load once it has started: close the
+			// game instead.
+			ReportSaveVersionMismatch(iSaveVersion > CvGlobals::SAVE_VERSION_LATEST);
+			TerminateProcess(GetCurrentProcess(), 1);
+		}
 		
 		const CvGlobals::GameDataHash& gameDataHash = GC.getGameDataHash();
 		CvGlobals::GameDataHash saveDataHash;
