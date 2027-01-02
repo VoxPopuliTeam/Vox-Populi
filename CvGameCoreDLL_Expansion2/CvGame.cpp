@@ -1003,61 +1003,6 @@ void CvGame::CheckGenerateArchaeology()
 	}
 }
 
-//	--------------------------------------------------------------------------------
-void CvGame::regenerateMap()
-{
-	int iI = 0;
-
-	if(CvPreGame::isWBMapScript())
-	{
-		return;
-	}
-
-	setFinalInitialized(false);
-
-	for(iI = 0; iI < MAX_PLAYERS; iI++)
-	{
-		GET_PLAYER((PlayerTypes)iI).killUnits();
-	}
-
-	for(iI = 0; iI < MAX_PLAYERS; iI++)
-	{
-		GET_PLAYER((PlayerTypes)iI).killCities();
-	}
-
-	for(iI = 0; iI < MAX_PLAYERS; iI++)
-	{
-		GC.getGame().GetGameDeals().DoCancelAllDealsWithPlayer((PlayerTypes) iI);
-	}
-
-	for(iI = 0; iI < MAX_PLAYERS; iI++)
-	{
-		GET_PLAYER((PlayerTypes)iI).ChangeNumCitiesFounded(-GET_PLAYER((PlayerTypes)iI).GetNumCitiesFounded());
-		GET_PLAYER((PlayerTypes)iI).setStartingPlot(NULL);
-	}
-
-	for(iI = 0; iI < MAX_TEAMS; iI++)
-	{
-		GC.getMap().setRevealedPlots(((TeamTypes)iI), false);
-	}
-
-	GC.getMap().erasePlots();
-
-	CvGameInitialItemsOverrides kOverrides;
-
-	setInitialItems(kOverrides);
-	CheckGenerateArchaeology();
-	initScoreCalculation();
-	setFinalInitialized(true);
-
-	GC.getMap().setupGraphical();
-	GC.GetEngineUserInterface()->setDirty(ColoredPlots_DIRTY_BIT, true);
-
-	GC.GetEngineUserInterface()->setCycleSelectionCounter(1);
-
-	gDLL->AutoSave(true);
-}
-
 
 //	--------------------------------------------------------------------------------
 void CvGame::DoGameStarted()
@@ -4788,24 +4733,6 @@ int CvGame::getNumHumanPlayers()
 }
 
 //	--------------------------------------------------------------------------------
-int CvGame::getNumHumansInHumanWars(PlayerTypes ignorePlayer)
-{//returns the number of human players who are currently at war with other human players.
-	int humansWarringHumans = 0;
-	for(int i = 0; i < MAX_CIV_PLAYERS; ++i)
-	{
-		const CvPlayer& curPlayer = GET_PLAYER((PlayerTypes)i);
-		if(curPlayer.isAlive() 
-			&& curPlayer.isHuman() 
-			&& (ignorePlayer == NO_PLAYER || curPlayer.GetID() != ignorePlayer)  //ignore the ignore player
-			&& GET_TEAM(curPlayer.getTeam()).isAtWarWithHumans())
-		{
-			++humansWarringHumans;
-		}
-	}
-	return humansWarringHumans;
-}
-
-//	--------------------------------------------------------------------------------
 int CvGame::getNumSequentialHumans(PlayerTypes ignorePlayer)
 {//returns the number of human players who are playing sequential turns.
 	int seqHumans = 0;
@@ -5609,13 +5536,6 @@ void CvGame::changeAIAutoPlay(int iChange)
 
 
 //	--------------------------------------------------------------------------------
-unsigned int CvGame::getInitialTime() const
-{
-	return m_uiInitialTime;
-}
-
-
-//	--------------------------------------------------------------------------------
 void CvGame::setInitialTime(unsigned int uiNewValue)
 {
 	m_uiInitialTime = uiNewValue;
@@ -5633,11 +5553,6 @@ bool CvGame::isScoreDirty() const
 void CvGame::setScoreDirty(bool bNewValue)
 {
 	m_bScoreDirty = bNewValue;
-}
-
-TechTypes CvGame::getOceanPassableTech() const
-{
-	return m_eTechAstronomy;
 }
 
 //	--------------------------------------------------------------------------------
@@ -5852,16 +5767,6 @@ void CvGame::SetUnitedNationsCountdown(int iValue)
 }
 
 //	--------------------------------------------------------------------------------
-/// United Nations diplo victory countdown
-void CvGame::ChangeUnitedNationsCountdown(int iChange)
-{
-	if(iChange != 0)
-	{
-		SetUnitedNationsCountdown(GetUnitedNationsCountdown() + iChange);
-	}
-}
-
-//	--------------------------------------------------------------------------------
 /// How many diplo votes tallied
 int CvGame::GetNumVictoryVotesTallied() const
 {
@@ -5897,13 +5802,6 @@ void CvGame::ChangeNumVictoryVotesTallied(int iChange, bool bPreliminaryVote)
 int CvGame::GetNumVictoryVotesExpected() const
 {
 	return m_iNumVictoryVotesExpected;
-}
-
-//	--------------------------------------------------------------------------------
-/// How many diplo votes Expected
-void CvGame::SetNumVictoryVotesExpected(int iValue)
-{
-	m_iNumVictoryVotesExpected = iValue;
 }
 
 //	--------------------------------------------------------------------------------
@@ -5948,19 +5846,6 @@ TeamTypes CvGame::GetPreviousVoteCast(TeamTypes eVotingTeam) const
 	PRECONDITION(eVotingTeam < MAX_CIV_TEAMS, "eVotingTeam is expected to be within maximum bounds (invalid Index)");
 
 	return (TeamTypes) m_aiPreviousVotesCast[eVotingTeam];
-}
-
-//	--------------------------------------------------------------------------------
-/// Set the last vote this team made, for record keeping
-void CvGame::SetPreviousVoteCast(TeamTypes eVotingTeam, TeamTypes eVotingTarget)
-{
-	PRECONDITION(eVotingTeam >= 0, "eVotingTeam is expected to be non-negative (invalid Index)");
-	PRECONDITION(eVotingTeam < MAX_CIV_TEAMS, "eVotingTeam is expected to be within maximum bounds (invalid Index)");
-
-	if (eVotingTarget != GetPreviousVoteCast(eVotingTeam))
-	{
-		m_aiPreviousVotesCast[eVotingTeam] = eVotingTarget;
-	}
 }
 
 //	--------------------------------------------------------------------------------
@@ -6252,20 +6137,6 @@ bool CvGame::getPbemTurnSent() const
 
 
 //	--------------------------------------------------------------------------------
-void CvGame::setPbemTurnSent(bool bNewValue)
-{
-	m_bPbemTurnSent = bNewValue;
-}
-
-
-//	--------------------------------------------------------------------------------
-bool CvGame::getHotPbemBetweenTurns() const
-{
-	return m_bHotPbemBetweenTurns;
-}
-
-
-//	--------------------------------------------------------------------------------
 void CvGame::setHotPbemBetweenTurns(bool bNewValue)
 {
 	m_bHotPbemBetweenTurns = bNewValue;
@@ -6436,11 +6307,6 @@ const CvHandicapInfo& CvGame::getHandicapInfo() const
 HandicapTypes CvGame::getHandicapType() const
 {
 	return m_eHandicap;
-}
-
-void CvGame::setHandicapType(HandicapTypes eHandicap)
-{
-	m_eHandicap = eHandicap;
 }
 
 //	-----------------------------------------------------------------------------------------------
@@ -7680,21 +7546,6 @@ bool CvGame::isVictoryAvailable(VictoryTypes eVictory) const
 	return false;
 }
 
-//	--------------------------------------------------------------------------------
-/// What's the next victory slot available to be won?
-int CvGame::GetNextAvailableVictoryCompetitionRank(VictoryTypes eVictory) const
-{
-	for(int iRankLoop = 0; iRankLoop < /*5*/ GD_INT_GET(NUM_VICTORY_POINT_AWARDS); iRankLoop++)
-	{
-		if(getTeamVictoryRank(eVictory, iRankLoop) == NO_TEAM)
-		{
-			return iRankLoop;
-		}
-	}
-
-	return -1;
-}
-
 
 //	--------------------------------------------------------------------------------
 void CvGame::DoPlaceTeamInVictoryCompetition(VictoryTypes eNewVictory, TeamTypes eTeam)
@@ -7821,44 +7672,6 @@ int CvGame::GetWorldMilitaryStrengthAverage(PlayerTypes ePlayer, bool bIncludeMe
 	return iWorldMilitaryStrength;
 }
 
-
-//	--------------------------------------------------------------------------------
-/// Recursive function to see how much Research is left to get to a Tech
-int CvGame::GetResearchLeftToTech(TeamTypes eTeam, TechTypes eTech)
-{
-	CvTechEntry* pkTechInfo = GC.getTechInfo(eTech);
-
-	//THIS SHOULD NEVER HAPPEN!
-	if(pkTechInfo == NULL)
-		return 0;
-
-	// Base Case - first Prereq AND Tech does not exist
-	if(pkTechInfo->GetPrereqAndTechs(0) == NO_TECH)
-	{
-		return pkTechInfo->GetResearchCost();
-	}
-
-	// Another base case! - Team already has tech
-	if(eTeam != NO_TEAM && GET_TEAM(eTeam).GetTeamTechs()->HasTech(eTech))
-	{
-		return 0;
-	}
-
-	int iPrereqTechCost = 0;
-	TechTypes ePreReq;
-
-	for(int i = 0; i < /*6*/ GD_INT_GET(NUM_AND_TECH_PREREQS); i++)
-	{
-		ePreReq = (TechTypes) pkTechInfo->GetPrereqAndTechs(i);
-
-		if(ePreReq != NO_TECH)
-		{
-			iPrereqTechCost += GetResearchLeftToTech(eTeam, ePreReq);
-		}
-	}
-
-	return pkTechInfo->GetResearchCost() + iPrereqTechCost;
-}
 
 //	--------------------------------------------------------------------------------
 GameStateTypes CvGame::getGameState()
@@ -8004,24 +7817,6 @@ EraTypes CvGame::getStartEra() const
 CalendarTypes CvGame::getCalendar() const
 {
 	return CvPreGame::calendar();
-}
-
-
-//	--------------------------------------------------------------------------------
-int CvGame::getEndTurnMessagesReceived(int iIndex)
-{
-	PRECONDITION(iIndex >= 0, "iIndex is expected to be non-negative (invalid Index)");
-	PRECONDITION(iIndex < MAX_PLAYERS, "iIndex is expected to be within maximum bounds (invalid Index)");
-	return m_aiEndTurnMessagesReceived[iIndex];
-}
-
-
-//	--------------------------------------------------------------------------------
-void CvGame::incrementEndTurnMessagesReceived(int iIndex)
-{
-	PRECONDITION(iIndex >= 0, "iIndex is expected to be non-negative (invalid Index)");
-	PRECONDITION(iIndex < MAX_PLAYERS, "iIndex is expected to be within maximum bounds (invalid Index)");
-	m_aiEndTurnMessagesReceived[iIndex]++;
 }
 
 
@@ -8753,12 +8548,6 @@ ImprovementTypes CvGame::GetBarbarianCampImprovementType()
 int CvGame::GetBarbarianReleaseTurn() const
 { 
 	return (m_iEarliestBarbarianReleaseTurn * GC.getGame().getGameSpeedInfo().getTrainPercent()) / 100;
-}
-
-//	--------------------------------------------------------------------------------
-void CvGame::SetBarbarianReleaseTurn(int iValue)
-{
-	m_iEarliestBarbarianReleaseTurn = iValue;
 }
 
 
@@ -10140,30 +9929,6 @@ int CvGame::getJonRandNum(int iNum, const char* pszLog)
 }
 
 //	--------------------------------------------------------------------------------
-/// Get a synchronous random number in the range of 0...iNum-1
-/// Allows for logging with variable arguments.
-/// This method allows logging with formatted strings similar to printf.
-/// Unfortunately we need to name the method differently so that the non-va one can still exist without
-/// causing ambiguous call errors.  The non VA one is needed for use as a delegate.
-int CvGame::getJonRandNumVA(int iNum, const char* pszLog, ...)
-{
-	if (pszLog)
-	{
-		const size_t uiOutputSize = 512; // Buffer size for formatted log message
-		char szOutput[uiOutputSize]; // Buffer to hold the formatted log message
-
-		va_list vl; // Declare variable argument list
-		va_start(vl, pszLog); // Initialize the variable argument list
-		vsprintf_s(szOutput, uiOutputSize, pszLog, vl); // Format the log message into the buffer
-		va_end(vl); // Clean up the variable argument list
-
-		return getJonRandNum(iNum, szOutput); // Call the non-variable argument method with the formatted log message
-	}
-	else
-		return getJonRandNum(iNum, NULL); // Call the non-variable argument method with no log message
-}
-
-//	--------------------------------------------------------------------------------
 /// Get an asynchronous random number in the range of 0...iNum-1
 /// This should only be called by operations that will not affect gameplay!
 int CvGame::getAsyncRandNum(int iNum, const char* pszLog)
@@ -10858,10 +10623,6 @@ void CvGame::SetLastTurnCSAnnexed(int iValue)
 {
 	m_iLastTurnCSSurrendered = iValue;
 }
-int CvGame::GetLastTurnCSAnnexed() const
-{
-	return m_iLastTurnCSSurrendered;
-}
 
 //	--------------------------------------------------------------------------------
 const CvReplayMessage* CvGame::getReplayMessage(uint i) const
@@ -11426,25 +11187,6 @@ void CvGame::setPlotExtraYield(int iX, int iY, YieldTypes eYield, int iExtraYiel
 }
 
 //	--------------------------------------------------------------------------------
-void CvGame::removePlotExtraYield(int iX, int iY)
-{
-	for(std::vector<PlotExtraYield>::iterator it = m_aPlotExtraYields.begin(); it != m_aPlotExtraYields.end(); ++it)
-	{
-		if((*it).m_iX == iX && (*it).m_iY == iY)
-		{
-			m_aPlotExtraYields.erase(it);
-			break;
-		}
-	}
-
-	CvPlot* pPlot = GC.getMap().plot(iX, iY);
-	if(NULL != pPlot)
-	{
-		pPlot->updateYield();
-	}
-}
-
-//	--------------------------------------------------------------------------------
 int CvGame::getPlotExtraCost(int iX, int iY) const
 {
 	for(std::vector<PlotExtraCost>::const_iterator it = m_aPlotExtraCosts.begin(); it != m_aPlotExtraCosts.end(); ++it)
@@ -11480,19 +11222,6 @@ void CvGame::changePlotExtraCost(int iX, int iY, int iCost)
 		kExtraCost.m_iY = iY;
 		kExtraCost.m_iCost = iCost;
 		m_aPlotExtraCosts.push_back(kExtraCost);
-	}
-}
-
-//	--------------------------------------------------------------------------------
-void CvGame::removePlotExtraCost(int iX, int iY)
-{
-	for(std::vector<PlotExtraCost>::iterator it = m_aPlotExtraCosts.begin(); it != m_aPlotExtraCosts.end(); ++it)
-	{
-		if((*it).m_iX == iX && (*it).m_iY == iY)
-		{
-			m_aPlotExtraCosts.erase(it);
-			break;
-		}
 	}
 }
 
@@ -12136,61 +11865,6 @@ PlayerTypes CvGame::GetBestWondersPlayer()
 }
 
 //	--------------------------------------------------------------------------------
-/// Set Player leading with Wonders
-void CvGame::SetBestWondersPlayer(PlayerTypes ePlayer, int iWonderCount)
-{
-	int iVictoryPointChange = /*5*/ GD_INT_GET(ZERO_SUM_COMPETITION_WONDERS_VICTORY_POINTS);
-
-	// Remove VPs from old player's team
-	if(GetBestWondersPlayer() != NO_PLAYER)
-	{
-		GET_TEAM(GET_PLAYER(GetBestWondersPlayer()).getTeam()).changeVictoryPoints(-iVictoryPointChange);
-	}
-
-	m_eBestWondersPlayer = ePlayer;
-
-	if(ePlayer != NO_PLAYER)
-	{
-		GET_TEAM(GET_PLAYER(ePlayer).getTeam()).changeVictoryPoints(iVictoryPointChange);
-
-		// Notify everyone of this change.
-		for(int iNotifyLoop = 0; iNotifyLoop < MAX_MAJOR_CIVS; ++iNotifyLoop){
-			PlayerTypes eNotifyPlayer = (PlayerTypes) iNotifyLoop;
-			CvPlayerAI& kCurNotifyPlayer = GET_PLAYER(eNotifyPlayer);
-			TeamTypes eCurNotifyTeam = kCurNotifyPlayer.getTeam();
-
-			CvNotifications* pNotifications = kCurNotifyPlayer.GetNotifications();
-			if(pNotifications)
-			{
-				CvString strBuffer;
-				CvString strSummary;
-
-				// current player now has the most Wonders
-				if(kCurNotifyPlayer.GetID() == ePlayer)
-				{
-					strBuffer = GetLocalizedText("TXT_KEY_NOTIFICATION_BEST_IN_WONDERS_YOU", iVictoryPointChange, iWonderCount+1);
-					strSummary = GetLocalizedText("TXT_KEY_NOTIFICATION_SUMMARY_BEST_IN_WONDERS_YOU", iVictoryPointChange, iWonderCount+1);
-				}
-				// Unmet player
-				else if(!GET_TEAM(eCurNotifyTeam).isHasMet(GET_PLAYER(ePlayer).getTeam()))
-				{
-					strBuffer = GetLocalizedText("TXT_KEY_NOTIFICATION_BEST_IN_WONDERS_UNMET", iVictoryPointChange, iWonderCount+1);
-					strSummary = GetLocalizedText("TXT_KEY_NOTIFICATION_SUMMARY_BEST_IN_WONDERS_UNMET", iVictoryPointChange, iWonderCount+1);
-				}
-				// Player we've met
-				else
-				{
-					strBuffer = GetLocalizedText("TXT_KEY_NOTIFICATION_BEST_IN_WONDERS_ANOTHER", GET_PLAYER(ePlayer).getCivilizationShortDescriptionKey(), iVictoryPointChange, iWonderCount+1);
-					strSummary = GetLocalizedText("TXT_KEY_NOTIFICATION_SUMMARY_BEST_IN_WONDERS_ANOTHER", GET_PLAYER(ePlayer).getCivilizationShortDescriptionKey());
-				}
-
-				pNotifications->Add(NOTIFICATION_VICTORY, strBuffer, strSummary, -1, -1, -1);
-			}
-		}
-	}
-}
-
-//	--------------------------------------------------------------------------------
 /// Player leading with Policies
 PlayerTypes CvGame::GetBestPoliciesPlayer()
 {
@@ -12198,119 +11872,10 @@ PlayerTypes CvGame::GetBestPoliciesPlayer()
 }
 
 //	--------------------------------------------------------------------------------
-/// Set Player leading with Policies
-void CvGame::SetBestPoliciesPlayer(PlayerTypes ePlayer, int iPolicyCount)
-{
-	int iVictoryPointChange = /*5*/ GD_INT_GET(ZERO_SUM_COMPETITION_POLICIES_VICTORY_POINTS);
-
-	// Remove VPs from old player's team
-	if(GetBestPoliciesPlayer() != NO_PLAYER)
-	{
-		GET_TEAM(GET_PLAYER(GetBestPoliciesPlayer()).getTeam()).changeVictoryPoints(-iVictoryPointChange);
-	}
-
-	m_eBestPoliciesPlayer = ePlayer;
-
-	if(ePlayer != NO_PLAYER)
-	{
-		CvString strBuffer;
-		CvString strSummary;
-
-		GET_TEAM(GET_PLAYER(ePlayer).getTeam()).changeVictoryPoints(iVictoryPointChange);
-
-		//Notify everyone
-		for(int iNotifyLoop = 0; iNotifyLoop < MAX_MAJOR_CIVS; ++iNotifyLoop){
-			PlayerTypes eNotifyPlayer = (PlayerTypes) iNotifyLoop;
-			CvPlayerAI& kCurNotifyPlayer = GET_PLAYER(eNotifyPlayer);
-			TeamTypes eCurNotifyTeam = kCurNotifyPlayer.getTeam();
-
-			// This player has the most Policies
-			if(eNotifyPlayer == ePlayer)
-			{
-				strBuffer = GetLocalizedText("TXT_KEY_NOTIFICATION_BEST_IN_POLICIES_YOU", iVictoryPointChange, iPolicyCount+1);
-				strSummary = GetLocalizedText("TXT_KEY_NOTIFICATION_SUMMARY_BEST_IN_POLICIES_YOU", iVictoryPointChange, iPolicyCount+1);
-			}
-			// Unmet player
-			else if(!GET_TEAM(eCurNotifyTeam).isHasMet(GET_PLAYER(ePlayer).getTeam()))
-			{
-				strBuffer = GetLocalizedText("TXT_KEY_NOTIFICATION_BEST_IN_POLICIES_UNMET", iVictoryPointChange, iPolicyCount+1);
-				strSummary = GetLocalizedText("TXT_KEY_NOTIFICATION_SUMMARY_BEST_IN_POLICIES_UNMET", iVictoryPointChange, iPolicyCount+1);
-			}
-			// player met
-			else
-			{
-				strBuffer = GetLocalizedText("TXT_KEY_NOTIFICATION_BEST_IN_POLICIES_ANOTHER", GET_PLAYER(ePlayer).getCivilizationShortDescriptionKey(), iVictoryPointChange, iPolicyCount+1);
-				strSummary = GetLocalizedText("TXT_KEY_NOTIFICATION_SUMMARY_BEST_IN_POLICIES_ANOTHER", GET_PLAYER(ePlayer).getCivilizationShortDescriptionKey(), iVictoryPointChange, iPolicyCount+1);
-			}
-
-			CvNotifications* pNotifications = kCurNotifyPlayer.GetNotifications();
-			if(pNotifications)
-			{
-				pNotifications->Add(NOTIFICATION_VICTORY, strBuffer, strSummary, -1, -1, -1);
-			}
-		}
-	}
-}
-
-//	--------------------------------------------------------------------------------
 /// Player leading with GreatPeople
 PlayerTypes CvGame::GetBestGreatPeoplePlayer()
 {
 	return m_eBestGreatPeoplePlayer;
-}
-
-//	--------------------------------------------------------------------------------
-/// Set Player leading with GreatPeople
-void CvGame::SetBestGreatPeoplePlayer(PlayerTypes ePlayer, int iGreatPeopleCount)
-{
-	int iVictoryPointChange = /*5*/ GD_INT_GET(ZERO_SUM_COMPETITION_GREAT_PEOPLE_VICTORY_POINTS);
-
-	// Remove VPs from old player's team
-	if(GetBestGreatPeoplePlayer() != NO_PLAYER)
-	{
-		GET_TEAM(GET_PLAYER(GetBestGreatPeoplePlayer()).getTeam()).changeVictoryPoints(-iVictoryPointChange);
-	}
-
-	m_eBestGreatPeoplePlayer = ePlayer;
-
-	if(ePlayer != NO_PLAYER)
-	{
-		GET_TEAM(GET_PLAYER(ePlayer).getTeam()).changeVictoryPoints(iVictoryPointChange);
-
-		for(int iNotifyLoop = 0; iNotifyLoop < MAX_MAJOR_CIVS; ++iNotifyLoop){
-			PlayerTypes eNotifyPlayer = (PlayerTypes) iNotifyLoop;
-			CvPlayerAI& kCurNotifyPlayer = GET_PLAYER(eNotifyPlayer);
-			TeamTypes eCurNotifyTeam = kCurNotifyPlayer.getTeam();
-
-			CvNotifications* pNotifications =kCurNotifyPlayer.GetNotifications();
-			if(pNotifications)
-			{
-				CvString strBuffer;
-				CvString strSummary;
-
-				// Active Player now has the most GreatPeople
-				if(eNotifyPlayer == ePlayer)
-				{
-					strBuffer = GetLocalizedText("TXT_KEY_NOTIFICATION_BEST_IN_GREAT_PEOPLE_YOU", iVictoryPointChange, iGreatPeopleCount+1);
-					strSummary = GetLocalizedText("TXT_KEY_NOTIFICATION_SUMMARY_BEST_IN_GREAT_PEOPLE_YOU", iVictoryPointChange, iGreatPeopleCount+1);
-				}
-				// Unmet player
-				else if(!GET_TEAM(eCurNotifyTeam).isHasMet(GET_PLAYER(ePlayer).getTeam()))
-				{
-					strBuffer = GetLocalizedText("TXT_KEY_NOTIFICATION_BEST_IN_GREAT_PEOPLE_UNMET", iVictoryPointChange, iGreatPeopleCount+1);
-					strSummary = GetLocalizedText("TXT_KEY_NOTIFICATION_SUMMARY_BEST_IN_GREAT_PEOPLE_UNMET", iVictoryPointChange, iGreatPeopleCount+1);
-				}
-				// Player we've met
-				else
-				{
-					strBuffer = GetLocalizedText("TXT_KEY_NOTIFICATION_BEST_IN_GREAT_PEOPLE_ANOTHER", GET_PLAYER(ePlayer).getCivilizationShortDescriptionKey(), iVictoryPointChange, iGreatPeopleCount+1);
-					strSummary = GetLocalizedText("TXT_KEY_NOTIFICATION_SUMMARY_BEST_IN_GREAT_PEOPLE_ANOTHER", GET_PLAYER(ePlayer).getCivilizationShortDescriptionKey(), iVictoryPointChange, iGreatPeopleCount+1);
-				}
-
-				pNotifications->Add(NOTIFICATION_VICTORY, strBuffer, strSummary, -1, -1, -1);
-			}
-		}
-	}
 }
 
 //	--------------------------------------------------------------------------------

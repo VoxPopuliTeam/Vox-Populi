@@ -1725,43 +1725,6 @@ void CvCityStrategyAI::DoTurn()
 	}
 }
 
-void CvCityStrategyAI::LogHurry(HurryTypes iHurryType, int iHurryAmount, int iHurryAmountAvailable, int iTurnsSaved)
-{
-	if(GC.getLogging() && GC.getAILogging())
-	{
-		CvString strOutBuf;
-		CvString strBaseString;
-		CvString strTemp;
-		CvString playerName;
-		CvString cityName;
-		CvString strDesc;
-
-		// Find the name of this civ and city
-		playerName = GET_PLAYER(m_pCity->getOwner()).getCivilizationShortDescription();
-		cityName = m_pCity->getName();
-
-		// Open the log file
-		FILogFile* pLog = NULL;
-		pLog = LOGFILEMGR.GetLog(GetProductionLogFileName(playerName, cityName), FILogFile::kDontTimeStamp);
-
-		// Get the leading info for this line
-		strBaseString.Format("%03d, ", GC.getGame().getElapsedGameTurns());
-		strBaseString += playerName + ", " + cityName + ", ";
-
-		if(iHurryType == 0)
-		{
-			strTemp.Format("Pop rushed: %s, Spent: %d, Available: %d, Turns Saved: %d", m_pCity->getProductionName(), iHurryAmount, iHurryAmountAvailable, iTurnsSaved);
-		}
-		else
-		{
-			strTemp.Format("Gold rushed: %s, Spent: %d, Available: %d, Turns Saved: %d", m_pCity->getProductionName(), iHurryAmount, iHurryAmountAvailable, iTurnsSaved);
-		}
-
-		strOutBuf = strBaseString + strTemp;
-		pLog->Msg(strOutBuf);
-	}
-}
-
 
 // PRIVATE METHODS
 
