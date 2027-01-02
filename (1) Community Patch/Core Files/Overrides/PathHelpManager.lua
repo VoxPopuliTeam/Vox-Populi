@@ -159,6 +159,11 @@ local function CompletePath(tPath, pUnit)
 	return tCompletePath;
 end
 
+-- The game's line breaks off on a path longer than about 37 plots; the DLL can draw the whole line for it
+local CAN_DRAW_FULL_PATH = Exe.CanDrawFullMovementPath();
+local MIN_CUT_PATH_NODES = 30;
+local tLastPath;
+
 --- @param tPath PathNode[]
 Events.UIPathFinderUpdate.Add(function (tPath)
 	instanceManager:ResetInstances();
@@ -167,6 +172,7 @@ Events.UIPathFinderUpdate.Add(function (tPath)
 	if pSelectedUnit then
 		tPath = CompletePath(tPath, pSelectedUnit);
 	end
+	tLastPath = tPath;
 
 	local tAirlift = {};
 	local tSealift = {};
@@ -209,4 +215,7 @@ end);
 --- @param bShow boolean
 Events.DisplayMovementIndicator.Add(function (bShow)
 	Controls.Container:SetHide(not bShow);
+	if bShow and CAN_DRAW_FULL_PATH and tLastPath and #tLastPath > MIN_CUT_PATH_NODES then
+		Exe.TryDrawFullMovementPath(tLastPath);
+	end
 end);

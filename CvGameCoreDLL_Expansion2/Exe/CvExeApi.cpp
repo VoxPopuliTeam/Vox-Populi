@@ -542,3 +542,40 @@ bool ExeApi::CvZLibStream_HashUpdate(void* pContext, const void* pData,
 
 	return true;
 }
+
+//------------------------------------------------------------------------------
+BYTE* ExeApi::g_MovementPathVis()
+{
+	return reinterpret_cast<BYTE*>(ExeSymbols::Get(EXE_g_MovementPathVis));
+}
+
+void ExeApi::MovementPathVis_Update(void* pThis, bool bShow)
+{
+	if (!ExeSymbols::IsResolved(EXE_MovementPathVis_Update))
+	{
+		return;
+	}
+
+	ThisCall<void>(EXE_MovementPathVis_Update, pThis,
+		static_cast<const void*>(NULL), static_cast<int>(bShow));
+}
+
+DWORD ExeApi::MovementPathVis_Models()
+{
+	return ExeSymbols::Get(EXE_MovementPathVis_Models);
+}
+
+DWORD ExeApi::MovementPathVis_NumNodes()
+{
+	return ExeSymbols::Get(EXE_MovementPathVis_NumNodes);
+}
+
+DWORD ExeApi::MovementPathVis_Nodes()
+{
+	return ExeSymbols::Get(EXE_MovementPathVis_Nodes);
+}
+
+DWORD ExeApi::MovementPathVis_NumModels()
+{
+	return ExeSymbols::Get(EXE_MovementPathVis_NumModels);
+}

@@ -182,6 +182,52 @@ const unsigned int TERRAIN_WORD_MIN_SPARE_BLOCKS = 256;
 const WORD TERRAIN_MARSH_ABOVE_HEIGHT = 0x32C8;
 const WORD TERRAIN_MARSH_BELOW_HEIGHT = 0x4650;
 
+const ExeSymbol MOVEMENT_PATH_SYMBOLS[] =
+{
+	EXE_g_MovementPathVis,
+	EXE_MovementPathVis_Update,
+	EXE_MovementPathVis_Models,
+	EXE_MovementPathVis_NumNodes,
+	EXE_MovementPathVis_Nodes,
+	EXE_MovementPathVis_NumModels,
+};
+
+const size_t MOVEMENT_PATH_MAX_NODES = 64;
+const size_t MOVEMENT_PATH_MAX_MODELS = 256;
+const WORD MOVEMENT_PATH_FIRST_DOT = 12;
+
+// Steps the engine builds at a time: their models (one or two markers and up
+// to 6 dots per step) fit its 256
+const size_t MOVEMENT_PATH_PIECE_STEPS = 24;
+
+struct MovementPathModel
+{
+	WORD wId;
+	WORD wPad;
+	float afMatrix[16];
+};
+
+//! The models of one step of the path: from a plot to the next one
+struct MovementPathStep
+{
+	size_t uiFirst;
+	size_t uiMarkers;
+	size_t uiDots;
+};
+
+//! Models needed with at most uiMaxDots dots per step
+size_t CountMovementPathModels(const std::vector<MovementPathStep>& kSteps, size_t uiMaxDots)
+{
+	size_t uiCount = 1;
+
+	for (size_t i = 0; i < kSteps.size(); ++i)
+	{
+		uiCount += kSteps[i].uiMarkers + std::min(uiMaxDots, kSteps[i].uiDots);
+	}
+
+	return uiCount;
+}
+
 bool HasSymbols(const ExeSymbol* aSymbols, unsigned int uiCount)
 {
 	for (unsigned int i = 0; i < uiCount; ++i)
@@ -1594,6 +1640,166 @@ Exe::Reason Exe::TryReadLocalMachineEventStreamStats(
 	kStats.dwMaxPublishedSize = ReadDword(
 		ExeApi::g_EventSystemLocalMachine_MaxPublishedSize() + dwOffset
 	);
+
+	return REASON_OK;
+}
+
+//------------------------------------------------------------------------------
+Exe::Reason Exe::CanDrawFullMovementPath()
+{
+	if (!MOD_BIN_HOOKS)
+	{
+		return REASON_BIN_HOOKS_OFF;
+	}
+
+	if (!HasSymbols(MOVEMENT_PATH_SYMBOLS, _countof(MOVEMENT_PATH_SYMBOLS)))
+	{
+		return REASON_UNSUPPORTED_EXE;
+	}
+
+	return REASON_OK;
+}
+
+Exe::Reason Exe::TryDrawFullMovementPath(const std::vector<MovementPathNode>& kPath)
+{
+	const Reason eReason = CanDrawFullMovementPath();
+
+	if (eReason != REASON_OK)
+	{
+		return Refuse("TryDrawFullMovementPath", eReason);
+	}
+
+	BYTE* pVis = ExeApi::g_MovementPathVis();
+	DWORD& dwNumModels = *reinterpret_cast<DWORD*>(pVis + ExeApi::MovementPathVis_NumModels());
+	MovementPathModel* aModels = reinterpret_cast<MovementPathModel*>(pVis + ExeApi::MovementPathVis_Models());
+	short& sNumNodes = *reinterpret_cast<short*>(pVis + ExeApi::MovementPathVis_NumNodes());
+	MovementPathNode* aNodes = reinterpret_cast<MovementPathNode*>(pVis + ExeApi::MovementPathVis_Nodes());
+
+	// Only a full list can have lost something
+	if (dwNumModels < MOVEMENT_PATH_MAX_MODELS)
+	{
+		return REASON_OK;
+	}
+
+	const size_t uiEngineNodes = std::min(kPath.size(), MOVEMENT_PATH_MAX_NODES);
+
+	if (
+		uiEngineNodes < 2
+		|| sNumNodes != static_cast<short>(uiEngineNodes)
+		|| memcmp(aNodes, &kPath[0], uiEngineNodes * sizeof(MovementPathNode)) != 0
+	)
+	{
+		return REASON_UNAVAILABLE;
+	}
+
+	// Let the engine build the line piece by piece, and collect the models
+	std::vector<MovementPathModel> kModels;
+	std::vector<MovementPathStep> kSteps;
+	const size_t uiNumSteps = kPath.size() - 1;
+
+	for (size_t uiStart = 0; uiStart < uiNumSteps; uiStart += MOVEMENT_PATH_PIECE_STEPS)
+	{
+		const size_t uiEnd = std::min(uiStart + MOVEMENT_PATH_PIECE_STEPS, uiNumSteps);
+		// One node more, unless this is the target: the engine looks at the
+		// next node, and draws the last one as the target
+		const size_t uiNodes = std::min(uiEnd + 2, kPath.size()) - uiStart;
+
+		memcpy(aNodes, &kPath[uiStart], uiNodes * sizeof(MovementPathNode));
+		sNumNodes = static_cast<short>(uiNodes);
+		ExeApi::MovementPathVis_Update(pVis, true);
+
+		// The first model is the marker where the piece starts
+		if (uiStart == 0 && dwNumModels > 0)
+		{
+			kModels.push_back(aModels[0]);
+		}
+
+		for (DWORD i = 1; i < dwNumModels; ++i)
+		{
+			const bool bDot = aModels[i].wId >= MOVEMENT_PATH_FIRST_DOT;
+
+			// A marker after dots starts the next step
+			if (i == 1 || (!bDot && kSteps.back().uiDots > 0))
+			{
+				if (kSteps.size() == uiEnd)
+				{
+					break;
+				}
+
+				const MovementPathStep kStep = { kModels.size(), 0, 0 };
+				kSteps.push_back(kStep);
+			}
+
+			if (bDot)
+			{
+				kSteps.back().uiDots++;
+			}
+			else
+			{
+				kSteps.back().uiMarkers++;
+			}
+
+			kModels.push_back(aModels[i]);
+		}
+	}
+
+	memcpy(aNodes, &kPath[0], uiEngineNodes * sizeof(MovementPathNode));
+	sNumNodes = static_cast<short>(uiEngineNodes);
+
+	if (kSteps.size() != uiNumSteps)
+	{
+		ExeApi::MovementPathVis_Update(pVis, true);
+		CUSTOMLOG("Exe: TryDrawFullMovementPath: %u of %u steps", kSteps.size(), uiNumSteps);
+		return REASON_UNAVAILABLE;
+	}
+
+	// As many dots per step as fit; on a very long path only some of the plots
+	size_t uiMaxDots = 6;
+
+	while (uiMaxDots > 0 && CountMovementPathModels(kSteps, uiMaxDots) > MOVEMENT_PATH_MAX_MODELS)
+	{
+		--uiMaxDots;
+	}
+
+	const size_t uiMarkers = CountMovementPathModels(kSteps, 0);
+	const size_t uiEvery = (uiMarkers + MOVEMENT_PATH_MAX_MODELS - 1) / MOVEMENT_PATH_MAX_MODELS;
+	const MovementPathStep& kTarget = kSteps.back();
+	const size_t uiTargetModels = kTarget.uiMarkers + std::min(uiMaxDots, kTarget.uiDots);
+	DWORD dwCount = 0;
+
+	aModels[dwCount++] = kModels[0];
+
+	for (size_t i = 0; i < uiNumSteps; ++i)
+	{
+		const MovementPathStep& kStep = kSteps[i];
+		const size_t uiDots = std::min(uiMaxDots, kStep.uiDots);
+		const bool bTarget = i == uiNumSteps - 1;
+
+		// Keep room for the target
+		if (
+			!bTarget
+			&& (i % uiEvery != 0
+				|| dwCount + kStep.uiMarkers + uiDots + uiTargetModels > MOVEMENT_PATH_MAX_MODELS)
+		)
+		{
+			continue;
+		}
+
+		for (size_t j = 0; j < kStep.uiMarkers; ++j)
+		{
+			aModels[dwCount++] = kModels[kStep.uiFirst + j];
+		}
+
+		// Evenly spread over the step
+		for (size_t j = 0; j < uiDots; ++j)
+		{
+			aModels[dwCount++] = kModels[
+				kStep.uiFirst + kStep.uiMarkers + (2 * j + 1) * kStep.uiDots / (2 * uiDots)
+			];
+		}
+	}
+
+	dwNumModels = dwCount;
 
 	return REASON_OK;
 }
