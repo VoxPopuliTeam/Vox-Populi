@@ -2735,8 +2735,16 @@ void CvEconomicAI::LogReligionBeliefYields()
 							AddBeliefYield(kMap, eBelief, BYS_KNOWN_PANTHEONS, iYield, pkBelief->GetYieldFromKnownPantheons(eYield) * iPantheonsCreated);
 
 						if (iForeignCities > 0)
-							AddBeliefYield(kMap, eBelief, BYS_PER_FOREIGN_CITY, iYield, pkBelief->GetYieldChangePerForeignCity(eYield) * iForeignCities * 100);
-
+						{
+							int iTotCities = iForeignCities;
+							int iMaxCities = pkBelief->GetCityScalerLimiter();
+							if (iMaxCities > 0)
+							{
+								iTotCities = min(iMaxCities, iTotCities);
+							}
+							AddBeliefYield(kMap, eBelief, BYS_PER_FOREIGN_CITY, iYield, pkBelief->GetYieldChangePerForeignCity(eYield) * iTotCities * 100);
+						}
+						
 						const int iPerXForeign = pkBelief->GetYieldChangePerXForeignFollowers(eYield);
 						if (iPerXForeign > 0 && iForeignFollowers > 0)
 							AddBeliefYield(kMap, eBelief, BYS_PER_X_FOREIGN_FOLLOWERS, iYield, (100 * iForeignFollowers) / iPerXForeign);

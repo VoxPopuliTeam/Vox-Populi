@@ -22445,7 +22445,7 @@ void CvCity::UpdateSpecialReligionYields(YieldTypes eYield)
 			int iTemp = pReligion->m_Beliefs.GetYieldChangePerForeignCity(eYield, getOwner(), this, true);
 			if (iTemp > 0)
 			{
-				iYieldValue += (iTemp * kPlayer.GetReligions()->GetNumForeignCitiesFollowing(eReligion)) * 100;
+				iYieldValue += pReligion->m_Beliefs.GetYieldChangePerForeignCity(eYield, getOwner(), this, true, kPlayer.GetReligions()->GetNumForeignCitiesFollowing(eReligion)) * 100;
 			}
 
 			iTemp = pReligion->m_Beliefs.GetYieldChangePerXForeignFollowers(eYield, getOwner(), this, true);

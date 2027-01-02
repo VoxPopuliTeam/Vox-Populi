@@ -3302,7 +3302,7 @@ int CvReligionBeliefs::GetHolyCityYieldChange (YieldTypes eYield, PlayerTypes eP
 }
 
 /// Extra yield for foreign cities following religion
-int CvReligionBeliefs::GetYieldChangePerForeignCity(YieldTypes eYield, PlayerTypes ePlayer, const CvCity* pCity, bool bHolyCityOnly) const
+int CvReligionBeliefs::GetYieldChangePerForeignCity(YieldTypes eYield, PlayerTypes ePlayer, const CvCity* pCity, bool bHolyCityOnly, int iNumForeignCities) const
 {
 	CvBeliefXMLEntries* pBeliefs = GC.GetGameBeliefs();
 	int rtnValue = 0;
@@ -3312,6 +3312,12 @@ int CvReligionBeliefs::GetYieldChangePerForeignCity(YieldTypes eYield, PlayerTyp
 		int iValue = pBeliefs->GetEntry(*it)->GetYieldChangePerForeignCity(eYield);
 		if (iValue != 0 && IsBeliefValid((BeliefTypes)*it, GetReligion(), ePlayer, pCity, bHolyCityOnly))
 		{
+			int iMaxCities = pBeliefs->GetEntry(*it)->GetCityScalerLimiter();
+			if (iMaxCities > 0)
+			{
+				iNumForeignCities = min(iMaxCities, iNumForeignCities);
+			}
+			iValue *= iNumForeignCities;
 			rtnValue += iValue;
 		}
 	}
@@ -3664,7 +3670,11 @@ int CvReligionBeliefs::GetGreatPersonExpendedYield(GreatPersonTypes eGreatPerson
 		if (iValue != 0 && IsBeliefValid((BeliefTypes)*it, GetReligion(), ePlayer, pCity, bHolyCityOnly))
 		{
 			int iMaxCities = pBeliefs->GetEntry(*it)->GetCityScalerLimiter();
-			iValue *= min(iMaxCities, iNumFollowerCities);
+			if (iMaxCities > 0)
+			{
+				iNumFollowerCities = min(iMaxCities, iNumFollowerCities);
+			}
+			iValue *= iNumFollowerCities;
 			rtnValue += iValue;
 		}
 	}
@@ -3683,7 +3693,11 @@ int CvReligionBeliefs::GetGreatPersonBornYield(GreatPersonTypes eGreatPerson, Yi
 		if (iValue != 0 && IsBeliefValid((BeliefTypes)*it, GetReligion(), ePlayer, pCity, bHolyCityOnly))
 		{
 			int iMaxCities = pBeliefs->GetEntry(*it)->GetCityScalerLimiter();
-			iValue *= min(iMaxCities, iNumFollowerCities);
+			if (iMaxCities > 0)
+			{
+				iNumFollowerCities = min(iMaxCities, iNumFollowerCities);
+			}
+			iValue *= iNumFollowerCities;
 			rtnValue += iValue;
 		}
 	}
@@ -4587,7 +4601,11 @@ int CvReligionBeliefs::GetYieldPerHolyCityBirth(YieldTypes eYieldType, PlayerTyp
 		if (iValue != 0 && IsBeliefValid((BeliefTypes)*it, GetReligion(), ePlayer, pCity, bHolyCityOnly))
 		{
 			int iMaxCities = pEntry->GetCityScalerLimiter();
-			iValue *= min(iMaxCities, iNumFollowerCities);
+			if (iMaxCities > 0)
+			{
+				iNumFollowerCities = min(iMaxCities, iNumFollowerCities);
+			}
+			iValue *= iNumFollowerCities;
 			rtnValue += iValue;
 		}
 	}

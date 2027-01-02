@@ -9121,7 +9121,13 @@ int CvReligionAI::ScoreBeliefForPlayer(CvBeliefEntry* pEntry, ReligionTypes eFor
 		{
 			if (pEntry->GetYieldChangePerForeignCity(iI) > 0)
 			{
-				iForeignCityYields += (10 * m_pPlayer->GetReligions()->GetNumForeignCitiesFollowing(eReligion) + iAvailability * iNumForeignCitiesToSpreadTo) * pEntry->GetYieldChangePerForeignCity(iI) * vYieldScores[iI] / 100;
+				int iTenXPotential = (10 * m_pPlayer->GetReligions()->GetNumForeignCitiesFollowing(eReligion) + iAvailability * iNumForeignCitiesToSpreadTo);
+				int iMaxCities = pEntry->GetCityScalerLimiter();
+				if (iMaxCities > 0)
+				{
+					iTenXPotential = min(iMaxCities*10, iTenXPotential);
+				}
+				iForeignCityYields += iTenXPotential * pEntry->GetYieldChangePerForeignCity(iI) * vYieldScores[iI] / 100;
 			}
 			if (pEntry->GetYieldChangePerXForeignFollowers(iI) > 0)
 			{

@@ -1,5 +1,7 @@
 -- TODO: Documentation and sorting
 
+-- Belief_YieldChangePerForeignCity now accepts CityScalerLimiter
+
 -- Bombard Ranges for cities increase/decrease over default
 ALTER TABLE Beliefs ADD BorderGrowthRateIncreaseGlobal integer DEFAULT 0;
 

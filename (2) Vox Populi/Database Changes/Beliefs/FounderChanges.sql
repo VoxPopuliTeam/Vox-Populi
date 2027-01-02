@@ -129,6 +129,8 @@ VALUES
 	('BELIEF_CITY_OF_GOD', 'YIELD_FAITH', 15);
 
 -- Eternal Glory
+UPDATE Beliefs SET CityScalerLimiter = 25 WHERE Type = 'BELIEF_ETERNAL_GLORY';
+
 INSERT INTO Belief_YieldPerFollowingCity
 	(BeliefType, YieldType, Yield)
 VALUES
