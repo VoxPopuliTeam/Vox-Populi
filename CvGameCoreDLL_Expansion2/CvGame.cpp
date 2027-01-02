@@ -8574,6 +8574,9 @@ void CvGame::doTurn()
 	incrementElapsedGameTurns();
 	gDLL->PublishNewGameTurn(getGameTurn());
 
+	// Travel times change with new routes and cleared features, not only with cities
+	m_cityDistancePathLength.SetDirty();
+
 	// After disengagement ends, bump any units out of tiles where they shouldn't be
 	// Don't iterate through all tiles *and* all players, that's expensive - only check any teams where disengagement just ended
 	if (/*2*/ GD_INT_GET(PEACE_DISENGAGEMENT_TURNS) > 0)
