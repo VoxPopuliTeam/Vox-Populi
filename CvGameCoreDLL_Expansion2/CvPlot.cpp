@@ -26,6 +26,7 @@
 #include "CvNotifications.h"
 #include "CvMinorCivAI.h"
 #include "CvUnitCombat.h"
+#include "CvDangerPlots.h"
 #include "CvDLLUtilDefines.h"
 #include "CvInfosSerializationHelper.h"
 #include "CvBarbarians.h"
@@ -1234,6 +1235,10 @@ bool CvPlot::isAdjacentToWater() const
 
 void CvPlot::updateWaterFlags() const
 {
+	const bool bWasLake = m_bIsLake;
+	const bool bWasAdjacentToWater = m_bIsAdjacentToWater;
+	const bool bWasAdjacentToLand = m_bIsAdjacentToLand;
+
 	//------- first check lakes and coasts
 	if (isWater())
 	{
@@ -1270,6 +1275,10 @@ void CvPlot::updateWaterFlags() const
 			}
 		}
 	}
+
+	// ships and embarking units read these
+	if (m_bIsLake != bWasLake || m_bIsAdjacentToWater != bWasAdjacentToWater || m_bIsAdjacentToLand != bWasAdjacentToLand)
+		CvDangerReachCache::OnPlotChanged(this);
 
 	//------ finally freshwater
 	
@@ -3642,27 +3651,29 @@ CvUnit* CvPlot::getBestGarrison(PlayerTypes eOwner) const
 }
 
 //	--------------------------------------------------------------------------------
-CvUnit* CvPlot::getBestDefender(PlayerTypes eOwner, PlayerTypes eAttackingPlayer, const CvUnit* pAttacker, bool bTestAtWar, bool bIgnoreVisibility, bool bTestCanMove, bool bNoncombatAllowed, const CvUnit* pIgnoreUnit) const
+CvUnit* CvPlot::getBestDefender(PlayerTypes eOwner, PlayerTypes eAttackingPlayer, const CvUnit* pAttacker, bool bTestAtWar, bool bIgnoreVisibility, bool bTestCanMove, bool bNoncombatAllowed, const CvUnit* pIgnoreUnit, const std::vector<SPlacedUnit>* pPlacedUnits) const
 {
-	const IDInfo* pUnitNode = headUnitNode();
-	CvUnit* pLoopUnit = NULL;
+	const IDInfo* pUnitNode = pPlacedUnits ? NULL : headUnitNode();
 	CvUnit* pBestUnit = NULL;
+	const SPlacedUnit* pBestPlaced = NULL;
 
 	//early out
 	if (eAttackingPlayer != NO_PLAYER && !bIgnoreVisibility && !isVisible(GET_PLAYER(eAttackingPlayer).getTeam()))
 		return NULL;
 
-	while(pUnitNode != NULL)
+	// read the supplied occupants in place of the plot list, then run the common filters and ranking.
+	for (size_t i = 0; pPlacedUnits ? i < pPlacedUnits->size() : pUnitNode != NULL; i++)
 	{
 		//for performance, avoid looking up unit pointers if we can
-		if ((eOwner != NO_PLAYER && pUnitNode->eOwner != eOwner) || (eAttackingPlayer != NO_PLAYER && pUnitNode->eOwner == eAttackingPlayer))
-		{
+		const SPlacedUnit* pPlaced = pPlacedUnits ? &(*pPlacedUnits)[i] : NULL;
+		const IDInfo& kID = pPlaced ? pPlaced->pUnit->GetIDInfo() : *pUnitNode;
+		if (pUnitNode)
 			pUnitNode = nextUnitNode(pUnitNode);
+		if ((eOwner != NO_PLAYER && kID.eOwner != eOwner) || (eAttackingPlayer != NO_PLAYER && kID.eOwner == eAttackingPlayer))
 			continue;
-		}
-
-		pLoopUnit = GetPlayerUnit(*pUnitNode);
-		pUnitNode = nextUnitNode(pUnitNode);
+		CvUnit* pLoopUnit = pPlaced ? const_cast<CvUnit*>(pPlaced->pUnit) : GetPlayerUnit(kID);
+		if (pPlaced && pPlaced->iExtraDamage >= pLoopUnit->GetCurrHitPoints())
+			continue;
 
 		if (pLoopUnit && pLoopUnit == pIgnoreUnit)
 			continue;
@@ -3675,9 +3686,10 @@ CvUnit* CvPlot::getBestDefender(PlayerTypes eOwner, PlayerTypes eAttackingPlayer
 				{
 					if(!bTestCanMove || (pLoopUnit->canMove() && !(pLoopUnit->isCargo())))
 					{
-						if(pLoopUnit->isBetterDefenderThan(pBestUnit, pAttacker))
+						if(pLoopUnit->isBetterDefenderThan(pBestUnit, pAttacker, pPlaced, pBestPlaced))
 						{
 							pBestUnit = pLoopUnit;
+							pBestPlaced = pPlaced;
 						}
 					}
 				}
@@ -3689,49 +3701,27 @@ CvUnit* CvPlot::getBestDefender(PlayerTypes eOwner, PlayerTypes eAttackingPlayer
 }
 
 //	--------------------------------------------------------------------------------
-bool CvPlot::HasAirCover(PlayerTypes eDefendingPlayer) const
+/// The best chance that one of the player's interceptors stops an aircraft striking this plot on the enemy's next turn, up to a limit.
+/// A defender counts as if it stood on this plot and had already taken the given damage.
+int CvPlot::GetAirCoverChance(PlayerTypes ePlayer, const CvUnit* pDefender, int iMaxChance, const SUnitIDValueContainer& unitDamageDealt, int iDefenderDamage) const
 {
-	if (eDefendingPlayer == NO_PLAYER)
-		return false;
+	if (ePlayer == NO_PLAYER || !CanInterceptOver(ePlayer))
+		return 0;
 
-	int iX = getX();
-	int iY = getY();
-	CvPlayer& kPlayer = GET_PLAYER(eDefendingPlayer);
-	const vector<PlayerTypes>& vEnemies = kPlayer.GetPlayersAtWarWith();
+	CvPlayer& kPlayer = GET_PLAYER(ePlayer);
+	int iBest = pDefender && pDefender->getOwner() == ePlayer ? pDefender->GetInterceptChanceAt(*this, unitDamageDealt, iDefenderDamage) : 0;
 	const vector<SAreaEffectUnitInfo>& vAreaEffectUnits = kPlayer.GetAreaEffectUnits();
-	for (vector<SAreaEffectUnitInfo>::const_iterator it = vAreaEffectUnits.begin(); it != vAreaEffectUnits.end(); ++it)
+	for (vector<SAreaEffectUnitInfo>::const_iterator it = vAreaEffectUnits.begin(); it != vAreaEffectUnits.end() && iBest < iMaxChance; ++it)
 	{
-		// Distance check
-		int iPlotDistance = plotDistance(iX, iY, it->iX, it->iY);
-		if (iPlotDistance > it->iInterceptRange)
+		if (it->iInterceptRange == 0 || plotDistance(getX(), getY(), it->iX, it->iY) > it->iInterceptRange)
 			continue;
 
-		// Is this unit jammed?
-		if (it->eDomain == DOMAIN_LAND)
-		{
-			CvPlot* pInterceptorPlot = GC.getMap().plotUnchecked(it->iX, it->iY);
-
-			bool bJammed = false;
-			for (CivsList::const_iterator it2 = vEnemies.begin(); it2 != vEnemies.end(); ++it2)
-			{
-				if (pInterceptorPlot->IsJammingActive(*it2))
-				{
-					bJammed = true;
-					break;
-				}
-			}
-
-			if (bJammed)
-				continue;
-		}
-
-		// Can this unit intercept right now?
-		CvUnit* pInterceptorUnit = kPlayer.getUnit(it->iUnitID);
-		if (pInterceptorUnit->canInterceptNow())
-			return true;
+		const CvUnit* pInterceptor = kPlayer.getUnit(it->iUnitID);
+		if (pInterceptor && pInterceptor != pDefender && !pInterceptor->isDelayedDeath())
+			iBest = max(iBest, pInterceptor->GetInterceptChanceAt(*pInterceptor->plot(), unitDamageDealt));
 	}
 
-	return false;
+	return min(iBest, iMaxChance);
 }
 
 //	--------------------------------------------------------------------------------
@@ -3744,8 +3734,10 @@ int CvPlot::GetInterceptorCount(PlayerTypes eAttackingPlayer, CvUnit* pAttacking
 
 
 //	--------------------------------------------------------------------------------
-CvUnit* CvPlot::GetBestInterceptor(PlayerTypes eAttackingPlayer, const CvUnit* pAttackingUnit /* = NULL */, 
-	bool bLandInterceptorsOnly /*false*/, bool bVisibleInterceptorsOnly /*false*/, int* piNumPossibleInterceptors) const
+// selects an interceptor using live or forecast interception counts.
+CvUnit* CvPlot::GetBestInterceptor(PlayerTypes eAttackingPlayer, const CvUnit* pAttackingUnit /* = NULL */,
+	bool bLandInterceptorsOnly /*false*/, bool bVisibleInterceptorsOnly /*false*/, int* piNumPossibleInterceptors,
+	const std::map<int, int>* pInterceptionsUsed) const
 {
 	PRECONDITION(eAttackingPlayer != NO_PLAYER, "eAttackingPlayer is not assigned a valid value");
 	VALIDATE_OBJECT();
@@ -3775,7 +3767,7 @@ CvUnit* CvPlot::GetBestInterceptor(PlayerTypes eAttackingPlayer, const CvUnit* p
 			continue;
 			
 		// Do not violate neutral players' airspace
-		if (isOwned() && !kLoopPlayer.IsAtWarWith(getOwner()) && !IsFriendlyTerritory(*it))
+		if (!CanInterceptOver(*it))
 			continue;
 
 		const vector<SAreaEffectUnitInfo>& vAreaEffectUnits = kLoopPlayer.GetAreaEffectUnits();
@@ -3790,7 +3782,7 @@ CvUnit* CvPlot::GetBestInterceptor(PlayerTypes eAttackingPlayer, const CvUnit* p
 				continue;
 
 			int iPlotDistance = plotDistance(iX, iY, it2->iX, it2->iY);
-			if (iPlotDistance > it2->iInterceptRange)
+			if (it2->iInterceptRange == 0 || iPlotDistance > it2->iInterceptRange)
 				continue;
 
 			if (!piNumPossibleInterceptors && iValue == iBestValue && iPlotDistance > iBestDistance)
@@ -3822,8 +3814,17 @@ CvUnit* CvPlot::GetBestInterceptor(PlayerTypes eAttackingPlayer, const CvUnit* p
 
 			// Can this unit intercept right now?
 			CvUnit* pInterceptorUnit = kLoopPlayer.getUnit(it2->iUnitID);
-			if (!pInterceptorUnit->canInterceptNow())
+			if (!pInterceptorUnit || pInterceptorUnit->isDelayedDeath() || !pInterceptorUnit->canInterceptNow())
 				continue;
+
+			// an earlier forecast strike may already have spent this interception.
+			if (pInterceptionsUsed)
+			{
+				std::map<int, int>::const_iterator used = pInterceptionsUsed->find(it2->iUnitID);
+				if (used != pInterceptionsUsed->end() &&
+					pInterceptorUnit->getMadeInterceptionCount() + used->second >= pInterceptorUnit->GetNumInterceptions())
+					continue;
+			}
 
 			// All checks passed, increment the interceptor count and save the best score
 			if (piNumPossibleInterceptors)
@@ -3839,6 +3840,30 @@ CvUnit* CvPlot::GetBestInterceptor(PlayerTypes eAttackingPlayer, const CvUnit* p
 	}
 
 	return pBestUnit;
+}
+
+// how well this unit would intercept an attack over this plot, or -1 if it cannot. The tactical simulation
+// passes planned damage and interception uses. The operational forecast also passes planned interception uses.
+int CvPlot::GetInterceptorValue(const CvUnit* pInterceptorUnit, int iDistance, bool bLandInterceptorsOnly, int iExtraDamage, int iExtraInterceptionsUsed) const
+{
+	// Must not have already intercepted this turn
+	if (!pInterceptorUnit->plot() || pInterceptorUnit->isDelayedDeath() || !pInterceptorUnit->canIntercept() || pInterceptorUnit->getMadeInterceptionCount() + iExtraInterceptionsUsed >= pInterceptorUnit->GetNumInterceptions())
+		return -1;
+
+	// Check conditions
+	if (bLandInterceptorsOnly && pInterceptorUnit->getDomainType() != DOMAIN_LAND)
+		return -1;
+	if (iDistance > pInterceptorUnit->GetAirInterceptRange())
+		return -1;
+
+	//do not violate neutral players' airspace
+	if (!CanInterceptOver(pInterceptorUnit->getOwner()))
+		return -1;
+
+	if (iExtraDamage > 0 && iExtraDamage >= pInterceptorUnit->GetCurrHitPoints())
+		return -1;
+
+	return pInterceptorUnit->GetAirInterceptionValue(iExtraDamage);
 }
 
 CvCity* CvPlot::GetNukeInterceptor(PlayerTypes eAttackingPlayer) const
@@ -4930,29 +4955,16 @@ bool CvPlot::isEnemyCity(const CvUnit& kUnit) const
 //	--------------------------------------------------------------------------------
 bool CvPlot::isFriendlyCity(const CvUnit& kUnit) const
 {
-	if(!isCity())
-	{
+	if (!isCity() || getTeam() == NO_TEAM)
 		return false;
-	}
+	return isFriendlyCityForTeam(GET_PLAYER(kUnit.getCombatOwner(getTeam(), *this)).getTeam());
+}
 
-	TeamTypes ePlotTeam = getTeam();
-
-	if(NO_TEAM != ePlotTeam)
-	{
-		TeamTypes eTeam = GET_PLAYER(kUnit.getCombatOwner(ePlotTeam, *this)).getTeam();
-
-		if(eTeam == ePlotTeam)
-		{
-			return true;
-		}
-
-		if(GET_TEAM(ePlotTeam).IsAllowsOpenBordersToTeam(eTeam))
-		{
-			return true;
-		}
-	}
-
-	return false;
+// the city shelter rule used by unit danger, tactical searches and retreat destinations.
+bool CvPlot::isFriendlyCityForTeam(TeamTypes eTeam) const
+{
+	const TeamTypes ePlotTeam = getTeam();
+	return isCity() && ePlotTeam != NO_TEAM && (ePlotTeam == eTeam || GET_TEAM(ePlotTeam).IsAllowsOpenBordersToTeam(eTeam));
 }
 
 bool CvPlot::isFortification(TeamTypes eOccupyingTeam) const
@@ -5038,6 +5050,13 @@ bool CvPlot::IsFriendlyTerritory(PlayerTypes ePlayer) const
 	}
 
 	return false;
+}
+
+//	--------------------------------------------------------------------------------
+/// May the player's interceptors stop an aircraft over this plot? They stay out of neutral airspace, such as a city-state without open borders.
+bool CvPlot::CanInterceptOver(PlayerTypes ePlayer) const
+{
+	return !isOwned() || GET_PLAYER(ePlayer).IsAtWarWith(getOwner()) || IsFriendlyTerritory(ePlayer);
 }
 
 //	--------------------------------------------------------------------------------
@@ -6394,6 +6413,8 @@ void CvPlot::setNEOfRiver(bool bNewValue, FlowDirectionTypes eRiverDir)
 	}
 
 	m_eRiverSWFlowDirection = eRiverDir;
+	// a river crossing is read from this plot and its neighbours
+	CvDangerReachCache::OnRiverChanged(this);
 }
 
 
@@ -6442,6 +6463,7 @@ void CvPlot::setWOfRiver(bool bNewValue, FlowDirectionTypes eRiverDir)
 	}
 
 	m_eRiverEFlowDirection = eRiverDir;
+	CvDangerReachCache::OnRiverChanged(this);
 }
 
 
@@ -6490,6 +6512,7 @@ void CvPlot::setNWOfRiver(bool bNewValue, FlowDirectionTypes eRiverDir)
 	}
 
 	m_eRiverSEFlowDirection = eRiverDir;
+	CvDangerReachCache::OnRiverChanged(this);
 }
 
 
@@ -6677,6 +6700,7 @@ void CvPlot::setOwner(PlayerTypes eNewValue, int iAcquiringCityID, bool bCheckUn
 	// Remove effects for old owner before changing the member
 	if(getOwner() != eNewValue)
 	{
+		CvDangerReachCache::PlotChangeScope kDangerScope(this);
 		PlayerTypes eOldOwner = getOwner();
 		TeamTypes eOldTeam = getTeam();
 		PlayerTypes eBuilder = GetPlayerThatBuiltImprovement();
@@ -6926,6 +6950,13 @@ void CvPlot::setOwner(PlayerTypes eNewValue, int iAcquiringCityID, bool bCheckUn
 		// ACTUALLY CHANGE OWNERSHIP HERE
 		setOwningCity(eNewValue, iAcquiringCityID);
 		m_eOwner = eNewValue;
+		CvDangerReachCache::OnPlotChanged(this);
+		if (isCity())
+		{
+			// airlift targets are the owner's cities
+			CvDangerReachCache::OnPlayerChanged(eOldOwner);
+			CvDangerReachCache::OnPlayerChanged(eNewValue);
+		}
 
 		if (MOD_EVENTS_TILE_IMPROVEMENTS) {
 			GAMEEVENTINVOKE_HOOK(GAMEEVENT_TileOwnershipChanged, getX(), getY(), getOwner(), eOldOwner);
@@ -7329,6 +7360,7 @@ void CvPlot::setPlotType(PlotTypes eNewValue, bool bRecalculate, bool bRebuildGr
 	}
 
 	m_ePlotType = eNewValue;
+	CvDangerReachCache::PlotChangeScope kDangerScope(this);
 
 	eTerrain = isHills() ? TERRAIN_HILL : (isMountain() ? TERRAIN_MOUNTAIN : NO_TERRAIN);
 	if (eTerrain != NO_TERRAIN)
@@ -7563,6 +7595,7 @@ void CvPlot::setTerrainType(TerrainTypes eNewValue, bool bRecalculate, bool bReb
 			GAMEEVENTINVOKE_HOOK(GAMEEVENT_TerraformingPlot, TERRAFORMINGEVENT_TERRAIN, m_iX, m_iY, 0, eNewValue, m_eTerrainType, -1, -1);
 
 		m_eTerrainType = eNewValue;
+		CvDangerReachCache::PlotChangeScope kDangerScope(this);
 
 		updateYield();
 		updateImpassable();
@@ -7686,6 +7719,7 @@ void CvPlot::setFeatureType(FeatureTypes eNewValue)
 		}
 
 		m_eFeatureType = eNewValue;
+		CvDangerReachCache::PlotChangeScope kDangerScope(this);
 		CvCity* pOwningCity = getEffectiveOwningCity();
 		if(pOwningCity != NULL)
 		{
@@ -8255,6 +8289,8 @@ void CvPlot::setIsCity(bool bValue, int iCityID, int iWorkRange)
 	}
 
 	m_bIsCity = bValue;
+	CvDangerReachCache::PlotChangeScope kDangerScope(this);
+	CvDangerReachCache::OnPlayerChanged(getOwner());
 	updateYield();
 }
 
@@ -8295,6 +8331,7 @@ void CvPlot::setImprovementType(ImprovementTypes eNewValue, PlayerTypes eBuilder
 
 	if (eOldImprovement != eNewValue)
 	{
+		CvDangerReachCache::PlotChangeScope kDangerScope(this);
 		PlayerTypes eOldBuilder = GetPlayerThatBuiltImprovement();
 
 		// If old improvement was a gift, it ignored our tech limits, so be sure to remove resources properly
@@ -8584,6 +8621,7 @@ void CvPlot::setImprovementType(ImprovementTypes eNewValue, PlayerTypes eBuilder
 		}
 
 		m_eImprovementType = eNewValue;
+		CvDangerReachCache::OnPlotChanged(this);
 		if (MOD_GLOBAL_STACKING_RULES)
 		{
 			calculateAdditionalUnitsFromImprovement();
@@ -9223,6 +9261,7 @@ void CvPlot::SetImprovementPillaged(bool bPillaged, bool bEvents)
 	if (bPillaged != bWasPillaged)
 	{
 		m_bImprovementPillaged = bPillaged;
+		CvDangerReachCache::PlotChangeScope kDangerScope(this);
 
 		calculateAdditionalUnitsFromImprovement();
 
@@ -9468,6 +9507,7 @@ void CvPlot::setRouteType(RouteTypes eNewValue, PlayerTypes eBuilder)
 
 		// Route switch here!
 		m_eRouteType = eNewValue;
+		CvDangerReachCache::PlotChangeScope kDangerScope(this);
 
 		// Apply new effects (maintenance and resource usage)
 		if(eNewValue != NO_ROUTE && !isCity())
@@ -9535,6 +9575,7 @@ void CvPlot::SetRoutePillaged(bool bPillaged, bool bEvents)
 
 	//city connections will be recalculated on turn start for each player!
 	m_bRoutePillaged = bPillaged;
+	CvDangerReachCache::PlotChangeScope kDangerScope(this);
 
 	if (bEvents && MOD_EVENTS_TILE_IMPROVEMENTS)
 		GAMEEVENTINVOKE_HOOK(GAMEEVENT_TileRouteChanged, getX(), getY(), getOwner(), getRouteType(), getRouteType(), IsRoutePillaged());
@@ -9892,6 +9933,7 @@ void CvPlot::setOwningCity(PlayerTypes ePlayer, int iCityID)
 	CvCity* pNewCity = ::GetPlayerCity(IDInfo(ePlayer, iCityID));
 
 	m_owningCity = IDInfo(ePlayer, iCityID);
+	CvDangerReachCache::PlotChangeScope kDangerScope(this);
 	
 	// change improvement ownership
 	ImprovementTypes eImprovement = getImprovementType();
@@ -10088,6 +10130,8 @@ int CvPlot::getReconCount() const
 void CvPlot::changeReconCount(int iChange)
 {
 	m_iReconCount = (m_iReconCount + iChange);
+	// seeFromLevel reads the recon count: the kept attack tiles' line of sight
+	CvDangerReachCache::OnPlotChanged(this);
 	ASSERT(getReconCount() >= 0);
 }
 
@@ -11638,7 +11682,11 @@ void CvPlot::flipVisibility(TeamTypes eTeam)
 	if (m_aiVisibilityCountThisTurnMax[eTeam] != m_aiVisibilityCount[eTeam])
 	{
 		uint uiOldHash = GetVisibilityHash(eTeam);
+		// with MOD_CORE_DELAYED_VISIBILITY isVisible() reads this maximum: a plot seen earlier this turn goes dark here
+		const bool bWasVisible = (m_aiVisibilityCountThisTurnMax[eTeam] > 0);
 		m_aiVisibilityCountThisTurnMax[eTeam] = m_aiVisibilityCount[eTeam];
+		if (bWasVisible != (m_aiVisibilityCount[eTeam] > 0))
+			CvDangerReachCache::OnTeamPlotChanged(this, eTeam);
 		GET_TEAM(eTeam).ChangeVisibilityHash(GetVisibilityHash(eTeam) - uiOldHash);
 		if (m_aiVisibilityCount[eTeam] == 0) //in case it's now invisible
 			updateFog();
@@ -11724,6 +11772,9 @@ PlotVisibilityChangeResult CvPlot::changeVisibilityCount(TeamTypes eTeam, int iC
 	m_aiVisibilityCountThisTurnMax[eTeam] = max(m_aiVisibilityCountThisTurnMax[eTeam], m_aiVisibilityCount[eTeam]);
 
 	GET_TEAM(eTeam).ChangeVisibilityHash(GetVisibilityHash(eTeam) - uiOldHash);
+	// isVisible() reads the turn's maximum when MOD_CORE_DELAYED_VISIBILITY is on (VP), the count otherwise: both
+	if (bOldVisibility != (m_aiVisibilityCount[eTeam] > 0) || bOldMaxVisibility != (getVisibilityCount(eTeam) > 0))
+		CvDangerReachCache::OnTeamPlotChanged(this, eTeam);
 
 	if (eSeeInvisible != NO_INVISIBLE)
 	{
@@ -11823,7 +11874,8 @@ PlotVisibilityChangeResult CvPlot::changeVisibilityCount(TeamTypes eTeam, int iC
 		for (int iUnitLoop = 0; iUnitLoop < getNumUnits(); iUnitLoop++)
 		{
 			CvUnit* loopUnit = getUnitByIndex(iUnitLoop);
-			if (!loopUnit || loopUnit->isInvisible(eTeam, false, false))
+			if (!loopUnit || (MOD_VOX_TACTICAL_AIR_SEARCH && loopUnit->getDomainType() == DOMAIN_AIR
+				? !CvDangerPlots::IsAircraftDetected(loopUnit, eTeam) : loopUnit->isInvisible(eTeam, false, false)))
 				continue;
 
 			// If it is an enemy unit, update the danger plots! 
@@ -11835,10 +11887,8 @@ PlotVisibilityChangeResult CvPlot::changeVisibilityCount(TeamTypes eTeam, int iC
 					PlayerTypes ePlayer = (PlayerTypes)aePlayers[iI];
 					if (ePlayer != NO_PLAYER)
 					{
-						//if the attacker was not known before, it's new
-						//if we could not see the plot before, it's sure to be new
-						//need both conditions because AI sometimes infers the presence of units in invisible plots
-						//so they are already known attackers!
+						//a guessed attacker becomes known on sight
+						//a newly visible plot can also reveal an attacker we already know
 						if (GET_PLAYER(ePlayer).AddKnownAttacker(loopUnit) || !bOldMaxVisibility)
 							//todo: create a new tactical target as well? but might be too late
 							//anyway might want to interrupt move mission ... depends on pathing flags
@@ -11959,6 +12009,7 @@ bool CvPlot::setRevealedOwner(TeamTypes eTeam, PlayerTypes eNewValue)
 	if(getRevealedOwner(eTeam, false) != eNewValue)
 	{
 		m_aiRevealedOwner[eTeam] = eNewValue;
+		CvDangerReachCache::OnTeamPlotChanged(this, eTeam);
 
 		// Let the team know we've found someone (if eNewValue IS someone)
 		if(eNewValue != NO_PLAYER)
@@ -12197,6 +12248,35 @@ bool CvPlot::IsJammingActive(PlayerTypes ePlayer) const
 	return m_bfJammingActive.GetBit(ePlayer);
 }
 
+/// Whether an enemy jammer that the player can see stops the player's land units on this plot from intercepting. A jammer that the given
+/// damage kills does not count.
+bool CvPlot::IsKnownJammed(PlayerTypes ePlayer, const SUnitIDValueContainer& unitDamageDealt) const
+{
+	const TeamTypes eTeam = GET_PLAYER(ePlayer).getTeam();
+	const vector<PlayerTypes>& vEnemies = GET_PLAYER(ePlayer).GetPlayersAtWarWith();
+	for (vector<PlayerTypes>::const_iterator it = vEnemies.begin(); it != vEnemies.end(); ++it)
+	{
+		// Jammers are rare, so this settles nearly every call. The flag alone would reveal jammers out of sight.
+		if (!IsJammingActive(*it))
+			continue;
+
+		CvPlayer& kEnemy = GET_PLAYER(*it);
+		const vector<SAreaEffectUnitInfo>& vAreaEffectUnits = kEnemy.GetAreaEffectUnits();
+		for (vector<SAreaEffectUnitInfo>::const_iterator it2 = vAreaEffectUnits.begin(); it2 != vAreaEffectUnits.end(); ++it2)
+		{
+			if (it2->iJammingRange == 0 || plotDistance(getX(), getY(), it2->iX, it2->iY) > it2->iJammingRange)
+				continue;
+
+			const CvUnit* pJammer = kEnemy.getUnit(it2->iUnitID);
+			if (pJammer && !pJammer->isDelayedDeath() && pJammer->plot()->isVisible(eTeam) && !pJammer->isInvisible(eTeam, false) &&
+				unitDamageDealt.GetValue(pJammer->GetID()) < pJammer->GetCurrHitPoints())
+				return true;
+		}
+	}
+
+	return false;
+}
+
 void CvPlot::SetJammingActive(PlayerTypes ePlayer, bool bValue)
 {
 	if (bValue)
@@ -12229,6 +12309,7 @@ bool CvPlot::setRevealed(TeamTypes eTeam, bool bNewValue, CvUnit* pUnit, bool bT
 		uint uiOldHash = GetVisibilityHash(eTeam);
 		m_bfRevealed.ToggleBit(eTeam);
 		GET_TEAM(eTeam).ChangeVisibilityHash(GetVisibilityHash(eTeam) - uiOldHash);
+		CvDangerReachCache::OnTeamPlotChanged(this, eTeam);
 		bool bEligibleForAchievement = MOD_ENABLE_ACHIEVEMENTS ? GET_PLAYER(GC.getGame().getActivePlayer()).isHuman(ISHUMAN_ACHIEVEMENTS) && !GC.getGame().isGameMultiPlayer() : false;
 
 		kTeam.ChangeNumRevealedPlots(bNewValue ? 1 : -1);
@@ -12733,6 +12814,7 @@ bool CvPlot::setRevealedImprovementType(TeamTypes eTeam, ImprovementTypes eNewVa
 	if(eOldImprovementType != eNewValue)
 	{
 		m_aeRevealedImprovementType[eTeam] = eNewValue;
+		CvDangerReachCache::OnTeamPlotChanged(this, eTeam);
 		if(eTeam == GC.getGame().getActiveTeam())
 		{
 			updateSymbols();
@@ -12794,6 +12876,7 @@ bool CvPlot::setRevealedRouteType(TeamTypes eTeam, RouteTypes eNewValue)
 			setLayoutDirty(true);
 		}
 		m_aeRevealedRouteType[eTeam] = eNewValue;
+		CvDangerReachCache::OnTeamPlotChanged(this, eTeam);
 		return true;
 	}
 	return false;
@@ -13234,6 +13317,8 @@ void CvPlot::changeInvisibleVisibilityCountUnit(TeamTypes eTeam, int iChange)
 
 		bNewInvisibleVisible = isInvisibleVisibleUnit(eTeam);
 		if (bOldInvisibleVisible != bNewInvisibleVisible)
+			CvDangerReachCache::OnTeamPlotChanged(this, eTeam);
+		if (bOldInvisibleVisible != bNewInvisibleVisible)
 		{
 			TeamTypes activeTeam = GC.getGame().getActiveTeam();
 			if (eTeam == activeTeam)
@@ -13328,6 +13413,8 @@ void CvPlot::changeInvisibleVisibilityCount(TeamTypes eTeam, InvisibleTypes eInv
 		//--------
 
 		bNewInvisibleVisible = isInvisibleVisible(eTeam, eInvisible);
+		if (bOldInvisibleVisible != bNewInvisibleVisible)
+			CvDangerReachCache::OnTeamPlotChanged(this, eTeam);
 
 		if (bOldInvisibleVisible != bNewInvisibleVisible)
 		{
@@ -13561,6 +13648,8 @@ void CvPlot::addUnit(CvUnit* pUnit, bool bUpdate)
 	PRECONDITION(pUnit, "pUnit is expected to be non-NULL");
 	if(pUnit == NULL)
 		return;
+	// every change of the plot's unit list (setXY, the EXE's plot interface, Validate's repair)
+	CvDangerReachCache::PlotChangeScope kDangerScope(this);
 
 	PRECONDITION(pUnit->at(getX(), getY()), "pUnit is expected to be at getX_INLINE and getY_INLINE");
 
@@ -13610,6 +13699,7 @@ void CvPlot::addUnit(CvUnit* pUnit, bool bUpdate)
 // bExpectAtPlot false: the unit may already have other coordinates (see CvDllPlot::RemoveUnit)
 void CvPlot::removeUnit(CvUnit* pUnit, bool bUpdate, bool bExpectAtPlot)
 {
+	CvDangerReachCache::PlotChangeScope kDangerScope(this);
 	IDInfo* pUnitNode = headUnitNode();
 	bool bFound = false;
 
@@ -14797,6 +14887,8 @@ int CvPlot::Validate(CvMap& kParentMap)
 				pUnitNode = nextUnitNode(pUnitNode);
 		}
 	}
+	if (iError != 0)
+		CvDangerReachCache::OnPlotChanged(this);
 
 	return iError;
 }

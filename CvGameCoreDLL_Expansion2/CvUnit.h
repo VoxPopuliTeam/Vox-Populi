@@ -165,14 +165,15 @@ struct SStrengthModifierInput
 struct SPlacedUnit
 {
 	// Starts without a unit or plot.
-	SPlacedUnit() : pUnit(NULL), pPlot(NULL), iMoves(0), bEmbarked(false) {}
+	SPlacedUnit() : pUnit(NULL), pPlot(NULL), iMoves(0), bEmbarked(false), iExtraDamage(0) {}
 	// Records a unit at its effective plot.
-	SPlacedUnit(const CvUnit* pUnit_, const CvPlot* pPlot_, int iMoves_, bool bEmbarked_) : pUnit(pUnit_), pPlot(pPlot_), iMoves(iMoves_), bEmbarked(bEmbarked_) {}
+	SPlacedUnit(const CvUnit* pUnit_, const CvPlot* pPlot_, int iMoves_, bool bEmbarked_) : pUnit(pUnit_), pPlot(pPlot_), iMoves(iMoves_), bEmbarked(bEmbarked_), iExtraDamage(0) {}
 
 	const CvUnit* pUnit;
 	const CvPlot* pPlot;
 	int iMoves;
 	bool bEmbarked;
+	int iExtraDamage;  // damage already assigned before choosing the next defender
 };
 
 // Units on the real board or in one tactical position, with the attacker on its candidate plot.
@@ -269,12 +270,21 @@ struct SCombatNeighborhood
 		}
 	};
 
+	// how the leadership and sapper terms depend on support placement moving a unit into range
+	enum SupportTiming
+	{
+		SUPPORT_STANDING, // the terms need no support move
+		SUPPORT_MOVES,    // a term counts a move that placement still has to make
+		SUPPORT_CONFLICT  // only the moved support predicts a withdrawal, so no order of attacks fits placement
+	};
+
 	Side sides[2];
 	bool bDefenderTrapped; // no retreat tile away from the attacker; filled only for attackers with heavy charge or morale break
 	short iSapper;         // the attacker's sapper modifier against the attacked city, zero for other targets
+	SupportTiming eSupportTiming; // not a strength term, so comparisons and attack caches ignore it
 
 	/// Starts with no neighbors and the defender free to retreat.
-	SCombatNeighborhood() : bDefenderTrapped(false), iSapper(0) {}
+	SCombatNeighborhood() : bDefenderTrapped(false), iSapper(0), eSupportTiming(SUPPORT_STANDING) {}
 
 	/// Compares two records field by field.
 	bool operator==(const SCombatNeighborhood& rhs) const
@@ -333,8 +343,21 @@ struct SNeighborhoodCache
 		int iDefense;
 	};
 
+	// a unit that can intercept, with its range and its chance at its current health
+	struct SInterceptor
+	{
+		const CvUnit* pUnit;
+		int iRange;
+		int iChance; // at full health, which a plan can heal the unit to
+	};
+
 	/// Forgets everything, for a new search.
 	void clear();
+	/// The player's land and sea interceptors and its aircraft on intercept duty, listed on first use. Embarked ones are included because
+	/// a plan can land them.
+	const std::vector<SInterceptor>& getInterceptors(PlayerTypes ePlayer);
+	/// The plots where a known enemy aircraft can strike one of the player's land or sea units on the real board, listed on first use.
+	const std::vector<const CvPlot*>& getAirThreatPlots(PlayerTypes ePlayer);
 	/// The nonzero per-adjacent-class modifiers of a unit, listed on first use.
 	const std::vector<SClassMod>& getClassMods(const CvUnit* pUnit);
 	/// The give auras a defender's own side lends it at a plot, from the providers still alive in the placement.
@@ -377,6 +400,8 @@ private:
 	};
 	typedef std::vector<SReverseGeneralCandidate> ReverseGeneralCandidates;
 	std::map<const CvUnit*, std::vector<SClassMod> > m_classMods;
+	std::map<PlayerTypes, std::vector<SInterceptor> > m_interceptors;
+	std::map<PlayerTypes, std::vector<const CvPlot*> > m_airThreatPlots;
 	typedef std::vector<const CvUnit*> Providers;  // aura providers that reach a plot on the real board, in their owner's order
 	typedef std::vector<std::pair<const CvUnit*, int> > ReverseGeneralProviders;  // providers and their cached area-effect modifiers
 	std::map<std::pair<const CvUnit*, int>, Providers> m_defenderGiveAuras;  // by defender and plot index
@@ -728,7 +753,9 @@ public:
 
 	void DoLocationPromotions(bool bSpawn, CvPlot* pOldPlot = NULL, CvPlot* pNewPlot = NULL);
 
-	bool isBetterDefenderThan(const CvUnit* pDefender, const CvUnit* pAttacker) const;
+	// compares live defenders or the same units in a supplied placement.
+	bool isBetterDefenderThan(const CvUnit* pDefender, const CvUnit* pAttacker,
+		const SPlacedUnit* pPlaced = NULL, const SPlacedUnit* pPlacedDefender = NULL) const;
 
 	bool canDoCommand(CommandTypes eCommand, int iData1, int iData2, bool bTestVisible = false, bool bTestBusy = true) const;
 	void doCommand(CommandTypes eCommand, int iData1, int iData2);
@@ -886,7 +913,7 @@ public:
 	void doHeal();
 	void DoAttrition();
 	int GetDanger(const CvPlot* pAtPlot=NULL) const;
-	int GetDanger(const CvPlot* pAtPlot, const SUnitIDValueContainer& unitDamageDealt, int iExtraDamage, class CDangerCache* pCache = NULL) const;
+	int GetDanger(const CvPlot* pAtPlot, const SUnitIDValueContainer& unitDamageDealt, int iExtraDamage, class CDangerCache* pCache = NULL, int* piAirDamage = NULL) const;
 
 	int ActualHealRate(const CvPlot* pPlot, bool bCheckMovement = true, const UnitRelocations* pRelocations = NULL) const;
 
@@ -1178,7 +1205,8 @@ public:
 	void SetBaseCombatStrength(int iCombat);
 	void ChangeBaseCombatStrength(int iValue);
 	int GetBaseCombatStrength() const;
-	int GetBestAttackStrength() const; //ranged or melee, whichever is greater
+	// iAssumeExtraDamage applies the wound penalty of damage the unit has not taken yet
+	int GetBestAttackStrength(int iAssumeExtraDamage = 0) const; //ranged or melee, whichever is greater
 	int GetDamageCombatModifier(bool bForDefenseAgainstRanged = false, int iAssumeSelfDamage = 0) const;
 
 	int GetCombatModifierFromCapitalDistance(const CvPlot* pBattlePlot) const;
@@ -1204,12 +1232,14 @@ public:
 									int iAssumeExtraDamage = 0, int iAssumeExtraOtherDamage = 0, const SCombatNeighborhood* pNeighborhood = NULL) const;
 	int GetAirCombatDamage(const CvUnit* pDefender, const CvCity* pCity, int iGarrisonMaxHP, int& iGarrisonDamage, bool bIncludeRand,
 									int iAssumeSelfDamage = 0, int iAssumeExtraDefenderDamage = 0,
-									const CvPlot* pTargetPlot = NULL, const CvPlot* pFromPlot = NULL, bool bQuickAndDirty = false) const;
+									const CvPlot* pTargetPlot = NULL, const CvPlot* pFromPlot = NULL, bool bQuickAndDirty = false,
+									bool bOverrideGarrison = false, const CvUnit* pGarrisonOverride = NULL) const;
 	int GetRangeCombatDamage(const CvUnit* pDefender, const CvCity* pCity, int iGarrisonMaxHP, int& iGarrisonDamage, bool bIncludeRand,
 									int iAssumeSelfDamage = 0, int iAssumeExtraDefenderDamage = 0,
 									const CvPlot* pTargetPlot = NULL, const CvPlot* pFromPlot = NULL, 
 									bool bIgnoreUnitAdjacencyBoni = false, bool bQuickAndDirty = false,
-									const SCombatNeighborhood* pNeighborhood = NULL) const;
+									const SCombatNeighborhood* pNeighborhood = NULL,
+									bool bOverrideGarrison = false, const CvUnit* pGarrisonOverride = NULL) const;
 	int GetRangeCombatSplashDamage(const CvPlot* pTargetPlot) const;
 
 	int EstimatePlagueDamage(const CvUnit* pEnemy) const;
@@ -1217,8 +1247,11 @@ public:
 	bool canSiege(TeamTypes eTeam) const;
 	bool canAirDefend(const CvPlot* pPlot = NULL) const;
 
-	int GetAirStrikeDefenseDamage(const CvUnit* pAttacker, bool bIncludeRand = true, const CvPlot* pTargetPlot = NULL) const;
-	int GetInterceptionDamage(const CvUnit* pInterceptedAttacker, bool bIncludeRand = true, const CvPlot* pTargetPlot = NULL) const;
+	int GetAirStrikeDefenseDamage(const CvUnit* pAttacker, bool bIncludeRand = true, const CvPlot* pTargetPlot = NULL, int iRoll = -1) const;
+	int GetAirStrikeDefenseRolls(const CvUnit* pAttacker) const;
+	// the tactical simulation can assume extra damage on the interceptor and on the attacker
+	int GetInterceptionDamage(const CvUnit* pInterceptedAttacker, bool bIncludeRand = true, const CvPlot* pTargetPlot = NULL,
+									int iAssumeSelfDamage = 0, int iAssumeAttackerDamage = 0) const;
 
 	int GetResistancePower(const CvUnit* pOtherUnit) const;
 
@@ -1349,6 +1382,7 @@ public:
 	const UnitTypes getConvertDamageOrFullHPUnit() const;
 	void ChangeConvertDamageOrFullHPUnit(UnitTypes eUnit);
 	bool canIntercept() const;
+	int GetInterceptChanceAt(const CvPlot& kPlot, const SUnitIDValueContainer& unitDamageDealt, int iAssumedExtraDamage = 0) const;
 	int GetAirInterceptRange() const;
 	bool canCrossMountains() const;
 	int getCanCrossMountainsCount() const;
@@ -1479,7 +1513,7 @@ public:
 	void changeNukeImmuneCount(int iValue);
 	int getNukeImmuneCount() const;
 
-	int interceptionProbability() const;
+	int interceptionProbability(int iAssumedExtraDamage = 0) const;
 	int evasionProbability() const;
 	int withdrawalProbability() const;
 
@@ -2071,6 +2105,8 @@ public:
 	void ChangeExtraAirInterceptRange(int iChange);
 
 	bool canInterceptNow() const;
+	// scores this interceptor at the health the plan expects it to have.
+	int GetAirInterceptionValue(int iExtraDamage = 0) const;
 	int getMadeInterceptionCount() const;
 	void increaseInterceptionCount();
 	void resetInterceptionCount();
@@ -2341,7 +2377,8 @@ public:
 	bool canRangeStrike() const;
 	bool canEverRangeStrikeAt(int iX, int iY, const CvPlot* pSourcePlot, bool bIgnoreVisibility) const;
 	bool canEverRangeStrikeAt(int iX, int iY) const;
-	bool canRangeStrikeAt(int iX, int iY, bool bNeedWar = true, bool bNoncombatAllowed = true) const;
+	// pSourcePlot checks the strike from an assumed plot instead of the unit's own
+	bool canRangeStrikeAt(int iX, int iY, bool bNeedWar = true, bool bNoncombatAllowed = true, const CvPlot* pSourcePlot = NULL) const;
 
 #if defined(MOD_GLOBAL_STACKING_RULES)
 	int getNumberStackingUnits() const;
@@ -2355,8 +2392,12 @@ public:
 
 	bool canAirSweep() const;
 	bool canAirSweepAt(int iX, int iY) const;
+	// as above, but from an assumed base plot instead of the unit's own plot
+	bool canAirSweepAt(int iX, int iY, const CvPlot* pSourcePlot) const;
 	bool airSweep(int iX, int iY);
 
+	// Whether our air sweep damages this unit on this plot when no interceptor meets it
+	bool IsGroundSweepTarget(const CvUnit& target, const CvPlot& plot) const;
 	bool attemptGroundAttacks(const CvPlot& pPlot);
 
 	bool isAlwaysHostile(const CvPlot& pPlot) const;

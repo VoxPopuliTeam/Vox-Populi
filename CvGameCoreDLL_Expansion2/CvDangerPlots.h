@@ -119,11 +119,13 @@ struct UnitDangerEstimate
 
 class CvTacticalPosition;
 class CDangerCache;
+struct SPlacedUnit;
 struct CvDangerPlotContents
 {
 	CvDangerPlotContents()
 	{
 		m_pPlot = NULL;
+		m_observerTeam = NO_TEAM;
 		reset();
 	}
 
@@ -140,8 +142,11 @@ struct CvDangerPlotContents
 	};
 
 	// a tactical position, when given, supplies the tiles that predicted withdrawals moved enemy units to
-	int GetDanger(const CvUnit* pUnit, const SUnitIDValueContainer& extraUnitDamage, int iExtraDamage, AirActionType iAirAction, class CDangerCache* pCache = NULL, const CvTacticalPosition* plan = NULL);
-	int GetDanger(const CvCity* pCity, const CvUnit* pPretendGarrison, const SUnitIDValueContainer& extraUnitDamage, int iExtraSelfDamage = 0, const CvTacticalPosition* plan = NULL);
+	// the result never counts our interceptors. piAirDamage receives the part of it that they could stop
+	int GetDanger(const CvUnit* pUnit, const SUnitIDValueContainer& extraUnitDamage, int iExtraDamage, AirActionType iAirAction, class CDangerCache* pCache = NULL, const CvTacticalPosition* plan = NULL, int* piAirDamage = NULL);
+	// missiles hit the best defender and never the city. pGarrisonHits lists their hits on the pretend garrison
+	int GetDanger(const CvCity* pCity, const CvUnit* pPretendGarrison, const SUnitIDValueContainer& extraUnitDamage, int iExtraSelfDamage = 0, const CvTacticalPosition* plan = NULL,
+		std::vector<std::pair<const CvUnit*, int> >* pGarrisonHits = NULL);
 	std::vector<CvUnit*> GetPossibleAttackers(TeamTypes eTeamForVisibilityCheck) const;
 
 	// should not normally be used if a city or unit is known, primarily for compatibility
@@ -158,6 +163,8 @@ struct CvDangerPlotContents
 	DangerCityVector m_apCities;
 	DangerUnitVector m_apCaptureUnits; //for civilians
 	bool m_bFlatPlotDamage;
+	signed char m_observerTeam;
+	CvUnit* GetAttacker(PlayerTypes owner, int id) const;
 };
 
 //++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
@@ -169,6 +176,8 @@ struct CvDangerPlotContents
 //++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 class CvDangerPlots
 {
+	// the operational loop splits a unit's danger by threat from the plot contents.
+	friend class CvTacticalOperationalLoop;
 public:
 	CvDangerPlots(void);
 	~CvDangerPlots(void);
@@ -177,15 +186,31 @@ public:
 	void Uninit();
 
 	void UpdateDanger();
-	int GetDanger(const CvPlot& pPlot, const CvUnit* pUnit, const SUnitIDValueContainer& unitDamageDealt, int iExtraDamage = 0, AirActionType iAirAction = AIR_ACTION_ATTACK, class CDangerCache* pCache = NULL);
+	// our interceptors reduce the danger from aircraft. a caller that passes piAirDamage gets the full danger instead, and the part
+	// of it that ApplyAirCover can reduce
+	int GetDanger(const CvPlot& pPlot, const CvUnit* pUnit, const SUnitIDValueContainer& unitDamageDealt, int iExtraDamage = 0, AirActionType iAirAction = AIR_ACTION_ATTACK, class CDangerCache* pCache = NULL, int* piAirDamage = NULL);
 	int GetDanger(const CvCity* pCity, const CvUnit* pPretendGarrison = NULL, const SUnitIDValueContainer& unitDamageDealt = SUnitIDValueContainer());
 	int GetDanger(const CvPlot& pPlot, bool bFixedDamageOnly);
 
 	// the plot's threats with the units that a tactical position moved seen from their new tiles
 	void GetPlannedContents(const CvPlot& plot, const CvTacticalPosition& plan, CDangerCache& cache, CvDangerPlotContents& contents) const;
-	int GetPlannedDanger(const CvPlot& plot, const CvUnit* unit, const CvTacticalPosition& plan, int damage, CDangerCache& cache, CDangerCache* attacks);
+	int GetPlannedDanger(const CvPlot& plot, const CvUnit* unit, const CvTacticalPosition& plan, int damage, CDangerCache& cache, CDangerCache* attacks, int* piAirDamage = NULL);
+
+	// the most that interception can take off the danger from aircraft, in percent
+	enum { MAX_AIR_COVER_CHANCE = 50 };
+	static int GetInterceptableDamage(const CvUnit* pAttacker, int iDamage);
+	static int ApplyAirCover(int iDanger, int iAirDamage, int iCoverChance);
+	// a missile fired at a city hits its best defender, as in combat
+	static const CvUnit* ApplyMissileToCity(const CvCity* pCity, const CvUnit* pMissile, int iMissileSelfDamage, const CvUnit* pPretendGarrison,
+		std::vector<SPlacedUnit>& defenders, int& iGarrisonHPLeft, int& iDamage);
 
 	std::vector<CvUnit*> GetPossibleAttackers(const CvPlot& Plot, TeamTypes eTeamForVisibilityCheck) const;
+	// the known enemy units that can move onto the plot this turn, melee or ranged (the capture list)
+	std::vector<CvUnit*> GetPossibleCapturers(const CvPlot& Plot) const;
+	// how often plots that we cannot see count as a possible threat to this plot. each time adds a little danger
+	int GetFogCount(const CvPlot& Plot) const;
+	static bool IsAircraftDetected(const CvUnit* unit, TeamTypes team);
+	std::vector<const CvUnit*> GetKnownAircraft() const;
 	bool IsKnownAttacker(const CvUnit* pUnit) const;
 	bool AddKnownAttacker(const CvUnit* pUnit);
 	const UnitSet& GetVanishedUnits() const { return m_vanishedUnits; }
@@ -204,6 +229,8 @@ protected:
 	void UpdateDangerInternal(const PlotIndexContainer& plotsToIgnoreForZOC, bool bTurnChange, bool bWarChange);
 	bool UpdateDangerSingleUnit(const CvUnit* pUnit, bool bIgnoreVisibility, const PlotIndexContainer& plotsToIgnoreForZOC);
 
+	int FinishUnitDanger(const CvPlot& Plot, const CvUnit* pUnit, const SUnitIDValueContainer& unitDamageDealt, int iExtraDamage, int iDanger, int iAirDamage, int* piAirDamage) const;
+
 	bool ShouldIgnorePlayer(PlayerTypes ePlayer);
 	bool ShouldIgnoreUnit(const CvUnit* pUnit, bool bIgnoreVisibility = false);
 	bool ShouldIgnoreCity(const CvCity* pCity, bool bIgnoreVisibility = false);
@@ -216,6 +243,7 @@ protected:
 	bool m_bDirty;
 	int m_iTurnBuilt;
 	vector<CvDangerPlotContents> m_DangerPlots; //not serialized!
+	UnitSet m_aircraft; // derived from the current danger map, including remembered aircraft
 	UnitSet m_knownUnits;
 	UnitSet m_vanishedUnits;
 };

@@ -302,6 +302,9 @@ public:
 	void UpdateDangerPlotsIfDirty();
 	void SetDangerPlotsDirty();
 
+	// the operational loop rebuilds a dirty cache before it reads plot contents.
+	CvDangerPlots* GetDangerPlots() { return m_pDangerPlots; }
+
 	bool isHuman(IsHumanReason eIsHumanReason = OTHER_ISHUMAN_REASON) const;
 	bool isObserver() const;
 	bool isBarbarian() const;
@@ -2617,11 +2620,13 @@ public:
 	int GetUnitPurchaseCostModifier() const;
 	void ChangeUnitPurchaseCostModifier(int iChange);
 
-	int GetPlotDanger(const CvPlot& Plot, const CvUnit* pUnit, const SUnitIDValueContainer& unitDamageDealt = SUnitIDValueContainer(), int iExtraDamage = 0, AirActionType iAirAction = AIR_ACTION_ATTACK, class CDangerCache* pCache = NULL);
+	int GetPlotDanger(const CvPlot& Plot, const CvUnit* pUnit, const SUnitIDValueContainer& unitDamageDealt = SUnitIDValueContainer(), int iExtraDamage = 0, AirActionType iAirAction = AIR_ACTION_ATTACK, class CDangerCache* pCache = NULL, int* piAirDamage = NULL);
 	int GetPlotDanger(const CvCity* pCity, const CvUnit* pPretendGarrison = NULL, const SUnitIDValueContainer& unitDamageDealt = SUnitIDValueContainer());
 	int GetPlotDanger(const CvPlot& Plot, bool bFixedDamageOnly);
 	//danger on the board a tactical search plans, where predicted retreats have moved enemy units
-	int GetPlannedPlotDanger(const CvPlot& Plot, const CvUnit* pUnit, const class CvTacticalPosition& plan, int iExtraDamage, class CDangerCache& cache);
+	int GetPlannedPlotDanger(const CvPlot& Plot, const CvUnit* pUnit, const class CvTacticalPosition& plan, int iExtraDamage, class CDangerCache& cache,
+		bool bCacheAttacks = true, // false when the damage rolls differ from the cached ones
+		int* piAirDamage = NULL);
 	bool IsVanishedUnit(const IDInfo& id) const;
 	std::vector<CvUnit*> GetPossibleAttackers(const CvPlot& Plot, TeamTypes eTeamForVisibilityCheck);
 

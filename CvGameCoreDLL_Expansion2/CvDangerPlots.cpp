@@ -53,6 +53,7 @@ void CvDangerPlots::Uninit()
 	m_bDirty = false;
 	m_iTurnBuilt = -1;
 	vector<CvDangerPlotContents>().swap(m_DangerPlots);
+	m_aircraft.clear();
 	m_knownUnits.clear();
 	m_vanishedUnits.clear();
 }
@@ -69,24 +70,12 @@ static void CollectDangerTiles(const CvUnit* pLoopUnit, const CvPlot* origin, co
 	else
 		iFlags |= CvUnit::MOVEFLAG_IGNORE_ZOC;
 
-	ReachablePlots reachablePlots = TacticalAIHelpers::GetAllPlotsInReachThisTurn(pLoopUnit,origin,iFlags,0,pLoopUnit->maxMoves(),plotsToIgnoreForZOC, false /*bCreateIndex*/);
-
-	//for ranged every tile we can enter with movement left is a base for attack
-	const bool bRanged = pLoopUnit->IsCanAttackRanged();
-	if (bRanged)
-		attack = TacticalAIHelpers::GetPlotsUnderRangedAttackFrom(pLoopUnit,reachablePlots,false,false);
-
-	//ranged units can capture as well, and for melee every tile we can move into can be attacked
-	for (ReachablePlots::iterator moveTile=reachablePlots.begin(); moveTile!=reachablePlots.end(); ++moveTile)
-	{
-		CvPlot* pMoveTile = GC.getMap().plotByIndexUnchecked(moveTile->iPlotIndex);
-		if (!pLoopUnit->isNativeDomain(pMoveTile))
-			continue;
-		if (!bRanged)
-			attack.push_back(moveTile->iPlotIndex);
-		if (bRanged || !pMoveTile->isEnemyCity(*pLoopUnit)) //only melee units can move into enemy cities
-			capture.push_back(moveTile->iPlotIndex);
-	}
+	// Only live origins can use the retained reach and tile lists.
+	ReachablePlots reachablePlots = origin == pLoopUnit->plot() ?
+		CvDangerReachCache::GetReach(pLoopUnit,iFlags,plotsToIgnoreForZOC) :
+		TacticalAIHelpers::GetAllPlotsInReachThisTurn(pLoopUnit,origin,iFlags,0,pLoopUnit->maxMoves(),plotsToIgnoreForZOC, false /*bCreateIndex*/);
+	if (origin != pLoopUnit->plot() || !CvDangerReachCache::GetAttackTiles(pLoopUnit, reachablePlots, attack, capture))
+		CvDangerReachCache::CollectAttackTiles(pLoopUnit, reachablePlots, attack, capture);
 }
 
 bool CvDangerPlots::UpdateDangerSingleUnit(const CvUnit* pLoopUnit, bool bIgnoreVisibility, const PlotIndexContainer& plotsToIgnoreForZOC)
@@ -94,12 +83,20 @@ bool CvDangerPlots::UpdateDangerSingleUnit(const CvUnit* pLoopUnit, bool bIgnore
 	if(ShouldIgnoreUnit(pLoopUnit, bIgnoreVisibility))
 		return false;
 
+	if (MOD_VOX_TACTICAL_AIR_SEARCH && pLoopUnit->getDomainType() == DOMAIN_AIR)
+		m_aircraft.insert(make_pair(pLoopUnit->getOwner(), pLoopUnit->GetID()));
+
 	vector<int> attack, capture;
 	CollectDangerTiles(pLoopUnit, pLoopUnit->plot(), plotsToIgnoreForZOC, attack, capture);
 	for (size_t i = 0; i < attack.size(); ++i)
 		AssignUnitDangerValue(pLoopUnit, GC.getMap().plotByIndexUnchecked(attack[i]));
+	DangerUnitVector::value_type element(pLoopUnit->getOwner(), pLoopUnit->GetID());
 	for (size_t i = 0; i < capture.size(); ++i)
-		m_DangerPlots[capture[i]].m_apCaptureUnits.push_back(make_pair(pLoopUnit->getOwner(), pLoopUnit->GetID()));
+	{
+		DangerUnitVector& v = m_DangerPlots[capture[i]].m_apCaptureUnits;
+		if (std::find(v.begin(),v.end(),element) == v.end())
+			v.push_back(element);
+	}
 
 	return true;
 }
@@ -124,7 +121,7 @@ static void CopyUnmoved(DangerUnitVector& out, const DangerUnitVector& live, con
 	for (DangerUnitVector::const_iterator it = live.begin(); it != live.end(); ++it)
 	{
 		const CvUnit* unit = GET_PLAYER(it->first).getUnit(it->second);
-		if (unit && !plan.hasMovedDefender(unit))
+		if (unit && !plan.hasMovedDefender(unit) && !plan.isInterceptorBaseLost(unit->GetID()))
 			out.push_back(*it);
 	}
 }
@@ -155,6 +152,8 @@ void CvDangerPlots::GetPlannedContents(const CvPlot& plot, const CvTacticalPosit
 	for (size_t i = 0; i < moved.size(); ++i)
 	{
 		const CvUnit* enemy = moved[i].pUnit;
+		if (plan.isInterceptorBaseLost(enemy->GetID()))
+			continue;
 		const CDangerCache::Coverage& tiles = cache.getCoverage(moved[i]);
 		if (std::find(tiles.attack.begin(), tiles.attack.end(), index) != tiles.attack.end())
 			local.m_apUnits.push_back(make_pair(enemy->getOwner(), enemy->GetID()));
@@ -165,14 +164,18 @@ void CvDangerPlots::GetPlannedContents(const CvPlot& plot, const CvTacticalPosit
 
 // applies the planned reach to a copy of the plot, keeping live danger and sibling branches intact
 int CvDangerPlots::GetPlannedDanger(const CvPlot& plot, const CvUnit* unit, const CvTacticalPosition& plan, int damage,
-	CDangerCache& cache, CDangerCache* attacks)
+	CDangerCache& cache, CDangerCache* attacks, int* piAirDamage)
 {
+	if (piAirDamage)
+		*piAirDamage = 0;
 	if (m_DangerPlots.empty() || !unit)
 		return 0;
 
 	CvDangerPlotContents local;
 	GetPlannedContents(plot, plan, cache, local);
-	return local.GetDanger(unit, plan.GetUnitDamageDealt(), damage, AIR_ACTION_ATTACK, attacks, &plan);
+	int iAirDamage = 0;
+	const int iDanger = local.GetDanger(unit, plan.GetUnitDamageDealt(), damage, AIR_ACTION_ATTACK, attacks, &plan, &iAirDamage);
+	return FinishUnitDanger(plot, unit, plan.GetUnitDamageDealt(), damage, iDanger, iAirDamage, piAirDamage);
 }
 
 /// Updates the danger plots values to reflect threats across the map
@@ -271,7 +274,11 @@ void CvDangerPlots::UpdateDangerInternal(const PlotIndexContainer& plotsToIgnore
 	// wipe out values
 	int iGridSize = GC.getMap().numPlots();
 	for (int i = 0; i < iGridSize; i++)
+	{
 		m_DangerPlots[i].reset();
+		m_DangerPlots[i].m_observerTeam = (signed char)GET_PLAYER(m_ePlayer).getTeam();
+	}
+	m_aircraft.clear();
 
 	//it's fair to call this function with both turnChange and warChange false! this would be the reload case
 	UnitSet knownUnitsPrevUpdate = m_knownUnits;
@@ -308,7 +315,8 @@ void CvDangerPlots::UpdateDangerInternal(const PlotIndexContainer& plotsToIgnore
 		{
 			if (UpdateDangerSingleUnit(pLoopUnit, false, plotsToIgnoreForZOC))
 			{
-				if (bTurnChange || bWarChange)
+				//a unit we only guess at is not known, so that we can't follow it when it leaves
+				if ((bTurnChange || bWarChange) && pLoopUnit->plot()->isVisible(thisTeam))
 					m_knownUnits.insert(std::make_pair(pLoopUnit->getOwner(), pLoopUnit->GetID()));
 				AddFogDanger(pLoopUnit->plot(), eLoopTeam, 2, false);
 			}
@@ -354,12 +362,26 @@ void CvDangerPlots::UpdateDangerInternal(const PlotIndexContainer& plotsToIgnore
 				CvUnit* pVanishedUnit = GET_PLAYER(it->first).getUnit(it->second);
 
 				//do not add it to the known units though, so next turn we will have forgotten about it
-				if (pVanishedUnit)
+				//skip a unit that was already counted in a city or camp
+				if (pVanishedUnit && ShouldIgnoreUnit(pVanishedUnit, false))
 				{
 					if (UpdateDangerSingleUnit(pVanishedUnit, true, plotsToIgnoreForZOC))
 						m_vanishedUnits.insert(*it);
 				}
 			}
+		}
+	}
+
+	else if (MOD_VOX_TACTICAL_AIR_SEARCH)
+	{
+		// Keep remembered aircraft when rebuilding for a change in transport visibility or a reload.
+		for (UnitSet::iterator it = m_vanishedUnits.begin(); it != m_vanishedUnits.end(); ++it)
+		{
+			if (ShouldIgnorePlayer(it->first))
+				continue;
+			CvUnit* unit = GET_PLAYER(it->first).getUnit(it->second);
+			if (unit && unit->getDomainType() == DOMAIN_AIR && !IsKnownAttacker(unit))
+				UpdateDangerSingleUnit(unit, true, plotsToIgnoreForZOC);
 		}
 	}
 
@@ -446,13 +468,106 @@ int CvDangerPlots::GetDanger(const CvCity* pCity, const CvUnit* pPretendGarrison
 	return m_DangerPlots[pCity->plot()->GetPlotIndex()].GetDanger(pCity, pPretendGarrison, unitDamageDealt);
 }
 
-/// Return the maximum amount of damage a unit could take at this plot
-int CvDangerPlots::GetDanger(const CvPlot& Plot, const CvUnit* pUnit, const SUnitIDValueContainer& extraUnitDamage, int iExtraDamage, AirActionType iAirAction, CDangerCache* pCache)
+/// The part of an attacker's damage that our interceptors could stop: all of it for an aircraft, less its chance to evade them
+int CvDangerPlots::GetInterceptableDamage(const CvUnit* pAttacker, int iDamage)
 {
+	if (pAttacker->getDomainType() != DOMAIN_AIR)
+		return 0;
+
+	return iDamage * (100 - min(100, pAttacker->evasionProbability())) / 100;
+}
+
+/// Lowers the danger by the damage our interceptors are expected to stop. Danger already adds up every aircraft in range although each
+/// strikes only once, so every strike gets the full chance and nobody counts how many interceptions are left. The cap keeps one very
+/// good interceptor from hiding any number of bombers.
+int CvDangerPlots::ApplyAirCover(int iDanger, int iAirDamage, int iCoverChance)
+{
+	return iDanger - iAirDamage * range(iCoverChance, 0, (int)MAX_AIR_COVER_CHANCE) / 100;
+}
+
+/// Applies an enemy missile to the unit it would hit in a friendly city. Like combat, it picks the best defender, which can differ from the garrison.
+/// Returns that unit and its damage, or NULL if the attacker sees no surviving defender. The caller keeps the defenders and their damage for the next missile.
+const CvUnit* CvDangerPlots::ApplyMissileToCity(const CvCity* pCity, const CvUnit* pMissile, int iMissileSelfDamage, const CvUnit* pPretendGarrison,
+	std::vector<SPlacedUnit>& defenders, int& iGarrisonHPLeft, int& iDamage)
+{
+	iDamage = 0;
+	CvPlot* pCityPlot = pCity->plot();
+	if (defenders.empty())
+	{
+		CvCombatPlacement().getUnitsAt(pCityPlot, defenders);
+
+		// A unit that would move in replaces the defender of its own domain. Insert it where the plot would list it.
+		if (pPretendGarrison && pPretendGarrison->getTeam() == pCity->getTeam() && pPretendGarrison->plot() != pCityPlot)
+		{
+			size_t iInsert = 0;
+			for (size_t i = 0; i < defenders.size(); )
+			{
+				const CvUnit* pDefender = defenders[i].pUnit;
+				if (pDefender->IsCanDefend() && pDefender->getDomainType() == pPretendGarrison->getDomainType())
+				{
+					defenders.erase(defenders.begin() + i);
+					continue;
+				}
+				++i;
+				if (isBeforeUnitCycle(pDefender, pPretendGarrison))
+					iInsert = i;
+			}
+			defenders.insert(defenders.begin() + iInsert, SPlacedUnit(pPretendGarrison, pCityPlot, pPretendGarrison->getMoves(), false));
+		}
+	}
+
+	const CvUnit* pGarrison = pCity->GetGarrisonedUnit();
+	std::vector<SPlacedUnit> targets;
+	for (size_t i = 0; i < defenders.size(); ++i)
+	{
+		// The garrison also shares the damage of other attacks on the city
+		if (defenders[i].pUnit == pGarrison)
+			defenders[i].iExtraDamage = pGarrison->GetCurrHitPoints() - iGarrisonHPLeft;
+		// A submarine that the attacker cannot see is no target
+		if (!defenders[i].pUnit->isInvisible(pMissile->getTeam(), false))
+			targets.push_back(defenders[i]);
+	}
+
+	const CvUnit* pTarget = pCityPlot->getBestDefender(NO_PLAYER, NO_PLAYER, pMissile, false, false, false, false, NULL, &targets);
+	for (size_t i = 0; i < defenders.size(); ++i)
+	{
+		if (!pTarget || defenders[i].pUnit != pTarget)
+			continue;
+
+		int iUnusedReferenceVariable = 0;
+		iDamage = pMissile->GetAirCombatDamage(pTarget, NULL, 0, iUnusedReferenceVariable, false, iMissileSelfDamage, defenders[i].iExtraDamage, pCityPlot);
+		defenders[i].iExtraDamage += iDamage;
+		if (pTarget == pGarrison)
+			iGarrisonHPLeft -= iDamage;
+	}
+	return pTarget;
+}
+
+/// Hands the full danger and its aircraft part to a caller that applies the cover itself, or applies the cover from the live board
+int CvDangerPlots::FinishUnitDanger(const CvPlot& Plot, const CvUnit* pUnit, const SUnitIDValueContainer& unitDamageDealt, int iExtraDamage, int iDanger, int iAirDamage, int* piAirDamage) const
+{
+	if (piAirDamage)
+	{
+		*piAirDamage = iAirDamage;
+		return iDanger;
+	}
+	if (iAirDamage <= 0)
+		return iDanger;
+
+	return ApplyAirCover(iDanger, iAirDamage, Plot.GetAirCoverChance(m_ePlayer, pUnit, MAX_AIR_COVER_CHANCE, unitDamageDealt, iExtraDamage));
+}
+
+/// Return the maximum amount of damage a unit could take at this plot
+int CvDangerPlots::GetDanger(const CvPlot& Plot, const CvUnit* pUnit, const SUnitIDValueContainer& extraUnitDamage, int iExtraDamage, AirActionType iAirAction, CDangerCache* pCache, int* piAirDamage)
+{
+	if (piAirDamage)
+		*piAirDamage = 0;
 	if(m_DangerPlots.empty() || !pUnit)
 		return 0;
 
-	return m_DangerPlots[Plot.GetPlotIndex()].GetDanger(pUnit, extraUnitDamage, iExtraDamage, iAirAction, pCache);
+	int iAirDamage = 0;
+	const int iDanger = m_DangerPlots[Plot.GetPlotIndex()].GetDanger(pUnit, extraUnitDamage, iExtraDamage, iAirAction, pCache, NULL, &iAirDamage);
+	return FinishUnitDanger(Plot, pUnit, extraUnitDamage, iExtraDamage, iDanger, iAirDamage, piAirDamage);
 }
 
 std::vector<CvUnit*> CvDangerPlots::GetPossibleAttackers(const CvPlot& Plot, TeamTypes eTeamForVisibilityCheck) const
@@ -461,6 +576,67 @@ std::vector<CvUnit*> CvDangerPlots::GetPossibleAttackers(const CvPlot& Plot, Tea
 		return std::vector<CvUnit*>();
 
 	return m_DangerPlots[Plot.GetPlotIndex()].GetPossibleAttackers(eTeamForVisibilityCheck);
+}
+
+// the known enemy units that can move onto the plot this turn, in its native domain, melee or ranged. Unlike the
+// attackers, a ranged unit counts only where it can move, not where it can shoot. Dead units are left out.
+std::vector<CvUnit*> CvDangerPlots::GetPossibleCapturers(const CvPlot& Plot) const
+{
+	std::vector<CvUnit*> vResult;
+	if (m_DangerPlots.empty())
+		return vResult;
+
+	const DangerUnitVector& vCaptureUnits = m_DangerPlots[Plot.GetPlotIndex()].m_apCaptureUnits;
+	for (DangerUnitVector::const_iterator it = vCaptureUnits.begin(); it != vCaptureUnits.end(); ++it)
+	{
+		CvUnit* pUnit = GET_PLAYER(it->first).getUnit(it->second);
+		if (pUnit && !pUnit->isDelayedDeath() && !pUnit->IsDead())
+			vResult.push_back(pUnit);
+	}
+	return vResult;
+}
+
+/// How often do plots that we cannot see count as a possible threat to this plot? The same hidden plot can count for several known enemies.
+int CvDangerPlots::GetFogCount(const CvPlot& Plot) const
+{
+	if (m_DangerPlots.empty())
+		return 0;
+
+	return m_DangerPlots[Plot.GetPlotIndex()].m_iFogCount;
+}
+
+// Cargo loses its automatic concealment only while the observer can detect the transport itself.
+bool CvDangerPlots::IsAircraftDetected(const CvUnit* unit, TeamTypes team)
+{
+	if (!unit->isCargo())
+		return !unit->isInvisible(team, false);
+	const CvUnit* ship = unit->getTransportUnit();
+	return ship && ship->plot() && ship->plot()->isVisible(team) && !ship->isInvisible(team, false)
+		&& !unit->isInvisible(team, false, false);
+}
+
+// Detection may have changed since this plot was built, including in the middle of a turn.
+CvUnit* CvDangerPlotContents::GetAttacker(PlayerTypes owner, int id) const
+{
+	CvUnit* unit = GET_PLAYER(owner).getUnit(id);
+	if (unit && unit->getDomainType() == DOMAIN_AIR && MOD_VOX_TACTICAL_AIR_SEARCH && m_observerTeam != NO_TEAM
+		&& !CvDangerPlots::IsAircraftDetected(unit, (TeamTypes)m_observerTeam))
+		return NULL;
+	return unit;
+}
+
+// Use only aircraft that contributed to this forecast, including its one-turn memory.
+std::vector<const CvUnit*> CvDangerPlots::GetKnownAircraft() const
+{
+	std::vector<const CvUnit*> result;
+	for (UnitSet::const_iterator it = m_aircraft.begin(); it != m_aircraft.end(); ++it)
+	{
+		const CvUnit* unit = GET_PLAYER(it->first).getUnit(it->second);
+		if (unit && !unit->IsDead() && !unit->isDelayedDeath() && unit->plot()
+			&& IsAircraftDetected(unit, GET_PLAYER(m_ePlayer).getTeam()))
+			result.push_back(unit);
+	}
+	return result;
 }
 
 bool CvDangerPlots::IsKnownAttacker(const CvUnit* pUnit) const
@@ -477,6 +653,9 @@ bool CvDangerPlots::AddKnownAttacker(const CvUnit* pUnit)
 		return false;
 
 	if (IsKnownAttacker(pUnit))
+		return false;
+	if (MOD_VOX_TACTICAL_AIR_SEARCH && pUnit->getDomainType() == DOMAIN_AIR && pUnit->isCargo()
+		&& !IsAircraftDetected(pUnit, GET_PLAYER(m_ePlayer).getTeam()))
 		return false;
 
 	UpdateDangerSingleUnit(pUnit, false, PlotIndexContainer()); //for simplicity, assume no ZOC by owned units
@@ -538,14 +717,17 @@ bool CvDangerPlots::ShouldIgnoreUnit(const CvUnit* pUnit, bool bIgnoreVisibility
 	if(!pUnit->IsCanAttack())
 		return true;
 
-	if (pUnit->isInvisible(GET_PLAYER(m_ePlayer).getTeam(), false))
+	if (MOD_VOX_TACTICAL_AIR_SEARCH && pUnit->getDomainType() == DOMAIN_AIR
+		? !IsAircraftDetected(pUnit, GET_PLAYER(m_ePlayer).getTeam())
+		: pUnit->isInvisible(GET_PLAYER(m_ePlayer).getTeam(), false))
 		return true;
 
-	//invisible but revealed camp/city. count the unit there anyways (for AI), humans would guess so
-	if (!GET_PLAYER(m_ePlayer).isHuman(ISHUMAN_AI_UNITS))
+	//a land unit in a revealed city or camp that we can't see. count it anyway (for AI), humans would guess so
+	if (pUnit->getDomainType() == DOMAIN_LAND && !GET_PLAYER(m_ePlayer).isHuman(ISHUMAN_AI_UNITS))
 	{
-		bIgnoreVisibility |= pUnit->plot()->isCity();
-		bIgnoreVisibility |= pUnit->plot()->getRevealedImprovementType(GET_PLAYER(m_ePlayer).getTeam()) == GD_INT_GET(BARBARIAN_CAMP_IMPROVEMENT);
+		TeamTypes eTeam = GET_PLAYER(m_ePlayer).getTeam();
+		bIgnoreVisibility |= pUnit->plot()->isCity() && pUnit->plot()->isRevealed(eTeam);
+		bIgnoreVisibility |= pUnit->plot()->getRevealedImprovementType(eTeam) == GD_INT_GET(BARBARIAN_CAMP_IMPROVEMENT);
 	}
 
 	if(!pUnit->plot()->isVisible(GET_PLAYER(m_ePlayer).getTeam()) && !bIgnoreVisibility)
@@ -692,7 +874,7 @@ int CvDangerPlotContents::GetDanger(bool bFixedDamageOnly)
 	//now add the contribution from units, ignore cities & fog, this is just an estimation anyway
 	for (DangerUnitVector::iterator it = m_apUnits.begin(); it < m_apUnits.end(); ++it)
 	{
-		CvUnit* pUnit = GET_PLAYER(it->first).getUnit(it->second);
+		CvUnit* pUnit = GetAttacker(it->first, it->second);
 
 		if ( !pUnit || pUnit->isDelayedDeath() || pUnit->IsDead())
 		{
@@ -746,7 +928,7 @@ int CvDangerPlotContents::GetAirUnitDamage(const CvUnit* pUnit, AirActionType iA
 		int iCurrentAirSweepDamage = 0;
 		for (DangerUnitVector::iterator it = m_apUnits.begin(); it < m_apUnits.end(); ++it)
 		{
-			CvUnit* pAttacker = GET_PLAYER(it->first).getUnit(it->second);
+			CvUnit* pAttacker = GetAttacker(it->first, it->second);
 
 			if (!pAttacker || !pAttacker->canAirSweep() || pAttacker->isDelayedDeath() || pAttacker->IsDead())
 				continue;
@@ -810,8 +992,10 @@ int CvDangerPlotContents::GetAirUnitDamage(const CvUnit* pUnit, AirActionType iA
 }
 
 // Get the maximum damage unit could receive at this plot in the next turn (update this with CvUnitCombat changes!)
-int CvDangerPlotContents::GetDanger(const CvUnit* pUnit, const SUnitIDValueContainer& extraUnitDamage, int iExtraDamage, AirActionType iAirAction, CDangerCache* pCache, const CvTacticalPosition* plan)
+int CvDangerPlotContents::GetDanger(const CvUnit* pUnit, const SUnitIDValueContainer& extraUnitDamage, int iExtraDamage, AirActionType iAirAction, CDangerCache* pCache, const CvTacticalPosition* plan, int* piAirDamage)
 {
+	if (piAirDamage)
+		*piAirDamage = 0;
 	if (!m_pPlot || !pUnit)
 		return 0;
 
@@ -821,6 +1005,7 @@ int CvDangerPlotContents::GetDanger(const CvUnit* pUnit, const SUnitIDValueConta
 
 	//otherwise calculate from scratch
 	int iPlotDamage = 0;
+	int iAirDamage = 0; //what our interceptors could stop
 
 	CvCity* pFriendlyCity = m_pPlot->isFriendlyCity(*pUnit) ? m_pPlot->getPlotCity() : NULL;
 
@@ -845,7 +1030,7 @@ int CvDangerPlotContents::GetDanger(const CvUnit* pUnit, const SUnitIDValueConta
 		//need to differentiate between plots that the enemy can move into and those merely under ranged attack
 		for (DangerUnitVector::iterator it = m_apCaptureUnits.begin(); it < m_apCaptureUnits.end(); ++it)
 		{
-			CvUnit* pAttacker = GET_PLAYER(it->first).getUnit(it->second);
+			CvUnit* pAttacker = GetAttacker(it->first, it->second);
 			if (pAttacker && !pAttacker->isDelayedDeath() && !pAttacker->IsDead())
 				return MAX_INT;
 		}
@@ -853,7 +1038,7 @@ int CvDangerPlotContents::GetDanger(const CvUnit* pUnit, const SUnitIDValueConta
 		//attacks are less important for civilians ...
 		for (DangerUnitVector::iterator it = m_apUnits.begin(); it < m_apUnits.end(); ++it)
 		{
-			CvUnit* pAttacker = GET_PLAYER(it->first).getUnit(it->second);
+			CvUnit* pAttacker = GetAttacker(it->first, it->second);
 			if ( pAttacker && !pAttacker->isDelayedDeath() && !pAttacker->IsDead() )
 			{
 				int iDummy = 0;
@@ -861,6 +1046,7 @@ int CvDangerPlotContents::GetDanger(const CvUnit* pUnit, const SUnitIDValueConta
 				if (!m_pPlot->IsKnownVisibleToTeam(pAttacker->getTeam()))
 					iDamage = (iDamage * 80) / 100; //there's a chance they won't spot us
 				iPlotDamage += iDamage;
+				iAirDamage += CvDangerPlots::GetInterceptableDamage(pAttacker, iDamage);
 			}
 		}
 
@@ -882,19 +1068,26 @@ int CvDangerPlotContents::GetDanger(const CvUnit* pUnit, const SUnitIDValueConta
 			iPlotDamage += pCity->rangeCombatDamage(pUnit, false, m_pPlot);
 		}
 
+		if (piAirDamage)
+			*piAirDamage = iAirDamage;
 		return iPlotDamage;
 	}
 
 	// Capturing a city with a garrisoned unit destroys the garrisoned unit
 	if (pFriendlyCity)
 	{
-		int iCityDanger = GetDanger(pFriendlyCity, pUnit, extraUnitDamage, 0, plan);
+		std::vector<std::pair<const CvUnit*, int> > garrisonHits;
+		int iCityDanger = GetDanger(pFriendlyCity, pUnit, extraUnitDamage, 0, plan, &garrisonHits);
 		if (iCityDanger + pFriendlyCity->getDamage() < pFriendlyCity->GetMaxHitPoints() + 50) //add a margin for error
 		{
 			if (pUnit->CanGarrison())
 			{
 				// Reconstruct the amount of damage the garrison would absorb for the city
 				int iUnitShare = (iCityDanger*2*pUnit->GetMaxHitPoints()) / pFriendlyCity->GetMaxHitPoints();
+
+				// Missiles hit the garrison directly, so it takes their full damage
+				for (size_t i = 0; i < garrisonHits.size(); ++i)
+					iUnitShare += garrisonHits[i].second;
 
 				// Damage from features
 				return iUnitShare + m_iImprovementDamage;
@@ -913,7 +1106,7 @@ int CvDangerPlotContents::GetDanger(const CvUnit* pUnit, const SUnitIDValueConta
 	// Otherwise a tooltip or similar can change the game state
 	for (DangerUnitVector::iterator it = m_apUnits.begin(); it < m_apUnits.end(); ++it)
 	{
-		CvUnit* pAttacker = GET_PLAYER(it->first).getUnit(it->second);
+		CvUnit* pAttacker = GetAttacker(it->first, it->second);
 		if (!pAttacker || pAttacker->isDelayedDeath() || pAttacker->IsDead())
 			continue;
 
@@ -921,9 +1114,6 @@ int CvDangerPlotContents::GetDanger(const CvUnit* pUnit, const SUnitIDValueConta
 		int iExtraAttackerDamage = extraUnitDamage.GetValue(it->second);
 		if (iExtraAttackerDamage >= pAttacker->GetCurrHitPoints())
 			continue;
-
-		//todo: if the attacker is an air unit and we have interceptors around, reduce the expected damage
-		//but interceptions are hard to keep track of and bad for performance ...
 
 		const CvPlot* pOrigin = DangerOrigin(pAttacker, plan);
 		if (pOrigin != m_pPlot)
@@ -955,6 +1145,7 @@ int CvDangerPlotContents::GetDanger(const CvUnit* pUnit, const SUnitIDValueConta
 				iDamage /= 2; //suicide attack with non suicide unit is unlikely
 
 			iPlotDamage += iDamage;
+			iAirDamage += CvDangerPlots::GetInterceptableDamage(pAttacker, iDamage);
 		}
 	}
 
@@ -988,11 +1179,14 @@ int CvDangerPlotContents::GetDanger(const CvUnit* pUnit, const SUnitIDValueConta
 	iPlotDamage += m_bFlatPlotDamage ? m_pPlot->getTurnDamage(pUnit->ignoreTerrainDamage(), pUnit->ignoreFeatureDamage(), pUnit->extraTerrainDamage(), pUnit->extraFeatureDamage()) : 0;
 
 	//done
+	if (piAirDamage)
+		*piAirDamage = iAirDamage;
 	return iPlotDamage;
 }
 
 // Get the maximum damage city could receive this turn if it were in this plot
-int CvDangerPlotContents::GetDanger(const CvCity* pCity, const CvUnit* pPretendGarrison, const SUnitIDValueContainer& extraUnitDamage, int iExtraSelfDamage, const CvTacticalPosition* plan)
+int CvDangerPlotContents::GetDanger(const CvCity* pCity, const CvUnit* pPretendGarrison, const SUnitIDValueContainer& extraUnitDamage, int iExtraSelfDamage, const CvTacticalPosition* plan,
+	std::vector<std::pair<const CvUnit*, int> >* pGarrisonHits)
 {
 	if (!m_pPlot || !pCity)
 		return 0;
@@ -1006,10 +1200,11 @@ int CvDangerPlotContents::GetDanger(const CvCity* pCity, const CvUnit* pPretendG
 	int iGarrisonMaxHP = pCity->GetGarrisonedUnit() ? pCity->GetGarrisonedUnit()->GetMaxHitPoints() : 0;
 	int iGarrisonHPLeft = pCity->GetGarrisonedUnit() ? pCity->GetGarrisonedUnit()->GetCurrHitPoints() : 0;
 	int iGarrisonDamage = 0; // called by reference
+	std::vector<SPlacedUnit> cityDefenders; // filled by the first missile
 
 	for (DangerUnitVector::iterator it = m_apUnits.begin(); it < m_apUnits.end(); ++it)
 	{
-		CvUnit* pUnit = GET_PLAYER(it->first).getUnit(it->second);
+		CvUnit* pUnit = GetAttacker(it->first, it->second);
 		if (!pUnit || pUnit->isDelayedDeath() || pUnit->IsDead())
 		{
 			continue;
@@ -1032,14 +1227,25 @@ int CvDangerPlotContents::GetDanger(const CvCity* pCity, const CvUnit* pPretendG
 					// Always assume interception is successful
 					iInterceptDamage = pInterceptor->GetInterceptionDamage(pUnit, false, m_pPlot);
 				}
-				int iDamage = pUnit->GetAirCombatDamage(NULL, pCity, (iGarrisonHPLeft <= 0 ? 0 : iGarrisonMaxHP), iGarrisonDamage, false, iInterceptDamage + iExtraAttackerDamage, iExtraSelfDamage, m_pPlot);
+				// Missiles always attack a unit in the city
+				if (pUnit->AI_getUnitAIType() == UNITAI_MISSILE_AIR)
+				{
+					int iMissileDamage = 0;
+					const CvUnit* pHit = CvDangerPlots::ApplyMissileToCity(pCity, pUnit, iInterceptDamage + iExtraAttackerDamage, pPretendGarrison, cityDefenders, iGarrisonHPLeft, iMissileDamage);
+					if (pGarrisonHits && pHit && pHit == pPretendGarrison)
+						pGarrisonHits->push_back(std::make_pair(pUnit, iMissileDamage));
+					continue;
+				}
+				int iDamage = pUnit->GetAirCombatDamage(NULL, pCity, (iGarrisonHPLeft <= 0 ? 0 : iGarrisonMaxHP), iGarrisonDamage, false, iInterceptDamage + iExtraAttackerDamage, iExtraSelfDamage, m_pPlot,
+					NULL, false, iGarrisonHPLeft <= 0);
 				iPlotDamage += iDamage;
 				iExtraSelfDamage += iDamage;
 				iGarrisonHPLeft -= iGarrisonDamage;
 			}
 			else
 			{
-				int iDamage = pUnit->GetRangeCombatDamage(NULL, pCity, (iGarrisonHPLeft <= 0 ? 0 : iGarrisonMaxHP), iGarrisonDamage, false, iExtraAttackerDamage, iExtraSelfDamage, m_pPlot, plan ? DangerOrigin(pUnit, plan) : NULL);
+				int iDamage = pUnit->GetRangeCombatDamage(NULL, pCity, (iGarrisonHPLeft <= 0 ? 0 : iGarrisonMaxHP), iGarrisonDamage, false, iExtraAttackerDamage, iExtraSelfDamage, m_pPlot, plan ? DangerOrigin(pUnit, plan) : NULL,
+					false, false, NULL, iGarrisonHPLeft <= 0);
 				iPlotDamage += iDamage;
 				iExtraSelfDamage += iDamage;
 				iGarrisonHPLeft -= iGarrisonDamage;
@@ -1072,7 +1278,7 @@ std::vector<CvUnit*> CvDangerPlotContents::GetPossibleAttackers(TeamTypes eTeamF
 	std::vector<CvUnit*> vResult;
 	for (DangerUnitVector::const_iterator it = m_apUnits.begin(); it < m_apUnits.end(); ++it)
 	{
-		CvUnit* pAttacker = GET_PLAYER(it->first).getUnit(it->second);
+		CvUnit* pAttacker = GetAttacker(it->first, it->second);
 		if (pAttacker && !pAttacker->isDelayedDeath() && !pAttacker->IsDead())
 		{
 			if (eTeamForVisibilityCheck == NO_TEAM || pAttacker->plot()->isVisible(eTeamForVisibilityCheck))

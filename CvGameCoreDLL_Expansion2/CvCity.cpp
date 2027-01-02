@@ -21926,7 +21926,10 @@ void CvCity::ChangeBorderObstacleCity(int iChange)
 void CvCity::SetBorderObstacleCity(int iValue)
 {
 	VALIDATE_OBJECT();
+	const bool bChanged = (m_iBorderObstacleCity != iValue);
 	m_iBorderObstacleCity = iValue;
+	if (bChanged)
+		CvDangerReachCache::OnPlayerTerritoryChanged(getOwner());
 }
 
 //	--------------------------------------------------------------------------------
@@ -21951,7 +21954,10 @@ void CvCity::ChangeBorderObstacleWater(int iChange)
 void CvCity::SetBorderObstacleWater(int iValue)
 {
 	VALIDATE_OBJECT();
+	const bool bChanged = (m_iBorderObstacleWater != iValue);
 	m_iBorderObstacleWater = iValue;
+	if (bChanged)
+		CvDangerReachCache::OnPlayerTerritoryChanged(getOwner());
 }
 
 //	--------------------------------------------------------------------------------
@@ -27885,15 +27891,17 @@ int CvCity::getStrengthValue(bool bForRangeStrike, bool bIgnoreBuildings, const 
 
 		if (bOverrideGarrison)
 		{
-			CvUnit* pGarrisonedUnit = GetGarrisonedUnit();
+			// m_iStrengthValue includes the real garrison, never a pretend one
+			CvUnit* pGarrisonedUnit = m_hGarrison > -1 ? GET_PLAYER(getOwner()).getUnit(m_hGarrison) : NULL;
 			if (pGarrisonedUnit != pGarrisonOverride)
 			{
+				int iGarrisonChange = 0;
 				if (pGarrisonedUnit)
 				{
 					int iStrengthFromGarrisonRaw = max(pGarrisonedUnit->GetBaseCombatStrength(), pGarrisonedUnit->GetBaseRangedCombatStrength());
 					int iStrengthFromGarrison = (iStrengthFromGarrisonRaw * 100) /
 						(pGarrisonedUnit->getDomainType() == DOMAIN_LAND ? /*500 in CP, 200 in VP*/ GD_INT_GET(CITY_STRENGTH_LAND_UNIT_DIVISOR) : /*500 in CP, 400 in VP*/ GD_INT_GET(CITY_STRENGTH_NAVAL_UNIT_DIVISOR));
-					iValue -= (iStrengthFromGarrison * 100);
+					iGarrisonChange -= (iStrengthFromGarrison * 100);
 				}
 
 				if (pGarrisonOverride)
@@ -27901,8 +27909,16 @@ int CvCity::getStrengthValue(bool bForRangeStrike, bool bIgnoreBuildings, const 
 					int iStrengthFromGarrisonRaw = max(pGarrisonOverride->GetBaseCombatStrength(), pGarrisonOverride->GetBaseRangedCombatStrength());
 					int iStrengthFromGarrison = (iStrengthFromGarrisonRaw * 100) /
 						(pGarrisonOverride->getDomainType() == DOMAIN_LAND ? /*500 in CP, 200 in VP*/ GD_INT_GET(CITY_STRENGTH_LAND_UNIT_DIVISOR) : /*500 in CP, 400 in VP*/ GD_INT_GET(CITY_STRENGTH_NAVAL_UNIT_DIVISOR));
-					iValue += (iStrengthFromGarrison * 100);
+					iGarrisonChange += (iStrengthFromGarrison * 100);
 				}
+
+				// Adjacent units raise the whole strength by a percentage, the garrison's part included. The ranged value is the same strength before that.
+				if (m_iStrengthValueRanged > 0 && m_iStrengthValue > m_iStrengthValueRanged)
+				{
+					int iAdjacentUnitsDefenseMod = ((m_iStrengthValue - m_iStrengthValueRanged) * 100 + m_iStrengthValueRanged / 2) / m_iStrengthValueRanged;
+					iGarrisonChange = iGarrisonChange * (100 + iAdjacentUnitsDefenseMod) / 100;
+				}
+				iValue += iGarrisonChange;
 			}
 		}
 
@@ -27960,6 +27976,9 @@ void CvCity::setDamage(int iValue, bool noMessage)
 			SHOW_PLOT_POPUP(plot(), NO_PLAYER, text);
 		}
 		m_iDamage = iValue;
+		// a melee unit can enter an enemy city only while the city is at full damage (CvUnit::canMoveInto), so its cached reach may change here.
+		if ((iOldValue >= GetMaxHitPoints()) != (iValue >= GetMaxHitPoints()))
+			CvDangerReachCache::OnPlotChanged(plot());
 	}
 }
 
@@ -33426,7 +33445,8 @@ int CvCity::rangeCombatDamage(const CvUnit* pDefender, bool bIncludeRand, const 
 }
 
 //	--------------------------------------------------------------------------------
-int CvCity::GetAirStrikeDefenseDamage(const CvUnit* pAttacker, bool bIncludeRand) const
+// a non-negative iRoll takes that value of the random part, 0 to 9, so a forecast can count the lethal rolls
+int CvCity::GetAirStrikeDefenseDamage(const CvUnit* pAttacker, bool bIncludeRand, int iRoll) const
 {
 	if (pAttacker && pAttacker->getForcedDamageValue() != 0)
 		return pAttacker->getForcedDamageValue();
@@ -33444,6 +33464,9 @@ int CvCity::GetAirStrikeDefenseDamage(const CvUnit* pAttacker, bool bIncludeRand
 			iBaseValue /= 100;
 		}
 	}
+
+	if (iRoll >= 0)
+		return iBaseValue + iRoll;
 
 	if (bIncludeRand)
 	{
