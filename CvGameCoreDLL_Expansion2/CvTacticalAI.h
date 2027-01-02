@@ -403,14 +403,14 @@ public:
 	int GetUpgradedUnitID(int iID) const;
 	// Records that a finished plan told a deferred garrison to hold, so it gets no opportunity attack later
 	void MarkDeferredGarrisonHeld(int iID);
+	// Classifies enemy city and unit targets for the opening scan and live discovery, and for skipping hopeless searches.
+	bool ClassifyEnemyTarget(const CvPlot& kPlot, CvTacticalTarget& target, bool bObservedOnly, bool* pHasDefender = NULL) const;
 private:
 
 	void RecruitUnits();
 
 	// Internal turn update routines - commandeered unit processing
 	void FindTacticalTargets();
-	// Classifies enemy city and unit targets for the opening scan and live discovery.
-	bool ClassifyEnemyTarget(const CvPlot& kPlot, CvTacticalTarget& target, bool bObservedOnly, bool* pHasDefender = NULL) const;
 	void PrioritizeNavalTargetsAndAddToMainList();
 	void ProcessDominanceZones();
 	void AssignGlobalHighPrioMoves();

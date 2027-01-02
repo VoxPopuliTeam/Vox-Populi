@@ -5782,6 +5782,13 @@ bool CvTacticalAI::ShouldRebase(CvUnit* pUnit) const
 							break;
 						}
 					}
+					// A city counts only if we can strike it now, since the list includes cities out of sight.
+					else if (!pUnit->canNuke() && m_AllTargets[iI].GetTargetType() == AI_TACTICAL_TARGET_ENEMY_CITY &&
+						pUnit->canRangeStrikeAt(m_AllTargets[iI].GetTargetX(), m_AllTargets[iI].GetTargetY()))
+					{
+						bIsNeeded = true;
+						break;
+					}
 				}
 			}
 			break;
@@ -6309,6 +6316,25 @@ bool TacticalAIHelpers::PerformRangedOpportunityAttack(CvUnit* pUnit, bool bAllo
 	// reach the one-unit search, which only looks about 4 tiles around the unit, short of air range. No stock aircraft can.
 	if ((bAllowMovement || pUnit->canMoveAfterAttacking()) && !(MOD_VOX_TACTICAL_AIR_SEARCH && bIsAirUnit))
 	{
+		// Skip the search when the player knows of no enemy city or combat unit in the area it would load.
+		// Units seen last turn that are now out of sight count, since a step forward may reveal them.
+		bool bKnownEnemy = false;
+		for (int i=RING0_PLOTS; i<RING_PLOTS[TACTICAL_COMBAT_MAX_TARGET_DISTANCE + 1] && !bKnownEnemy; i++)
+		{
+			CvPlot* pLoopPlot = iterateRingPlots(pBasePlot, i);
+			if (!pLoopPlot || !pLoopPlot->isRevealed(pUnit->getTeam()))
+				continue;
+
+			// Look for any visible enemy first, since ClassifyEnemyTarget checks only the best defender, which may be invisible.
+			// A defender is enough: minors can shoot barbarians that they do not list as targets.
+			CvTacticalTarget target;
+			bool bHasDefender = false;
+			bKnownEnemy = pLoopPlot->isEnemyUnit(pUnit->getOwner(), true, true) ||
+				GET_PLAYER(pUnit->getOwner()).GetTacticalAI()->ClassifyEnemyTarget(*pLoopPlot, target, false, &bHasDefender) || bHasDefender;
+		}
+		if (!bKnownEnemy)
+			return false;
+
 		//no loop needed, there is only one unit anyway
 		set<int> dummy;
 		gTargetPlot = pUnit->plot();
@@ -11858,10 +11884,9 @@ void CvTacticalPosition::getPreferredAssignmentsForUnit(const SUnitStats& unit, 
 					if (enemyPlot && enemyPlot->isEnemy())
 					{
 						STacticalAssignment* rangedAttack = ScorePlotForRangedAttack(unit, assumedUnitPlot, enemyPlot, *this);
-						// A Withdraw search tests the shot on its damage and bonus alone. The total also
-						// gives up the current plot score, which the stay or move after the shot returns.
-						const int iShotScore = isWithdraw() ? rangedAttack->GetBonusScore() + rangedAttack->GetDamageDelta() : rangedAttack->Score();
-						if (iShotScore <= 0 || !rangedAttack->IsAcceptable())
+						// Test the shot on its damage and bonus alone. The total also gives up the current
+						// plot score, which the stay or move after the shot returns.
+						if (rangedAttack->GetBonusScore() + rangedAttack->GetDamageDelta() <= 0 || !rangedAttack->IsAcceptable())
 							continue;
 
 						GetNextPosition(*this, rangedAttack, tempPosition);
@@ -11899,8 +11924,7 @@ void CvTacticalPosition::getPreferredAssignmentsForUnit(const SUnitStats& unit, 
 				}
 			}
 
-			// In a Withdraw, staying or healing competes with a parting shot
-			if (gPossibleRangedAttacks.empty() || isWithdraw())
+			// Staying or healing always competes with a shot
 			{
 				//what is the score for simply staying put and not attacking anybody?
 				//use EM_INTERMEDIATE so we're less strict concerning danger, enemies might be killed in the course of the sim
