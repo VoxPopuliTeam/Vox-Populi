@@ -14,6 +14,7 @@
 //+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 #include "CvGameCoreDLLPCH.h"
 #include "../CvGameCoreDLLPCH.h"
+#include "../CvDiplomacyRequests.h"
 #include "CvLuaPlayer.h"
 #include "../CvDiplomacyAI.h"
 #include "../CvMinorCivAI.h"
@@ -12281,7 +12282,7 @@ int CvLuaPlayer::lDoForceDenounce(lua_State* L)
 	if(GC.getGame().getActivePlayer() == eOtherPlayer)
 	{
 		const char* strText = pkPlayer->GetDiplomacyAI()->GetDiploStringForMessage(DIPLO_MESSAGE_REPEAT_NO);
-		gDLL->GameplayDiplomacyAILeaderMessage(pkPlayer->GetID(), DIPLO_UI_STATE_BLANK_DISCUSSION_MEAN_AI, strText, LEADERHEAD_ANIM_NEGATIVE);
+		CvDiplomacyRequests::ShowLeaderMessage(pkPlayer->GetID(), DIPLO_UI_STATE_BLANK_DISCUSSION_MEAN_AI, strText, LEADERHEAD_ANIM_NEGATIVE);
 	}
 
 	return 1;

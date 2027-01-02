@@ -14,6 +14,8 @@ local g_iRootMode = 0;
 local g_iTradeMode = 1;
 local g_iDiscussionMode = 2;
 
+local MOD_BALANCE_VP = GameInfo.CustomModOptions("Name = 'BALANCE_VP'")().Value == 1;
+
 local g_strLeaveScreenText = Locale.ConvertTextKey("TXT_KEY_DIPLOMACY_ANYTHING_ELSE");
 
 local offsetOfString = 32;
@@ -42,60 +44,15 @@ function LeaderMessageHandler( iPlayer, iDiploUIState, szLeaderMessage, iAnimati
 	local strTitleText = GameplayUtilities.GetLocalizedLeaderTitle(player);
 	Controls.TitleText:SetText(strTitleText);
 	
-	playerLeaderInfo = GameInfo.Leaders[player:GetLeaderType()];
+	local playerLeaderInfo = GameInfo.Leaders[player:GetLeaderType()];
 
 	-- Leader head fix for more than 22 civs DLL...
-	local leaderTextures = {
-		["LEADER_ALEXANDER"] = "alexander.dds",
-		["LEADER_ASKIA"] = "askia.dds",
-		["LEADER_AUGUSTUS"] = "augustus.dds",
-		["LEADER_BISMARCK"] = "bismark.dds",
-		["LEADER_CATHERINE"] = "catherine.dds",
-		["LEADER_DARIUS"] = "darius.dds",
-		["LEADER_ELIZABETH"] = "elizabeth.dds",
-		["LEADER_GANDHI"] = "ghandi.dds",
-		["LEADER_HARUN_AL_RASHID"] = "alrashid.dds",
-		["LEADER_HIAWATHA"] = "hiawatha.dds",
-		["LEADER_MONTEZUMA"] = "montezuma.dds",
-		["LEADER_NAPOLEON"] = "napoleon.dds",
-		["LEADER_ODA_NOBUNAGA"] = "oda.dds",
-		["LEADER_RAMESSES"] = "ramesses.dds",
-		["LEADER_RAMKHAMHAENG"] = "ramkhamaeng.dds",
-		["LEADER_SULEIMAN"] = "sulieman.dds",
-		["LEADER_WASHINGTON"] = "washington.dds",
-		["LEADER_WU_ZETIAN"] = "wu.dds",
-		["LEADER_GENGHIS_KHAN"] = "genghis.dds",
-		["LEADER_ISABELLA"] = "isabella.dds",
-		["LEADER_PACHACUTI"] = "pachacuti.dds",
-		["LEADER_KAMEHAMEHA"] = "kamehameha.dds",
-		["LEADER_HARALD"] = "harald.dds",
-		["LEADER_SEJONG"] = "sejong.dds",
-		["LEADER_NEBUCHADNEZZAR"] = "nebuchadnezzar.dds",
-		["LEADER_ATTILA"] = "attila.dds",
-		["LEADER_BOUDICCA"] = "boudicca.dds",
-		["LEADER_DIDO"] = "dido.dds",
-		["LEADER_GUSTAVUS_ADOLPHUS"] = "gustavus adolphus.dds",
-		["LEADER_MARIA"] = "mariatheresa.dds",
-		["LEADER_PACAL"] = "pacal_the_great.dds",
-		["LEADER_THEODORA"] = "theodora.dds",
-		["LEADER_SELASSIE"] = "haile_selassie.dds",
-		["LEADER_WILLIAM"] = "william_of_orange.dds",		
-		["LEADER_SHAKA"] = "Shaka.dds",
-		["LEADER_POCATELLO"] = "Pocatello.dds",
-		["LEADER_PEDRO"] = "Pedro.dds",
-		["LEADER_MARIA_I"] = "Maria_I.dds",
-		["LEADER_GAJAH_MADA"] = "Gajah.dds",
-		["LEADER_ENRICO_DANDOLO"] = "Dandolo.dds",
-		["LEADER_CASIMIR"] = "Casimir.dds",
-		["LEADER_ASHURBANIPAL"] = "Ashurbanipal.dds",
-		["LEADER_AHMAD_ALMANSUR"] = "Almansur.dds",
-	}
 	
-	if iPlayer > 21 then
+	if iPlayer > 21 and not Game.IsLeaderSceneRequested(iPlayer) then
 		print ("LeaderMessageHandler: Player ID > 21")
 		local backupTexture = "loadingbasegame_9.dds"
-		if leaderTextures[playerLeaderInfo.Type] then
-			backupTexture = leaderTextures[playerLeaderInfo.Type]
+		if playerLeaderInfo.StaticArtFile then
+			backupTexture = playerLeaderInfo.StaticArtFile
 		end
 
 		-- get screen and texture size to set the texture on full screen
@@ -261,6 +218,25 @@ function LeaderMessageHandler( iPlayer, iDiploUIState, szLeaderMessage, iAnimati
 			end
 		end
 
+		if MOD_BALANCE_VP then
+			local iTheirWarWeariness = Players[g_iAIPlayer]:GetHighestWarWearinessPercent();
+			if(iTheirWarWeariness <= 0)then
+				strWarInfo = strWarInfo .. '[NEWLINE]' .. Locale.ConvertTextKey( "TXT_KEY_WAR_WEARINESS_THEM_NONE" );
+			elseif( iTheirWarWeariness <= 25 ) then
+				strWarInfo = strWarInfo .. '[NEWLINE]' .. Locale.ConvertTextKey( "TXT_KEY_WAR_WEARINESS_THEM_MINOR" );
+			elseif( iTheirWarWeariness <= 50 ) then
+				strWarInfo = strWarInfo .. '[NEWLINE]' .. Locale.ConvertTextKey( "TXT_KEY_WAR_WEARINESS_THEM_MAJOR" );
+			elseif( iTheirWarWeariness <= 75 ) then
+				strWarInfo = strWarInfo .. '[NEWLINE]' .. Locale.ConvertTextKey( "TXT_KEY_WAR_WEARINESS_THEM_SERIOUS" );
+			elseif( iTheirWarWeariness > 75 ) then
+				strWarInfo = strWarInfo .. '[NEWLINE]' .. Locale.ConvertTextKey( "TXT_KEY_WAR_WEARINESS_THEM_CRIPPLED" );
+			end
+
+			local iOurWarWeariness = pActivePlayer:GetWarWearinessPercent(g_iAIPlayer);
+			local iWarDuration = pActivePlayer:GetWarDuration(g_iAIPlayer);
+			strWarInfo = strWarInfo .. '[NEWLINE]' .. Locale.ConvertTextKey("TXT_KEY_WAR_WEARINESS_US_PERCENT", iOurWarWeariness, iWarDuration);
+		end
+
 		Controls.WarScore:SetToolTipString(strWarInfo);
 	else
 		Controls.WarScore:SetHide(true);
@@ -364,7 +340,7 @@ function OnShowHide( bHide )
 				Controls.DemandButton:SetText( Locale.ConvertTextKey( "TXT_KEY_DIPLO_DEMAND_BUTTON" ));
 				Controls.DemandButton:SetToolTipString(nil);
 
-				if (pActiveTeam:CanChangeWarPeace(g_iAITeam)) then
+				if (pActiveTeam:CanChangeWarPeace(g_iAITeam) and not Teams[g_iAITeam]:IsVassalLockedIntoWar(Game.GetActiveTeam())) then
 					Controls.WarButton:SetDisabled(false);
 				else
 					Controls.WarButton:SetDisabled(true);

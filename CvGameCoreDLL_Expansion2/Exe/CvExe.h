@@ -99,6 +99,24 @@ namespace Exe
 	//! terrain (nothing changed).
 	Reason CanCompactTerrain();
 	Reason TryCompactTerrain();
+
+	//! At leader quality Medium and High, DX11 and Tablet keep every 3D leader
+	//! scene loaded that they were asked for. TryLimitLeaderScenes lets them
+	//! keep only the last few shown; the others are loaded again when shown.
+	//! Does nothing where a number is set (MaxResidentScenes): 1 at Minimum,
+	//! Low and always on DX9, or the player's own. The engine drops only one
+	//! scene when it loads another, so call this before it loads the first
+	//! ones. The limit stays until the player closes the game.
+	Reason CanLimitLeaderScenes();
+	Reason TryLimitLeaderScenes();
+
+	//! Asked for another scene, the engine drops the one shown longest ago,
+	//! even if it is on the screen, and then crashes. TryKeepMoreLeaderScenes
+	//! lets it keep uiMore scenes above its limit, 0 for the limit itself.
+	//! With the number of scenes asked for since the open leader screen came
+	//! up, the scene on the screen is never the oldest. Do not ask for a
+	//! scene unless this returns REASON_OK.
+	Reason TryKeepMoreLeaderScenes(unsigned int uiMore);
 }
 
 #endif // CV_EXE_H

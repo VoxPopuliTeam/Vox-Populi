@@ -713,6 +713,24 @@ EXE_SYMBOL(
 	" 50 ?? ?? E8 ?? ?? ?? ?? 50 8D 4C 24 14 51 8D 4B 4C E8"
 )
 
+// ---- CvLeaderHeadSystem: the 3D leader scenes. When it loads a scene and
+// g_MaxResidentLeaderScenes or more are loaded, the one shown longest ago is
+// unloaded first; it is loaded again when it is shown. The value is
+// [LeaderheadSettings] MaxResidentScenes: 0xFFFFFFFF (no limit) at leader
+// quality Medium and High on DX11 and Tablet, otherwise 1.
+EXE_SYMBOL(
+	g_MaxResidentLeaderScenes,
+	EXE_DATA, 0x00c164b8, 0x00c06318, 0x00c194b8,
+	NULL
+)
+
+// thiscall, (void): mov eax,[ecx+18h]; inc eax; cmp eax,[limit]
+EXE_SYMBOL(
+	CvLeaderHeadSystem_MakeRoomInCache,
+	EXE_FUNCTION, 0x0058a330, 0x005ba5f0, 0x0058a2e0,
+	"8B 41 18 40 3B 05 ?? ?? ?? ?? 76 ?? 8B 41 20 8B 51 0C 56 8D 71 04"
+)
+
 // ---- CvZLibStream: the save stream. Reads [u32 length <= 0x10000][deflate
 // data, sync-flushed] records from the FMemoryStream at +Source into the
 // buffer at +InBuffer and inflates them with the z_stream at +ZStream
@@ -1289,6 +1307,13 @@ EXE_CHECK(
 	cvCityBuildingSim_CreateNewCity,
 	0x10F,
 	CityData_Hex
+)
+
+EXE_CHECK(
+	EXE_ABS32,
+	CvLeaderHeadSystem_MakeRoomInCache,
+	0x6,
+	g_MaxResidentLeaderScenes
 )
 
 EXE_CHECK(
