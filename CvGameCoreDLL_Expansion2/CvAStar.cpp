@@ -3469,6 +3469,17 @@ map<int,SPath> CvPathFinder::GetMultiplePaths(const CvPlot* pStartPlot, vector<C
 		return result;
 	}
 
+	// Army and trade searches usually target only cities. Keep the general case for mixed targets.
+	bool bOnlyCityTargets = true;
+	for (size_t i = 0; i < vDestPlots.size(); ++i)
+	{
+		if (!vDestPlots[i]->isCity())
+		{
+			bOnlyCityTargets = false;
+			break;
+		}
+	}
+
 	//sort for fast search
 	std::stable_sort( vDestPlots.begin(), vDestPlots.end(), PrSortByPlotIndex() );
 
@@ -3485,8 +3496,12 @@ map<int,SPath> CvPathFinder::GetMultiplePaths(const CvPlot* pStartPlot, vector<C
 		if (temp->m_iTurns == data.iMaxTurns && temp->m_iMoves < data.iMinMovesLeft)
 			continue;
 
+		CvPlot* pPlot = GC.getMap().plot(temp->m_iX, temp->m_iY);
+		if (bOnlyCityTargets && !pPlot->isCity())
+			continue;
+
 		std::pair<std::vector<CvPlot*>::iterator,std::vector<CvPlot*>::iterator> bounds =
-			std::equal_range( vDestPlots.begin(), vDestPlots.end(), GC.getMap().plot(temp->m_iX,temp->m_iY), PrSortByPlotIndex() );
+			std::equal_range( vDestPlots.begin(), vDestPlots.end(), pPlot, PrSortByPlotIndex() );
 
 		if (bounds.first != bounds.second)
 		{
