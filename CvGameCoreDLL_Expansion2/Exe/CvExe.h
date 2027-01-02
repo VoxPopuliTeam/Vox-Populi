@@ -3,6 +3,8 @@
 #ifndef CV_EXE_H
 #define CV_EXE_H
 
+#include <string>
+
 class CvCity;
 
 namespace Exe
@@ -99,6 +101,33 @@ namespace Exe
 	//! terrain (nothing changed).
 	Reason CanCompactTerrain();
 	Reason TryCompactTerrain();
+
+	//! A network launch (NetStartLaunch::Execute) and hosting a save
+	//! (NetProxy::Host) hand the engine an empty mod list, so the Mods-menu
+	//! mods would go off. Both read PreGame just before (GetDLCAllowed) and
+	//! just after (Execute: civilizationKey; Host: loadFileName, or Destroy if
+	//! the save cannot be read), so PreGame passes its return address here:
+	//! before, if the DLC set will not change, the active mod list is detached
+	//! (the engine then sees no change and keeps everything loaded); after, it
+	//! is put back. A network launch keeps them only if the host published
+	//! its mod list (MODMP_MODS), as a host without that code drops its own.
+	Reason CanKeepModsAtLaunch();
+	void OnPreGameGetDLCAllowed(const void* pReturnAddress);
+	void OnPreGameCivilizationKey(const void* pReturnAddress);
+	void OnPreGameLoadFileName(const void* pReturnAddress);
+	void OnPreGameDestroy(const void* pReturnAddress);
+
+	//! The multiplayer game browser (LAN and Internet) lists each game with
+	//! key/value strings its host registered. The host's mod list goes in
+	//! the "mods_hosted" key, so a player sees before joining whether the
+	//! mods match. Front end, UI thread only. Publish: REASON_UNAVAILABLE
+	//! while there is no lobby (no multiplayer screen open) or the value is
+	//! too long for a LAN answer.
+	Reason CanUseLobbyMods();
+	Reason TryPublishLobbyMods(const char* szValue);
+	//! The listed game's value ("" if its host published none). Called for
+	//! every listed game, so it does not log a refusal.
+	Reason TryReadLobbyMods(long lServerID, std::string& strValue);
 }
 
 #endif // CV_EXE_H

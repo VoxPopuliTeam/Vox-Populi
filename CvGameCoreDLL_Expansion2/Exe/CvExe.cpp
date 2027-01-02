@@ -4,6 +4,7 @@
 #include "CvExeBuild.h"
 #include "CvExeSymbols.h"
 #include "CvGameCoreUtils.h"
+#include "CvPreGame.h"
 
 #include <string.h>
 
@@ -119,6 +120,39 @@ const ExeSymbol CITY_ART_SYMBOLS[] =
 	EXE_g_cvCityVisSystem,
 	EXE_cvCityVisSystem_RemoveWonder,
 };
+
+const ExeSymbol KEEP_MODS_SYMBOLS[] =
+{
+	EXE_ModdingFramework,
+	EXE_ModdingFramework_AppSide,
+	EXE_AppSide_ActiveDLC,
+	EXE_AppSide_ActiveMods,
+	EXE_AppSide_ActiveModsSize,
+	EXE_SetActiveDLCandMods,
+	EXE_NetStartLaunch_Execute_GetDLCAllowed,
+	EXE_NetStartLaunch_Execute_AppSide,
+	EXE_NetStartLaunch_Execute_SetActiveDLCandMods,
+	EXE_NetStartLaunch_Execute_CivilizationKey,
+};
+
+// Hosting a save (NetProxy::Host): on top of KEEP_MODS_SYMBOLS
+const ExeSymbol HOST_KEEP_MODS_SYMBOLS[] =
+{
+	EXE_NetProxy_Host_GetDLCAllowed,
+	EXE_NetProxy_Host_AppSide,
+	EXE_NetProxy_Host_SetActiveDLCandMods,
+	EXE_NetProxy_Host_LoadFileName,
+	EXE_NetProxy_Host_Destroy,
+};
+
+// Length of the call sequences at the two Execute sites: the return address
+// is the site plus this (the signatures cover exactly these bytes)
+const DWORD GET_DLC_ALLOWED_CALL_LENGTH = 0x0B;
+const DWORD CIVILIZATION_KEY_CALL_LENGTH = 0x0E;
+
+// The same for the two NetProxy::Host sites after SetActiveDLCandMods
+const DWORD HOST_LOAD_FILE_NAME_CALL_LENGTH = 0x15;
+const DWORD HOST_DESTROY_CALL_LENGTH = 0x0C;
 
 // cvCityBuildingSim_MarkDirty flags the engine's WONDER_REMOVED handler
 // passes when it changes the Palace position
@@ -581,6 +615,139 @@ Exe::Reason CompactTerrainGrid(
 #endif
 
 	return Exe::REASON_OK;
+}
+
+// VC9 std::list: +4 head node, +8 size; a node starts with next, prev, then
+// the value
+struct EngineListNode
+{
+	EngineListNode* pNext;
+	EngineListNode* pPrev;
+};
+
+struct EngineList
+{
+	DWORD dwProxy;
+	EngineListNode* pHead;
+	DWORD dwSize;
+};
+
+// The engine's active mod list while a launch has it detached
+struct DetachedMods
+{
+	EngineList* pList;
+	EngineListNode* pHead;
+	EngineListNode* pFirst;
+	EngineListNode* pLast;
+	DWORD dwSize;
+};
+
+// Where the active mod list was detached (DETACHED_NONE: it is not)
+enum DetachedAt
+{
+	DETACHED_NONE,
+	DETACHED_LAUNCH, // NetStartLaunch::Execute
+	DETACHED_HOST,   // NetProxy::Host with a save
+};
+
+DetachedAt s_eDetachedAt = DETACHED_NONE;
+DetachedMods s_kDetached;
+
+//! Put the detached mod list back (the engine has not touched it), or drop it
+void RestoreDetachedMods()
+{
+	s_eDetachedAt = DETACHED_NONE;
+	EngineList* pMods = s_kDetached.pList;
+	EngineListNode* pHead = s_kDetached.pHead;
+
+	if (
+		pMods->pHead != pHead
+		|| pMods->dwSize != 0
+		|| pHead->pNext != pHead
+		|| pHead->pPrev != pHead
+	)
+	{
+		CUSTOMLOG("Exe: KeepModsAtLaunch: the engine changed the mod list meanwhile; %u detached mods dropped",
+			(unsigned int)s_kDetached.dwSize
+		);
+		return;
+	}
+
+	pHead->pNext = s_kDetached.pFirst;
+	pHead->pPrev = s_kDetached.pLast;
+	s_kDetached.pFirst->pPrev = pHead;
+	s_kDetached.pLast->pNext = pHead;
+	pMods->dwSize = s_kDetached.dwSize;
+
+	CUSTOMLOG("Exe: KeepModsAtLaunch: %u mods kept", (unsigned int)pMods->dwSize);
+}
+
+//! The engine's CvModdingFrameworkAppSide, or NULL.
+BYTE* FindAppSide()
+{
+	void* const* ppFramework = ExeApi::ModdingFramework();
+
+	if (ppFramework == NULL || *ppFramework == NULL)
+	{
+		return NULL;
+	}
+
+	return static_cast<BYTE*>(*ppFramework) + ExeApi::ModdingFramework_AppSide();
+}
+
+//! The list at pAppSide + dwOffset, or NULL if the memory there does not
+//! look like one.
+EngineList* GetEngineList(BYTE* pAppSide, DWORD dwOffset)
+{
+	EngineList* pList = reinterpret_cast<EngineList*>(pAppSide + dwOffset);
+
+	if (
+		!IsReadable(pList, sizeof(EngineList))
+		|| pList->pHead == NULL
+		|| !IsReadable(pList->pHead, sizeof(EngineListNode))
+	)
+	{
+		return NULL;
+	}
+
+	return pList;
+}
+
+//! Will SetActiveDLCandMods see the same DLC set? The engine compares the
+//! active list with the one Execute builds from PreGame's allowed DLC: same
+//! size, and every active GUID in the new list.
+bool ActiveDLCMatchesAllowed(const EngineList* pActive)
+{
+	const CvPreGame::PackageIDList& kAllowed = CvPreGame::getDLCAllowed();
+
+	if (pActive->dwSize != static_cast<DWORD>(kAllowed.size()))
+	{
+		return false;
+	}
+
+	const EngineListNode* pNode = pActive->pHead->pNext;
+
+	for (DWORD i = 0; i < pActive->dwSize; ++i)
+	{
+		if (
+			pNode == pActive->pHead
+			|| !IsReadable(pNode, sizeof(EngineListNode) + sizeof(GUID))
+		)
+		{
+			return false;
+		}
+
+		const GUID& kGuid = *reinterpret_cast<const GUID*>(pNode + 1);
+
+		if (std::find(kAllowed.begin(), kAllowed.end(), kGuid) == kAllowed.end())
+		{
+			return false;
+		}
+
+		pNode = pNode->pNext;
+	}
+
+	return pNode == pActive->pHead;
 }
 
 bool s_bTunerAnnouncePending = false;
@@ -1594,6 +1761,316 @@ Exe::Reason Exe::TryReadLocalMachineEventStreamStats(
 	kStats.dwMaxPublishedSize = ReadDword(
 		ExeApi::g_EventSystemLocalMachine_MaxPublishedSize() + dwOffset
 	);
+
+	return REASON_OK;
+}
+
+//------------------------------------------------------------------------------
+Exe::Reason Exe::CanKeepModsAtLaunch()
+{
+	if (!MOD_BIN_HOOKS)
+	{
+		return REASON_BIN_HOOKS_OFF;
+	}
+
+	if (
+		!HasSymbols(KEEP_MODS_SYMBOLS, _countof(KEEP_MODS_SYMBOLS))
+		|| ExeApi::AppSide_ActiveModsSize() != ExeApi::AppSide_ActiveMods() + 8
+	)
+	{
+		return REASON_UNSUPPORTED_EXE;
+	}
+
+	if (FindAppSide() == NULL)
+	{
+		return REASON_UNAVAILABLE;
+	}
+
+	return REASON_OK;
+}
+
+void Exe::OnPreGameGetDLCAllowed(const void* pReturnAddress)
+{
+	if (s_eDetachedAt != DETACHED_NONE)
+	{
+		return;
+	}
+
+	const DWORD dwReturn = reinterpret_cast<DWORD>(pReturnAddress);
+	const DWORD dwLaunch = ExeApi::NetStartLaunch_Execute_GetDLCAllowed();
+	const DWORD dwHost = ExeApi::NetProxy_Host_GetDLCAllowed();
+	DetachedAt eAt = DETACHED_NONE;
+
+	if (dwLaunch != 0 && dwReturn == dwLaunch + GET_DLC_ALLOWED_CALL_LENGTH)
+	{
+		eAt = DETACHED_LAUNCH;
+	}
+	else if (dwHost != 0 && dwReturn == dwHost + GET_DLC_ALLOWED_CALL_LENGTH)
+	{
+		eAt = DETACHED_HOST;
+	}
+	else
+	{
+		return;
+	}
+
+	Reason eReason = CanKeepModsAtLaunch();
+
+	if (
+		eReason == REASON_OK
+		&& eAt == DETACHED_HOST
+		&& !HasSymbols(HOST_KEEP_MODS_SYMBOLS, _countof(HOST_KEEP_MODS_SYMBOLS))
+	)
+	{
+		eReason = REASON_UNSUPPORTED_EXE;
+	}
+
+	if (eReason != REASON_OK)
+	{
+		Refuse("KeepModsAtLaunch", eReason);
+		return;
+	}
+
+	BYTE* pAppSide = FindAppSide();
+	const EngineList* pDLC = GetEngineList(pAppSide, ExeApi::AppSide_ActiveDLC());
+	EngineList* pMods = GetEngineList(pAppSide, ExeApi::AppSide_ActiveMods());
+
+	if (pDLC == NULL || pMods == NULL)
+	{
+		Refuse("KeepModsAtLaunch", REASON_UNAVAILABLE);
+		return;
+	}
+
+	if (!ActiveDLCMatchesAllowed(pDLC))
+	{
+		CUSTOMLOG("Exe: KeepModsAtLaunch: the launch changes the DLC set, so the engine reloads; mods not kept");
+		return;
+	}
+
+	if (pMods->dwSize == 0)
+	{
+		return;
+	}
+
+	// A network game is launched with mods only when its host published its
+	// mod list (ModdedMultiplayer.lua: the room checked every player against
+	// it). A host without that code launches with no mods; so does this side.
+	int iHostMods = 0;
+	if (
+		eAt == DETACHED_LAUNCH
+		&& CvPreGame::isNetworkMultiplayerGame()
+		&& !CvPreGame::GetGameOption("MODMP_MODS", iHostMods)
+	)
+	{
+		CUSTOMLOG("Exe: KeepModsAtLaunch: the host published no mod list; mods not kept");
+		return;
+	}
+
+	EngineListNode* pHead = pMods->pHead;
+	s_kDetached.pList = pMods;
+	s_kDetached.pHead = pHead;
+	s_kDetached.pFirst = pHead->pNext;
+	s_kDetached.pLast = pHead->pPrev;
+	s_kDetached.dwSize = pMods->dwSize;
+
+	pHead->pNext = pHead;
+	pHead->pPrev = pHead;
+	pMods->dwSize = 0;
+	s_eDetachedAt = eAt;
+
+	CUSTOMLOG("Exe: KeepModsAtLaunch: %u active mods detached for SetActiveDLCandMods (%s)",
+		(unsigned int)s_kDetached.dwSize,
+		eAt == DETACHED_HOST ? "hosting a save" : "launch"
+	);
+}
+
+void Exe::OnPreGameCivilizationKey(const void* pReturnAddress)
+{
+	if (
+		s_eDetachedAt == DETACHED_LAUNCH
+		&& reinterpret_cast<DWORD>(pReturnAddress)
+			== ExeApi::NetStartLaunch_Execute_CivilizationKey() + CIVILIZATION_KEY_CALL_LENGTH
+	)
+	{
+		RestoreDetachedMods();
+	}
+}
+
+void Exe::OnPreGameLoadFileName(const void* pReturnAddress)
+{
+	if (
+		s_eDetachedAt == DETACHED_HOST
+		&& reinterpret_cast<DWORD>(pReturnAddress)
+			== ExeApi::NetProxy_Host_LoadFileName() + HOST_LOAD_FILE_NAME_CALL_LENGTH
+	)
+	{
+		RestoreDetachedMods();
+	}
+}
+
+void Exe::OnPreGameDestroy(const void* pReturnAddress)
+{
+	if (
+		s_eDetachedAt == DETACHED_HOST
+		&& reinterpret_cast<DWORD>(pReturnAddress)
+			== ExeApi::NetProxy_Host_Destroy() + HOST_DESTROY_CALL_LENGTH
+	)
+	{
+		RestoreDetachedMods();
+	}
+}
+
+//==============================================================================
+// Multiplayer game browser: the host's mods
+//==============================================================================
+namespace
+{
+const ExeSymbol LOBBY_MODS_SYMBOLS[] =
+{
+	EXE_g_pNetProxy,
+	EXE_NetProxy_Lobby,
+	EXE_Lobby_GetServerCustomString,
+	EXE_Lobby_RegisterServerStringKey,
+	EXE_FStringA_GetStringInitData,
+	EXE_operator_delete_array,
+};
+
+const char LOBBY_MODS_KEY[] = "mods_hosted";
+
+// A LAN game answers a browse request with one datagram of at most 1449
+// bytes (FLANLobby::Update), which also carries the game name, map script
+// path and the other keys (dlc_hosted: 38 bytes per DLC), up to ~1100 bytes;
+// a longer answer drops the game from every LAN list.
+const size_t LOBBY_MODS_MAX_LENGTH = 300;
+
+// FireWorks FStringA: the object is a pointer to the characters, which
+// follow this header
+struct FStringAHeader
+{
+	int iAllocLength;
+	int iDataLength;
+	USHORT bLocked;
+	USHORT bFixed;
+};
+
+//! A fixed FStringA over a buffer of ours: the engine copies it and never
+//! frees or grows it.
+class FixedFStringA
+{
+public:
+	explicit FixedFStringA(const char* sz)
+		: m_szChars(NULL)
+	{
+		const size_t uiLength = strlen(sz);
+
+		m_vcBuffer.resize(sizeof(FStringAHeader) + uiLength + 1);
+
+		FStringAHeader* pHeader = reinterpret_cast<FStringAHeader*>(&m_vcBuffer[0]);
+		pHeader->iAllocLength = static_cast<int>(uiLength);
+		pHeader->iDataLength = static_cast<int>(uiLength);
+		pHeader->bLocked = 0;
+		pHeader->bFixed = 1;
+
+		m_szChars = &m_vcBuffer[sizeof(FStringAHeader)];
+		memcpy(m_szChars, sz, uiLength + 1);
+	}
+
+	//! The FStringA object
+	const void* Get() const
+	{
+		return &m_szChars;
+	}
+
+private:
+	std::vector<char> m_vcBuffer;
+	char* m_szChars;
+};
+
+void* GetLobby()
+{
+	void* const* ppNetProxy = ExeApi::g_pNetProxy();
+
+	if (ppNetProxy == NULL || *ppNetProxy == NULL)
+	{
+		return NULL;
+	}
+
+	const BYTE* pNetProxy = static_cast<const BYTE*>(*ppNetProxy);
+	void* pLobby = NULL;
+	memcpy(&pLobby, pNetProxy + ExeApi::NetProxy_Lobby(), sizeof(pLobby));
+
+	return pLobby;
+}
+} // namespace
+
+Exe::Reason Exe::CanUseLobbyMods()
+{
+	if (!MOD_BIN_HOOKS)
+	{
+		return REASON_BIN_HOOKS_OFF;
+	}
+
+	if (!HasSymbols(LOBBY_MODS_SYMBOLS, _countof(LOBBY_MODS_SYMBOLS)))
+	{
+		return REASON_UNSUPPORTED_EXE;
+	}
+
+	if (GetLobby() == NULL)
+	{
+		return REASON_UNAVAILABLE;
+	}
+
+	return REASON_OK;
+}
+
+Exe::Reason Exe::TryPublishLobbyMods(const char* szValue)
+{
+	Reason eReason = CanUseLobbyMods();
+
+	if (eReason == REASON_OK && strlen(szValue) > LOBBY_MODS_MAX_LENGTH)
+	{
+		eReason = REASON_UNAVAILABLE;
+	}
+
+	if (eReason != REASON_OK)
+	{
+		return Refuse("PublishLobbyMods", eReason);
+	}
+
+	const FixedFStringA kKey(LOBBY_MODS_KEY);
+	const FixedFStringA kValue(szValue);
+	ExeApi::Lobby_RegisterServerStringKey(GetLobby(), kKey.Get(), kValue.Get());
+
+	return REASON_OK;
+}
+
+Exe::Reason Exe::TryReadLobbyMods(long lServerID, std::string& strValue)
+{
+	strValue.clear();
+
+	const Reason eReason = CanUseLobbyMods();
+
+	if (eReason != REASON_OK)
+	{
+		return eReason;
+	}
+
+	const FixedFStringA kKey(LOBBY_MODS_KEY);
+	char* szResult = NULL;
+	ExeApi::Lobby_GetServerCustomString(GetLobby(), &szResult, lServerID, kKey.Get());
+
+	if (szResult == NULL)
+	{
+		return REASON_OK;
+	}
+
+	FStringAHeader* pHeader = reinterpret_cast<FStringAHeader*>(szResult) - 1;
+	strValue.assign(szResult, pHeader->iDataLength);
+
+	if (pHeader != ExeApi::FStringA_GetStringInitData() && pHeader->bFixed == 0)
+	{
+		ExeApi::operator_delete_array(pHeader);
+	}
 
 	return REASON_OK;
 }
