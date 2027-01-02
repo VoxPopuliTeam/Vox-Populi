@@ -120,6 +120,103 @@ const ExeSymbol CITY_ART_SYMBOLS[] =
 	EXE_cvCityVisSystem_RemoveWonder,
 };
 
+const ExeSymbol DEPTH_BUFFER_SYMBOLS[] =
+{
+	EXE_FireGrafixDX9_Reset_CreateDepthBuffer,
+	EXE_g_bFireGrafixDX9_OwnDepthBuffer,
+	EXE_g_pFireGrafixDX9_Device,
+	EXE_g_pFireGrafixDX9_DepthBuffer,
+	EXE_FireGrafixDX9_Reset_ReleaseRendererDepthBuffer,
+	EXE_FireGrafixDX9_Renderer_DepthBuffer,
+	EXE_FireGrafixDX9_CreateRenderer,
+	EXE_g_pFireGrafixDX9_Renderer,
+};
+
+// Direct3D 9 vtable slots, in d3d9.h order (the SDK headers are not in the
+// build). COM methods are __stdcall with the object first.
+const int D3D_ADDREF = 1;
+const int D3D_RELEASE = 2;
+const int D3DDEVICE9_TESTCOOPERATIVELEVEL = 3;
+const int D3DDEVICE9_GETBACKBUFFER = 18;
+const int D3DDEVICE9_CREATEDEPTHSTENCILSURFACE = 29;
+const int D3DDEVICE9_SETDEPTHSTENCILSURFACE = 39;
+const int D3DSURFACE9_GETDESC = 12;
+
+// D3DSURFACE_DESC
+struct D3DSurfaceDesc
+{
+	DWORD dwFormat;
+	DWORD dwType;
+	DWORD dwUsage;
+	DWORD dwPool;
+	DWORD dwMultiSampleType;
+	DWORD dwMultiSampleQuality;
+	UINT uiWidth;
+	UINT uiHeight;
+};
+
+void* ComMethod(void* pObject, int iSlot)
+{
+	return (*reinterpret_cast<void***>(pObject))[iSlot];
+}
+
+void ComAddRef(void* pObject)
+{
+	typedef ULONG (__stdcall* Fn)(void*);
+
+	reinterpret_cast<Fn>(ComMethod(pObject, D3D_ADDREF))(pObject);
+}
+
+void ComRelease(void* pObject)
+{
+	typedef ULONG (__stdcall* Fn)(void*);
+
+	reinterpret_cast<Fn>(ComMethod(pObject, D3D_RELEASE))(pObject);
+}
+
+bool GetSurfaceDesc(void* pSurface, D3DSurfaceDesc& kDesc)
+{
+	typedef HRESULT (__stdcall* Fn)(void*, D3DSurfaceDesc*);
+
+	return SUCCEEDED(reinterpret_cast<Fn>(
+		ComMethod(pSurface, D3DSURFACE9_GETDESC))(pSurface, &kDesc));
+}
+
+// A device is lost e.g. while a fullscreen game is switched away from, and
+// stays so until the renderer resets it
+bool IsDeviceLost(void* pDevice)
+{
+	typedef HRESULT (__stdcall* Fn)(void*);
+
+	return FAILED(reinterpret_cast<Fn>(
+		ComMethod(pDevice, D3DDEVICE9_TESTCOOPERATIVELEVEL))(pDevice));
+}
+
+// The size TryFitDepthBufferToScreen last failed to make: not tried (or
+// logged) again until the back buffer changes
+UINT s_uiDepthBufferFailedWidth = 0;
+UINT s_uiDepthBufferFailedHeight = 0;
+
+bool GetBackBufferDesc(void* pDevice, D3DSurfaceDesc& kDesc)
+{
+	// (swap chain 0, back buffer 0, D3DBACKBUFFER_TYPE_MONO, out)
+	typedef HRESULT (__stdcall* Fn)(void*, UINT, UINT, DWORD, void**);
+
+	void* pBackBuffer = NULL;
+
+	if (FAILED(reinterpret_cast<Fn>(
+		ComMethod(pDevice, D3DDEVICE9_GETBACKBUFFER))(
+			pDevice, 0, 0, 0, &pBackBuffer)))
+	{
+		return false;
+	}
+
+	const bool bOk = GetSurfaceDesc(pBackBuffer, kDesc);
+	ComRelease(pBackBuffer);
+
+	return bOk;
+}
+
 // cvCityBuildingSim_MarkDirty flags the engine's WONDER_REMOVED handler
 // passes when it changes the Palace position
 const int CITY_ART_DIRTY_PALACE = 13;
@@ -1594,6 +1691,140 @@ Exe::Reason Exe::TryReadLocalMachineEventStreamStats(
 	kStats.dwMaxPublishedSize = ReadDword(
 		ExeApi::g_EventSystemLocalMachine_MaxPublishedSize() + dwOffset
 	);
+
+	return REASON_OK;
+}
+
+//------------------------------------------------------------------------------
+Exe::Reason Exe::CanFitDepthBufferToScreen()
+{
+	if (!MOD_BIN_HOOKS)
+	{
+		return REASON_BIN_HOOKS_OFF;
+	}
+
+	if (!HasSymbols(DEPTH_BUFFER_SYMBOLS, _countof(DEPTH_BUFFER_SYMBOLS)))
+	{
+		return REASON_UNSUPPORTED_EXE;
+	}
+
+	return REASON_OK;
+}
+
+Exe::Reason Exe::TryFitDepthBufferToScreen()
+{
+	const Reason eReason = CanFitDepthBufferToScreen();
+
+	if (eReason != REASON_OK)
+	{
+		return eReason;
+	}
+
+	// The device belongs to the main thread, which renders between frames
+	if (gDLL->IsGameCoreThread())
+	{
+		return REASON_NOT_UI_THREAD;
+	}
+
+	// Without its own buffer the device's automatic one follows the window
+	if (*ExeApi::g_bFireGrafixDX9_OwnDepthBuffer() == 0)
+	{
+		return REASON_OK;
+	}
+
+	void* pDevice = *ExeApi::g_pFireGrafixDX9_Device();
+	BYTE* pRenderer = *ExeApi::g_pFireGrafixDX9_Renderer();
+	void* volatile* ppDepthBuffer = ExeApi::g_pFireGrafixDX9_DepthBuffer();
+	void* pOld = *ppDepthBuffer;
+
+	if (pDevice == NULL || pRenderer == NULL || pOld == NULL)
+	{
+		return REASON_UNAVAILABLE;
+	}
+
+	// The renderer holds a second reference and binds it again after its
+	// offscreen passes: both must change, or the old buffer comes back
+	void** ppRendererDepthBuffer = reinterpret_cast<void**>(
+		pRenderer + ExeApi::FireGrafixDX9_Renderer_DepthBuffer()
+	);
+
+	if (*ppRendererDepthBuffer != pOld)
+	{
+		return REASON_UNAVAILABLE;
+	}
+
+	D3DSurfaceDesc kBack;
+	D3DSurfaceDesc kDepth;
+
+	if (!GetBackBufferDesc(pDevice, kBack) || !GetSurfaceDesc(pOld, kDepth))
+	{
+		return REASON_UNAVAILABLE;
+	}
+
+	if (kDepth.uiWidth >= kBack.uiWidth && kDepth.uiHeight >= kBack.uiHeight)
+	{
+		return REASON_OK;
+	}
+
+	// Never smaller than before: the renderer's offscreen passes share it
+	const UINT uiWidth = std::max(kDepth.uiWidth, kBack.uiWidth);
+	const UINT uiHeight = std::max(kDepth.uiHeight, kBack.uiHeight);
+
+	if (uiWidth == s_uiDepthBufferFailedWidth
+		&& uiHeight == s_uiDepthBufferFailedHeight)
+	{
+		return REASON_UNAVAILABLE;
+	}
+
+	// (width, height, format, multisample type, quality, discard, out,
+	// shared handle)
+	typedef HRESULT (__stdcall* CreateFn)(void*, UINT, UINT, DWORD, DWORD,
+		DWORD, BOOL, void**, HANDLE*);
+	typedef HRESULT (__stdcall* SetFn)(void*, void*);
+
+	void* pNew = NULL;
+	HRESULT hr = reinterpret_cast<CreateFn>(
+		ComMethod(pDevice, D3DDEVICE9_CREATEDEPTHSTENCILSURFACE))(
+			pDevice, uiWidth, uiHeight, kDepth.dwFormat,
+			kDepth.dwMultiSampleType, kDepth.dwMultiSampleQuality, FALSE,
+			&pNew, NULL);
+
+	if (SUCCEEDED(hr))
+	{
+		hr = reinterpret_cast<SetFn>(ComMethod(
+			pDevice, D3DDEVICE9_SETDEPTHSTENCILSURFACE))(pDevice, pNew);
+	}
+
+	if (FAILED(hr))
+	{
+		if (pNew != NULL)
+		{
+			ComRelease(pNew);
+		}
+
+		// The same size can work after the reset
+		if (!IsDeviceLost(pDevice))
+		{
+			s_uiDepthBufferFailedWidth = uiWidth;
+			s_uiDepthBufferFailedHeight = uiHeight;
+			CUSTOMLOG("Exe: TryFitDepthBufferToScreen: %ux%u failed (%08X)",
+				uiWidth, uiHeight, (unsigned int)hr);
+		}
+
+		return REASON_UNAVAILABLE;
+	}
+
+	// The renderer's device reset and shutdown release the new one, once
+	// for each reference
+	ComAddRef(pNew);
+	*ppRendererDepthBuffer = pNew;
+	*ppDepthBuffer = pNew;
+	ComRelease(pOld);
+	ComRelease(pOld);
+
+	CUSTOMLOG("Exe: depth buffer %ux%u -> %ux%u for a %ux%u back buffer",
+		kDepth.uiWidth, kDepth.uiHeight, uiWidth, uiHeight,
+		kBack.uiWidth, kBack.uiHeight);
 
 	return REASON_OK;
 }

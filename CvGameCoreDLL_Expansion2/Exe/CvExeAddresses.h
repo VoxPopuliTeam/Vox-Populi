@@ -801,6 +801,70 @@ EXE_SYMBOL(
 	NULL
 )
 
+// ---- DX9 depth buffer. The DX9 renderer turns off the automatic depth
+// buffer and makes its own, always 2048x2048 (the two pushes of 0x800 in
+// this signature); its device reset makes it again the same way. A window
+// wider or taller than 2048 then has no 3D map past that edge.
+EXE_SYMBOL(
+	FireGrafixDX9_Reset_CreateDepthBuffer,
+	EXE_CODE, EXE_NONE, 0x008493e7, EXE_NONE,
+	"83 3D ?? ?? ?? ?? 00 74 ?? 8B 15 ?? ?? ?? ?? A1 ?? ?? ?? ?? 8B 08"
+	" 6A 00 68 ?? ?? ?? ?? 6A 00 6A 00 52 6A 4B 68 00 08 00 00"
+	" 68 00 08 00 00 50 8B 41 74 FF D0"
+)
+
+// Non-zero: the renderer uses its own depth buffer (always, in this build)
+EXE_SYMBOL(
+	g_bFireGrafixDX9_OwnDepthBuffer,
+	EXE_DATA, EXE_NONE, 0x02c6d2b4, EXE_NONE,
+	NULL
+)
+
+// IDirect3DDevice9*
+EXE_SYMBOL(
+	g_pFireGrafixDX9_Device,
+	EXE_DATA, EXE_NONE, 0x02c6d2a0, EXE_NONE,
+	NULL
+)
+
+// IDirect3DSurface9*: the depth buffer. The device reset and the
+// renderer's shutdown release it.
+EXE_SYMBOL(
+	g_pFireGrafixDX9_DepthBuffer,
+	EXE_DATA, EXE_NONE, 0x02c6d2b0, EXE_NONE,
+	NULL
+)
+
+// The device reset releasing the renderer's own reference to the depth
+// buffer (it binds that one again after its offscreen passes)
+EXE_SYMBOL(
+	FireGrafixDX9_Reset_ReleaseRendererDepthBuffer,
+	EXE_CODE, EXE_NONE, 0x0084934b, EXE_NONE,
+	"8B ?? 38 0D 02 00 81 ?? 38 0D 02 00 85 C0 74 ?? 8B 08 8B 51 08 50"
+	" FF D2"
+)
+
+EXE_SYMBOL(
+	FireGrafixDX9_Renderer_DepthBuffer,
+	EXE_OFFSET, EXE_NONE, 0x00020d38, EXE_NONE,
+	NULL
+)
+
+// Allocation (0x251CC bytes, DX9CRenderer.cpp) and construction of the
+// renderer, stored in g_pFireGrafixDX9_Renderer
+EXE_SYMBOL(
+	FireGrafixDX9_CreateRenderer,
+	EXE_CODE, EXE_NONE, 0x0084ad8c, EXE_NONE,
+	"68 CC 51 02 00 E8 ?? ?? ?? ?? 83 C4 18 85 C0 74 ?? 68 ?? ?? ?? ??"
+	" ?? ?? E8 ?? ?? ?? ?? A3 ?? ?? ?? ??"
+)
+
+EXE_SYMBOL(
+	g_pFireGrafixDX9_Renderer,
+	EXE_DATA, EXE_NONE, 0x02c6ab08, EXE_NONE,
+	NULL
+)
+
 #endif
 
 #ifdef EXE_CHECK
@@ -1499,6 +1563,41 @@ EXE_CHECK(
 	FMemoryStream_ctor,
 	0x17,
 	FMemoryStream_vftable
+)
+
+EXE_CHECK(
+	EXE_ABS32,
+	FireGrafixDX9_Reset_CreateDepthBuffer,
+	0x02,
+	g_bFireGrafixDX9_OwnDepthBuffer
+)
+
+EXE_CHECK(
+	EXE_ABS32,
+	FireGrafixDX9_Reset_CreateDepthBuffer,
+	0x10,
+	g_pFireGrafixDX9_Device
+)
+
+EXE_CHECK(
+	EXE_ABS32,
+	FireGrafixDX9_Reset_CreateDepthBuffer,
+	0x19,
+	g_pFireGrafixDX9_DepthBuffer
+)
+
+EXE_CHECK(
+	EXE_VAL32,
+	FireGrafixDX9_Reset_ReleaseRendererDepthBuffer,
+	0x02,
+	FireGrafixDX9_Renderer_DepthBuffer
+)
+
+EXE_CHECK(
+	EXE_ABS32,
+	FireGrafixDX9_CreateRenderer,
+	0x1E,
+	g_pFireGrafixDX9_Renderer
 )
 
 #endif

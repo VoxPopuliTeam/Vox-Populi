@@ -542,3 +542,37 @@ bool ExeApi::CvZLibStream_HashUpdate(void* pContext, const void* pData,
 
 	return true;
 }
+
+//------------------------------------------------------------------------------
+const volatile DWORD* ExeApi::g_bFireGrafixDX9_OwnDepthBuffer()
+{
+	return reinterpret_cast<const volatile DWORD*>(
+		ExeSymbols::Get(EXE_g_bFireGrafixDX9_OwnDepthBuffer)
+	);
+}
+
+void* const volatile* ExeApi::g_pFireGrafixDX9_Device()
+{
+	return reinterpret_cast<void* const volatile*>(
+		ExeSymbols::Get(EXE_g_pFireGrafixDX9_Device)
+	);
+}
+
+void* volatile* ExeApi::g_pFireGrafixDX9_DepthBuffer()
+{
+	return reinterpret_cast<void* volatile*>(
+		ExeSymbols::Get(EXE_g_pFireGrafixDX9_DepthBuffer)
+	);
+}
+
+BYTE* const volatile* ExeApi::g_pFireGrafixDX9_Renderer()
+{
+	return reinterpret_cast<BYTE* const volatile*>(
+		ExeSymbols::Get(EXE_g_pFireGrafixDX9_Renderer)
+	);
+}
+
+DWORD ExeApi::FireGrafixDX9_Renderer_DepthBuffer()
+{
+	return ExeSymbols::Get(EXE_FireGrafixDX9_Renderer_DepthBuffer);
+}

@@ -128,6 +128,13 @@ namespace ExeApi
 	DWORD CvZLibStream_Inflating();
 	DWORD CvZLibStream_Readable();
 	DWORD FMemoryStream_vftable();
+
+	// ---- FireGrafix DX9 renderer (DX9 EXE only). Main thread only.
+	const volatile DWORD* g_bFireGrafixDX9_OwnDepthBuffer();
+	void* const volatile* g_pFireGrafixDX9_Device();
+	void* volatile* g_pFireGrafixDX9_DepthBuffer();
+	BYTE* const volatile* g_pFireGrafixDX9_Renderer();
+	DWORD FireGrafixDX9_Renderer_DepthBuffer();
 }
 
 #endif // CV_EXE_API_H
