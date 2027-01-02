@@ -28,4 +28,4 @@ Check out the [forum](https://forums.civfanatics.com/forums/community-patch-proj
 
 ## Development and debugging
 
-See `DEVELOPMENT.md` file for more information.
+See `DEVELOPMENT.md` file for more information. Before you open a pull request, read [`CONTRIBUTING.md`](CONTRIBUTING.md).
