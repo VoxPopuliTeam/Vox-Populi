@@ -613,6 +613,9 @@ void CvCity::init(int iID, PlayerTypes eOwner, int iX, int iY, bool bBumpUnits, 
 	if (bInitialFounding)
 	{
 		SetNumTimesOwned(eOwner, 1);
+
+		// Founding bonuses can grant culture and trigger CheckPolicy() during initialization.
+		kOwner.DoUpdateNextPolicyCost();
 	}
 
 	pPlot->SetPlayerThatDestroyedCityHere(NO_PLAYER);
