@@ -1062,6 +1062,7 @@
     <File md5="63B3FC73D1D8FFBF6CAEC7AA481AD2DA" import="1">Core Files/Core Changes/farm_types.xml</File>
     <File md5="5E37DC7960391AFF4F89851AC22A1192" import="0">Core Files/New Lua/CBP_IncaFunctions.lua</File>
     <File md5="DD87FDB714B4FD1A254DB986EF17B630" import="0">Core Files/New Lua/GlobalArchaeologistDigSites.lua</File>
+    <File md5="E99528659ACAAAD8D4A0223BFF6CD795" import="0">Core Files/New Lua/SettlerCityRanges.lua</File>
     <File md5="216309B0B9233E74B23607770CF5A3C1" import="0">Core Files/New UI/CorporationsOverview.lua</File>
     <File md5="548D293873BE47A59BB278BA45710B6F" import="0">Core Files/New UI/CorporationsOverview.xml</File>
     <File md5="42E619704D103FB97AEB89B101C3BC39" import="1">Core Files/New UI/OverlayAntiquities.lua</File>
@@ -1662,6 +1663,10 @@
     <EntryPoint type="InGameUIAddin" file="Core Files/New Lua/GlobalArchaeologistDigSites.lua">
       <Name>GlobalArchaeologistDigSites</Name>
       <Description>GlobalArchaeologistDigSites</Description>
+    </EntryPoint>
+    <EntryPoint type="InGameUIAddin" file="Core Files/New Lua/SettlerCityRanges.lua">
+      <Name>SettlerCityRanges</Name>
+      <Description>SettlerCityRanges</Description>
     </EntryPoint>
     <EntryPoint type="InGameUIAddin" file="Core Files/New UI/CorporationsOverview.xml">
       <Name>Corporations Overview</Name>

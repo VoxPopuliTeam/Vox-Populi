@@ -1354,6 +1354,12 @@
       </Content>
       <Content>
         <Type>InGameUIAddin</Type>
+        <Name>SettlerCityRanges</Name>
+        <Description>SettlerCityRanges</Description>
+        <FileName>Core Files/New Lua/SettlerCityRanges.lua</FileName>
+      </Content>
+      <Content>
+        <Type>InGameUIAddin</Type>
         <Name>Corporations Overview</Name>
         <Description>Corporations Overview</Description>
         <FileName>Core Files/New UI/CorporationsOverview.xml</FileName>
@@ -5821,6 +5827,10 @@
       <ImportIntoVFS>False</ImportIntoVFS>
     </Content>
     <Content Include="Core Files\New Lua\GlobalArchaeologistDigSites.lua">
+      <SubType>Lua</SubType>
+      <ImportIntoVFS>False</ImportIntoVFS>
+    </Content>
+    <Content Include="Core Files\New Lua\SettlerCityRanges.lua">
       <SubType>Lua</SubType>
       <ImportIntoVFS>False</ImportIntoVFS>
     </Content>
