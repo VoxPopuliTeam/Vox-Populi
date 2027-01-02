@@ -2631,6 +2631,8 @@ public:
 	bool getDatabaseValue(const char* szName, CvString& strValue, bool bReportErrors = true);
 
 	inline const GameDataHash& getGameDataHash() const { return m_gameDataHash; }
+	// As older saves have it: without policy branches and flavors, and blind to some swapped rows
+	inline const GameDataHash& getOldGameDataHash() const { return m_oldGameDataHash; }
 	inline uint32 getSaveVersion() const { return m_saveVersion; }
 	inline void setSaveVersion(uint32 version) { m_saveVersion = version; }
 
@@ -2805,6 +2807,7 @@ protected:
 	uint32 m_saveVersion;
 
 	GameDataHash m_gameDataHash;
+	GameDataHash m_oldGameDataHash;
 
 	// DLL interface
 	ICvEngineUtility4* m_pDLL;

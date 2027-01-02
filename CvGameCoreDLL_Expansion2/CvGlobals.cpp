@@ -2028,6 +2028,7 @@ CvGlobals::CvGlobals() :
 	m_pContracts(NULL),
 	m_saveVersion(SAVE_VERSION_LATEST),
 	m_gameDataHash(),
+	m_oldGameDataHash(),
 	m_pDLL(NULL),
 	m_pEngineUI(NULL)
 {
@@ -2488,6 +2489,42 @@ void ReportMajorCivCountMismatch(bool bSave, int iOtherMaxMajorCivs)
 			"Load the save with the version that made it. The game will now close.", MajorCivBuildName(iOtherMaxMajorCivs).c_str(), strThis.c_str());
 
 	ReportMismatch(strText);
+}
+
+#ifndef MB_YESNO
+#define MB_YESNO        0x00000004L
+#endif
+#ifndef MB_ICONWARNING
+#define MB_ICONWARNING  0x00000030L
+#endif
+#ifndef MB_DEFBUTTON2
+#define MB_DEFBUTTON2   0x00000100L
+#endif
+#ifndef IDYES
+#define IDYES           6
+#endif
+
+bool AskLoadSaveWithOtherGameData(const char* szSaveGamecoreVersion)
+{
+	CvString strText;
+	if (strcmp(szSaveGamecoreVersion, CURRENT_GAMECORE_VERSION) == 0)
+		strText = "This save was made with other game data than the mods that are active now (other mods, or other versions of them).";
+	else
+		strText = CvString::format("This save was made with another version of the mod (%s; this game runs %s), and its game data "
+			"does not match the mods that are active now.", szSaveGamecoreVersion, CURRENT_GAMECORE_VERSION);
+	strText += " Loading it will most likely crash the game, or the game goes on with wrong data.\n\n"
+		"Load the save with the mods and versions that were active when it was made.\n\n"
+		"Load it anyway? No closes the game.";
+	CUSTOMLOG("%s", strText.c_str());
+
+	if (AreErrorPopupsSuppressed())
+	{
+		CUSTOMLOG("%s", "Error popups are turned off: loading the save anyway");
+		return true;
+	}
+	const bool bLoad = MessageBoxA(NULL, strText.c_str(), "Vox Populi", MB_YESNO | MB_ICONWARNING | MB_DEFBUTTON2 | MB_SYSTEMMODAL) == IDYES;
+	CUSTOMLOG("%s", bLoad ? "The player chose to load the save anyway" : "The player chose not to load the save: closing the game");
+	return bLoad;
 }
 
 #if defined(MOD_DEBUG_MINIDUMP)
@@ -5119,130 +5156,150 @@ void CvGlobals::GameDataPostCache()
 	calcGameDataHash();
 }
 
-template <typename T>
-static void HashGameDataCombine(CvGlobals::GameDataHash& seed, std::size_t& word, const T& container)
+// Hashes the types of the database tables, in their order.
+class GameDataHasher
 {
-	// FNV-1a hash algorithm
-	const unsigned int fnv_prime = 0x01000193; // 16777619
-	const unsigned int fnv_offset_basis = 0x811c9dc5; // 2166136261
-
-	// Hash the size of the container.
+public:
+	GameDataHasher() : m_word(0)
 	{
-		const unsigned int containerSize = static_cast<unsigned int>(container.size());
-		seed[word] ^= (containerSize ^ fnv_offset_basis) * fnv_prime;
-		if (++word >= 4)
-			word = 0;
+		for (std::size_t i = 0; i < m_hash.size(); i++)
+			m_hash[i] = m_oldHash[i] = FNV_OFFSET_BASIS;
 	}
 
-	// Hash all the members of the container.
-	typedef typename T::const_iterator It;
-	const It begin = container.begin();
-	const It end = container.end();
-	for (It it = begin; it != end; ++it) {
-		unsigned int infoHash = 0;
-		// FIXME - NULL entries in the database make no sense yet they're here anyway??
-		// We have no choice but to hash these as well because they impact the database order.
-		if (*it == 0)
-			infoHash = fnv_offset_basis;
-		else
-			infoHash = FStringHash((*it)->GetType());
-		seed[word] ^= (infoHash ^ fnv_offset_basis) * fnv_prime;
-		if (++word >= 4)
-			word = 0;
+	void Add(unsigned int value)
+	{
+		// FNV-1a hash algorithm
+		m_hash[m_word] = (m_hash[m_word] ^ value) * FNV_PRIME;
+		// Only XOR, so it stays the same when two rows are swapped that are 4, 8, 12... places apart.
+		m_oldHash[m_word] ^= (value ^ FNV_OFFSET_BASIS) * FNV_PRIME;
+		if (++m_word >= m_hash.size())
+			m_word = 0;
 	}
 
-}
+	template <typename T>
+	void AddEntries(const T& container)
+	{
+		Add(static_cast<unsigned int>(container.size()));
+
+		typedef typename T::const_iterator It;
+		const It end = container.end();
+		for (It it = container.begin(); it != end; ++it)
+		{
+			// FIXME - NULL entries in the database make no sense yet they're here anyway??
+			// We have no choice but to hash these as well because they impact the database order.
+			if (*it == 0)
+				Add(FNV_OFFSET_BASIS);
+			else
+				Add(FStringHash((*it)->GetType()));
+		}
+	}
+
+	const CvGlobals::GameDataHash& GetHash() const { return m_hash; }
+	const CvGlobals::GameDataHash& GetOldHash() const { return m_oldHash; }
+
+private:
+	enum
+	{
+		FNV_PRIME = 0x01000193, // 16777619
+		FNV_OFFSET_BASIS = 0x811c9dc5 // 2166136261
+	};
+
+	// 128 bits ought to be enough to prevent collisions.
+	CvGlobals::GameDataHash m_hash;
+	CvGlobals::GameDataHash m_oldHash;
+	std::size_t m_word;
+};
 
 void CvGlobals::calcGameDataHash()
 {
-	// FNV-1a hash algorithm
-	const unsigned int fnv_offset_basis = 0x811c9dc5; // 2166136261
+	GameDataHasher hasher;
+	hasher.AddEntries(m_paColorInfo);
+	hasher.AddEntries(m_paPlayerColorInfo);
+	hasher.AddEntries(m_paPlotInfo);
+	hasher.AddEntries(m_paGreatPersonInfo);
+	hasher.AddEntries(m_paTerrainInfo);
+	hasher.AddEntries(m_paYieldInfo);
+	hasher.AddEntries(m_paRouteInfo);
+	hasher.AddEntries(m_paFeatureInfo);
+	hasher.AddEntries(m_paResourceClassInfo);
+	hasher.AddEntries(m_paResourceInfo);
+	hasher.AddEntries(m_paBuildInfo);
+	hasher.AddEntries(m_paHandicapInfo);
+	hasher.AddEntries(m_paGameSpeedInfo);
+	hasher.AddEntries(m_paDiploModifierInfo);
+	hasher.AddEntries(m_paTurnTimerInfo);
+	hasher.AddEntries(m_paCivilizationInfo);
+	hasher.AddEntries(m_paMinorCivInfo);
+	hasher.AddEntries(m_paLeaderHeadInfo);
+	hasher.AddEntries(m_paProcessInfo);
+	hasher.AddEntries(m_paVoteInfo);
+	hasher.AddEntries(m_paBuildingClassInfo);
+	hasher.AddEntries(m_paUnitClassInfo);
+	hasher.AddEntries(m_paSpecialUnitInfo);
+	hasher.AddEntries(m_paVoteSourceInfo);
+	hasher.AddEntries(m_paEventInfo);
+	hasher.AddEntries(m_paEventChoiceInfo);
+	hasher.AddEntries(m_paCityEventInfo);
+	hasher.AddEntries(m_paCityEventChoiceInfo);
+	//hasher.AddEntries(m_paEventLinkingInfo);
+	//hasher.AddEntries(m_paEventChoiceLinkingInfo);
+	//hasher.AddEntries(m_paCityEventLinkingInfo);
+	//hasher.AddEntries(m_paCityEventChoiceLinkingInfo);
+	hasher.AddEntries(m_paContractInfo);
+	hasher.AddEntries(m_paUnitCombatClassInfo);
+	hasher.AddEntries(m_paUnitAIInfos);
+	hasher.AddEntries(m_paGameOptionInfos);
+	hasher.AddEntries(m_paMPOptionInfos);
+	hasher.AddEntries(m_paPlayerOptionInfos);
+	hasher.AddEntries(m_paSpecialistInfo);
+	hasher.AddEntries(m_paActionInfo);
+	hasher.AddEntries(m_paMissionInfo);
+	hasher.AddEntries(m_paControlInfo);
+	hasher.AddEntries(m_paCommandInfo);
+	hasher.AddEntries(m_paAutomateInfo);
+	hasher.AddEntries(m_aEraInfo);
+	hasher.AddEntries(m_paHurryInfo);
+	hasher.AddEntries(m_paVictoryInfo);
+	hasher.AddEntries(m_paSmallAwardInfo);
+	hasher.AddEntries(m_paEntityEventInfo);
+	hasher.AddEntries(m_paUnitDomainInfo);
+	hasher.AddEntries(m_paMultiUnitFormationInfo);
+	hasher.AddEntries(m_pEconomicAIStrategies->GetEconomicAIStrategyEntries());
+	hasher.AddEntries(m_pCitySpecializations->GetCitySpecializationEntries());
+	hasher.AddEntries(m_pMilitaryAIStrategies->GetMilitaryAIStrategyEntries());
+	hasher.AddEntries(m_pAIGrandStrategies->GetAIGrandStrategyEntries());
+	hasher.AddEntries(m_pAICityStrategies->GetAICityStrategyEntries());
+	hasher.AddEntries(m_pPolicies->GetPolicyEntries());
+	hasher.AddEntries(m_pTechs->GetTechEntries());
+	hasher.AddEntries(m_pBuildings->GetBuildingEntries());
+	hasher.AddEntries(m_pUnits->GetUnitEntries());
+	hasher.AddEntries(m_pProjects->GetProjectEntries());
+	hasher.AddEntries(m_pPromotions->GetPromotionEntries());
+	hasher.AddEntries(m_pImprovements->GetImprovementEntries());
+	hasher.AddEntries(m_pEmphases->GetEmphasisEntries());
+	hasher.AddEntries(m_pTraits->GetTraitEntries());
+	hasher.AddEntries(m_pReligions->GetReligionEntries());
+	hasher.AddEntries(m_pBeliefs->GetBeliefEntries());
+	hasher.AddEntries(m_pSpyPassiveBonuses->GetSpyPassiveBonusEntries());
+	hasher.AddEntries(m_pSpyPassiveBonusesDiplomat->GetSpyPassiveBonusDiplomatEntries());
+	hasher.AddEntries(m_pLeagueSpecialSessions->GetLeagueSpecialSessionEntries());
+	hasher.AddEntries(m_pLeagueNames->GetLeagueNameEntries());
+	hasher.AddEntries(m_pLeagueProjects->GetLeagueProjectEntries());
+	hasher.AddEntries(m_pLeagueProjectRewards->GetLeagueProjectRewardEntries());
+	hasher.AddEntries(m_pResolutions->GetResolutionEntries());
+	hasher.AddEntries(m_pNotifications->GetNotificationEntries());
+	hasher.AddEntries(m_pAchievements->GetAchievementEntries());
+	hasher.AddEntries(m_pCorporations->GetCorporationEntries());
+	hasher.AddEntries(m_pContracts->GetContractEntries());
 
-	// 128 bits ought to be enough to prevent collisions.
-	m_gameDataHash[0] = fnv_offset_basis;
-	m_gameDataHash[1] = fnv_offset_basis;
-	m_gameDataHash[2] = fnv_offset_basis;
-	m_gameDataHash[3] = fnv_offset_basis;
-	std::size_t writeWord = 0;
+	// Saves made before policy branches and flavors were hashed have this one.
+	m_oldGameDataHash = hasher.GetOldHash();
 
-	HashGameDataCombine(m_gameDataHash, writeWord, m_paColorInfo);
-	HashGameDataCombine(m_gameDataHash, writeWord, m_paPlayerColorInfo);
-	HashGameDataCombine(m_gameDataHash, writeWord, m_paPlotInfo);
-	HashGameDataCombine(m_gameDataHash, writeWord, m_paGreatPersonInfo);
-	HashGameDataCombine(m_gameDataHash, writeWord, m_paTerrainInfo);
-	HashGameDataCombine(m_gameDataHash, writeWord, m_paYieldInfo);
-	HashGameDataCombine(m_gameDataHash, writeWord, m_paRouteInfo);
-	HashGameDataCombine(m_gameDataHash, writeWord, m_paFeatureInfo);
-	HashGameDataCombine(m_gameDataHash, writeWord, m_paResourceClassInfo);
-	HashGameDataCombine(m_gameDataHash, writeWord, m_paResourceInfo);
-	HashGameDataCombine(m_gameDataHash, writeWord, m_paBuildInfo);
-	HashGameDataCombine(m_gameDataHash, writeWord, m_paHandicapInfo);
-	HashGameDataCombine(m_gameDataHash, writeWord, m_paGameSpeedInfo);
-	HashGameDataCombine(m_gameDataHash, writeWord, m_paDiploModifierInfo);
-	HashGameDataCombine(m_gameDataHash, writeWord, m_paTurnTimerInfo);
-	HashGameDataCombine(m_gameDataHash, writeWord, m_paCivilizationInfo);
-	HashGameDataCombine(m_gameDataHash, writeWord, m_paMinorCivInfo);
-	HashGameDataCombine(m_gameDataHash, writeWord, m_paLeaderHeadInfo);
-	HashGameDataCombine(m_gameDataHash, writeWord, m_paProcessInfo);
-	HashGameDataCombine(m_gameDataHash, writeWord, m_paVoteInfo);
-	HashGameDataCombine(m_gameDataHash, writeWord, m_paBuildingClassInfo);
-	HashGameDataCombine(m_gameDataHash, writeWord, m_paUnitClassInfo);
-	HashGameDataCombine(m_gameDataHash, writeWord, m_paSpecialUnitInfo);
-	HashGameDataCombine(m_gameDataHash, writeWord, m_paVoteSourceInfo);
-	HashGameDataCombine(m_gameDataHash, writeWord, m_paEventInfo);
-	HashGameDataCombine(m_gameDataHash, writeWord, m_paEventChoiceInfo);
-	HashGameDataCombine(m_gameDataHash, writeWord, m_paCityEventInfo);
-	HashGameDataCombine(m_gameDataHash, writeWord, m_paCityEventChoiceInfo);
-	//HashGameDataCombine(m_gameDataHash, writeWord, m_paEventLinkingInfo);
-	//HashGameDataCombine(m_gameDataHash, writeWord, m_paEventChoiceLinkingInfo);
-	//HashGameDataCombine(m_gameDataHash, writeWord, m_paCityEventLinkingInfo);
-	//HashGameDataCombine(m_gameDataHash, writeWord, m_paCityEventChoiceLinkingInfo);
-	HashGameDataCombine(m_gameDataHash, writeWord, m_paContractInfo);
-	HashGameDataCombine(m_gameDataHash, writeWord, m_paUnitCombatClassInfo);
-	HashGameDataCombine(m_gameDataHash, writeWord, m_paUnitAIInfos);
-	HashGameDataCombine(m_gameDataHash, writeWord, m_paGameOptionInfos);
-	HashGameDataCombine(m_gameDataHash, writeWord, m_paMPOptionInfos);
-	HashGameDataCombine(m_gameDataHash, writeWord, m_paPlayerOptionInfos);
-	HashGameDataCombine(m_gameDataHash, writeWord, m_paSpecialistInfo);
-	HashGameDataCombine(m_gameDataHash, writeWord, m_paActionInfo);
-	HashGameDataCombine(m_gameDataHash, writeWord, m_paMissionInfo);
-	HashGameDataCombine(m_gameDataHash, writeWord, m_paControlInfo);
-	HashGameDataCombine(m_gameDataHash, writeWord, m_paCommandInfo);
-	HashGameDataCombine(m_gameDataHash, writeWord, m_paAutomateInfo);
-	HashGameDataCombine(m_gameDataHash, writeWord, m_aEraInfo);
-	HashGameDataCombine(m_gameDataHash, writeWord, m_paHurryInfo);
-	HashGameDataCombine(m_gameDataHash, writeWord, m_paVictoryInfo);
-	HashGameDataCombine(m_gameDataHash, writeWord, m_paSmallAwardInfo);
-	HashGameDataCombine(m_gameDataHash, writeWord, m_paEntityEventInfo);
-	HashGameDataCombine(m_gameDataHash, writeWord, m_paUnitDomainInfo);
-	HashGameDataCombine(m_gameDataHash, writeWord, m_paMultiUnitFormationInfo);
-	HashGameDataCombine(m_gameDataHash, writeWord, m_pEconomicAIStrategies->GetEconomicAIStrategyEntries());
-	HashGameDataCombine(m_gameDataHash, writeWord, m_pCitySpecializations->GetCitySpecializationEntries());
-	HashGameDataCombine(m_gameDataHash, writeWord, m_pMilitaryAIStrategies->GetMilitaryAIStrategyEntries());
-	HashGameDataCombine(m_gameDataHash, writeWord, m_pAIGrandStrategies->GetAIGrandStrategyEntries());
-	HashGameDataCombine(m_gameDataHash, writeWord, m_pAICityStrategies->GetAICityStrategyEntries());
-	HashGameDataCombine(m_gameDataHash, writeWord, m_pPolicies->GetPolicyEntries());
-	HashGameDataCombine(m_gameDataHash, writeWord, m_pTechs->GetTechEntries());
-	HashGameDataCombine(m_gameDataHash, writeWord, m_pBuildings->GetBuildingEntries());
-	HashGameDataCombine(m_gameDataHash, writeWord, m_pUnits->GetUnitEntries());
-	HashGameDataCombine(m_gameDataHash, writeWord, m_pProjects->GetProjectEntries());
-	HashGameDataCombine(m_gameDataHash, writeWord, m_pPromotions->GetPromotionEntries());
-	HashGameDataCombine(m_gameDataHash, writeWord, m_pImprovements->GetImprovementEntries());
-	HashGameDataCombine(m_gameDataHash, writeWord, m_pEmphases->GetEmphasisEntries());
-	HashGameDataCombine(m_gameDataHash, writeWord, m_pTraits->GetTraitEntries());
-	HashGameDataCombine(m_gameDataHash, writeWord, m_pReligions->GetReligionEntries());
-	HashGameDataCombine(m_gameDataHash, writeWord, m_pBeliefs->GetBeliefEntries());
-	HashGameDataCombine(m_gameDataHash, writeWord, m_pSpyPassiveBonuses->GetSpyPassiveBonusEntries());
-	HashGameDataCombine(m_gameDataHash, writeWord, m_pSpyPassiveBonusesDiplomat->GetSpyPassiveBonusDiplomatEntries());
-	HashGameDataCombine(m_gameDataHash, writeWord, m_pLeagueSpecialSessions->GetLeagueSpecialSessionEntries());
-	HashGameDataCombine(m_gameDataHash, writeWord, m_pLeagueNames->GetLeagueNameEntries());
-	HashGameDataCombine(m_gameDataHash, writeWord, m_pLeagueProjects->GetLeagueProjectEntries());
-	HashGameDataCombine(m_gameDataHash, writeWord, m_pLeagueProjectRewards->GetLeagueProjectRewardEntries());
-	HashGameDataCombine(m_gameDataHash, writeWord, m_pResolutions->GetResolutionEntries());
-	HashGameDataCombine(m_gameDataHash, writeWord, m_pNotifications->GetNotificationEntries());
-	HashGameDataCombine(m_gameDataHash, writeWord, m_pAchievements->GetAchievementEntries());
-	HashGameDataCombine(m_gameDataHash, writeWord, m_pCorporations->GetCorporationEntries());
-	HashGameDataCombine(m_gameDataHash, writeWord, m_pContracts->GetContractEntries());
+	hasher.AddEntries(m_pPolicies->GetPolicyBranchEntries());
+	hasher.Add(static_cast<unsigned int>(getNumFlavorTypes()));
+	for (int iI = 0; iI < getNumFlavorTypes(); iI++)
+		hasher.Add(FStringHash(getFlavorTypes(static_cast<FlavorTypes>(iI)).c_str()));
+	m_gameDataHash = hasher.GetHash();
 }
 
 const vector<BuildingTypes>& CvGlobals::getBuildingInteractions(BuildingTypes eRefBuilding) const

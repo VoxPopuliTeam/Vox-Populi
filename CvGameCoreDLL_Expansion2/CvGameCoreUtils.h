@@ -134,6 +134,12 @@ private:
 bool IsMiniDumpDisabledByUser();
 bool AreErrorPopupsSuppressed();
 
+// A save is being loaded whose game data (the types of the database tables, CvGlobals::getGameDataHash) differs
+// from the active database. Writes the reason to CustomMods.log and asks the player whether to load it anyway.
+// Returns false when the player answers no (the caller closes the game); true otherwise, and always when error
+// popups are turned off (the load goes on as before).
+bool AskLoadSaveWithOtherGameData(const char* szSaveGamecoreVersion);
+
 // Folder for crashes.log, the minidumps and CvAssert.log, without a trailing
 // separator: "crashlogs" in the game's working directory (the installation
 // directory), or an absolute folder from config.ini [Vox Populi] CrashLogPath
