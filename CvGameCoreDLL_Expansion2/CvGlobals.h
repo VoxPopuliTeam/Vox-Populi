@@ -163,9 +163,12 @@ class CvGlobals
 public:
 	enum SaveVersionTags
 	{
+		// Every change of the save layout adds a version. New fields are read only from saves that have at least that version.
 		// Version 0 has no AI overrides. Preserve them on load and save even when unused.
 		SAVE_VERSION_AI_OVERRIDES = 1,
 		SAVE_VERSION_LATEST = SAVE_VERSION_AI_OVERRIDES,
+		// The oldest version that can still be read. A change after which older saves can't be read raises it to the latest.
+		SAVE_VERSION_OLDEST = 0,
 	};
 
 	typedef stdext::hash_map<std::string /* type string */, int /* info index */> InfosMap;

@@ -36,6 +36,8 @@ const int SAVE_MAJOR_CIVS_TAG = 0x4D434300;
 // being loaded, else the host's settings when joining a network game. iOtherMaxMajorCivs: the save's or host's
 // MAX_MAJOR_CIVS, -1 for a save from before saves stored it.
 void ReportMajorCivCountMismatch(bool bSave, int iOtherMaxMajorCivs);
+// The same for a save with a save version that this game can't read, newer or older than those it can.
+void ReportSaveVersionMismatch(bool bNewer);
 
 // The game saves through a stream that compresses every write it is given on its own, and the game core
 // writes one field (a few bytes) at a time, so a save spends most of its time on the compressor's per-call
