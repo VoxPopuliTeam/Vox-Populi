@@ -1,0 +1,482 @@
+set(GAMECORE_SRC
+    CustomMods.h
+    CvAchievementInfo.h
+    CvAchievementUnlocker.h
+    CvAdvisorCounsel.h
+    CvAdvisorRecommender.h
+    CvAIOperation.h
+    CvAlignedStorage.h
+    CvArea.h
+    CvArmyAI.h
+    CvAStar.h
+    CvAStarNode.h
+    CvBarbarians.h
+    CvBeliefClasses.h
+    CvBitfield.h
+    CvBuilderTaskingAI.h
+    CvBuildingClasses.h
+    CvBuildingProductionAI.h
+    CvCity.h
+    CvCityAI.h
+    CvCityCitizens.h
+    CvCityConnections.h
+    CvCityManager.h
+    CvCitySpecializationAI.h
+    CvCityStrategyAI.h
+    CvContractClasses.h
+    CvCorporationClasses.h
+    CvCultureClasses.h
+    CvDangerPlots.h
+    CvDatabaseUtility.h
+    CvDealAI.h
+    CvDealClasses.h
+    CvDefines.h
+    CvDiplomacyAI.h
+    CvDiplomacyAIEnums.h
+    CvDiplomacyRequests.h
+    CvDistanceMap.h
+    CvDllBuildInfo.h
+    CvDllBuildingInfo.h
+    CvDllCity.h
+    CvDllCivilizationInfo.h
+    CvDllColorInfo.h
+    CvDllCombatInfo.h
+    CvDllContext.h
+    CvDllDatabaseUtility.h
+    CvDllDeal.h
+    CvDllDealAI.h
+    CvDllDiplomacyAI.h
+    CvDllDlcPackageInfo.h
+    CvDllEraInfo.h
+    CvDLLFAStarIFaceBase.h
+    CvDllFeatureInfo.h
+    CvDllGame.h
+    CvDllGameAsynch.h
+    CvDllGameDeals.h
+    CvDllGameOptionInfo.h
+    CvDllGameSpeedInfo.h
+    CvDllHandicapInfo.h
+    CvDllImprovementInfo.h
+    CvDllInterfaceModeInfo.h
+    CvDllLeaderheadInfo.h
+    CvDllMap.h
+    CvDllMinorCivInfo.h
+    CvDllMissionData.h
+    CvDllMissionInfo.h
+    CvDllNetInitInfo.h
+    CvDllNetLoadGameInfo.h
+    CvDllNetMessageExt.h
+    CvDllNetMessageHandler.h
+    CvDllNetworkSyncronization.h
+    CvDllPathFinderUpdate.h
+    CvDllPlayer.h
+    CvDllPlayerColorInfo.h
+    CvDllPlayerOptionInfo.h
+    CvDllPlot.h
+    CvDllPolicyInfo.h
+    CvDllPreGame.h
+    CvDllPromotionInfo.h
+    CvDllRandom.h
+    CvDllResourceInfo.h
+    CvDllScriptSystemUtility.h
+    CvDllTeam.h
+    CvDllTechInfo.h
+    CvDllTerrainInfo.h
+    CvDllUnit.h
+    CvDllUnitCombatClassInfo.h
+    CvDllUnitInfo.h
+    CvDllVersion.h
+    CvDllVictoryInfo.h
+    CvDllWorldBuilderMapLoader.h
+    CvDllWorldInfo.h
+    CvEconomicAI.h
+    CvEmphasisClasses.h
+    CvEnumMap.h
+    CvEnumMapSerialization.h
+    CvEnumsUtil.h
+    CvEspionageClasses.h
+    CvEventLog.h
+    CvFlavorManager.h
+    CvGame.h
+    CvGameCoreDLL.h
+    CvGameCoreDLLPCH.h
+    CvGameCoreEnums.h
+    CvGameCoreEnumSerialization.h
+    CvGameCoreStructs.h
+    CvGameCoreUtils.h
+    CvGameQueries.h
+    CvGameTextMgr.h
+    CvGlobals.h
+    CvGoodyHuts.h
+    CvGrandStrategyAI.h
+    CvGreatPersonInfo.h
+    CvHomelandAI.h
+    CvImprovementClasses.h
+    CvInfos.h
+    CvInfosSerializationHelper.h
+    CvInternalGameCoreUtils.h
+    CvLoggerCSV.h
+    CvMap.h
+    CvMapGenerator.h
+    CvMeta.h
+    CvMilitaryAI.h
+    CvMinorCivAI.h
+    CvNotificationClasses.h
+    CvNotifications.h
+    CvPlayer.h
+    CvPlayerAI.h
+    CvPlayerManager.h
+    CvPlot.h
+    CvPlotInfo.h
+    CvPlotManager.h
+    CvPoint.h
+    CvPolicyAI.h
+    CvPolicyClasses.h
+    CvPopupInfoSerialization.h
+    CvPreGame.h
+    CvProcessProductionAI.h
+    CvProjectClasses.h
+    CvProjectProductionAI.h
+    CvPromotionClasses.h
+    CvRandom.h
+    CvReligionClasses.h
+    CvReplayInfo.h
+    CvReplayMessage.h
+    CvSerialize.h
+    CvSiteEvaluationClasses.h
+    CvSpan.h
+    CvSpanSerialization.h
+    CvStartPositioner.h
+    cvStopWatch.h
+    CvTacticalAI.h
+    CvTacticalAnalysisMap.h
+    CvTargeting.h
+    CvTeam.h
+    CvTechAI.h
+    CvTechClasses.h
+    CvTradeClasses.h
+    CvTraitClasses.h
+    CvTreasury.h
+    CvTypes.h
+    CvUnit.h
+    CvUnitClasses.h
+    CvUnitCombat.h
+    CvUnitCycler.h
+    CvUnitMission.h
+    CvUnitMovement.h
+    CvUnitProductionAI.h
+    CvVotingClasses.h
+    CvWonderProductionAI.h
+    CvWorldBuilderMapLoader.h
+    HHMods.h
+    resource.h
+    SqliteLogger.h
+    SqliteLoggerRegistrations.h
+    TContainer.h
+    ../CvGameCoreDLLUtil/include/CvEnums.h
+    Exe/CvExe.h
+    Exe/CvExeAddresses.h
+    Exe/CvExeApi.h
+    Exe/CvExeBuild.h
+    Exe/CvExeSymbols.h
+    Lua/!CvLuaApi.h
+    Lua/!CvLuaApiExec.h
+    Lua/!CvLuaApiInstanceTemplates.h
+    Lua/!CvScriptingUID.h
+    Lua/!VpScriptingSupport.h
+    Lua/CvLuaArea.h
+    Lua/CvLuaArgsHandle.h
+    Lua/CvLuaCity.h
+    Lua/CvLuaDeal.h
+    Lua/CvLuaGame.h
+    Lua/CvLuaLeague.h
+    Lua/CvLuaMap.h
+    Lua/CvLuaPlayer.h
+    Lua/CvLuaPlot.h
+    Lua/CvLuaSupport.h
+    Lua/CvLuaTeam.h
+    Lua/CvLuaTeamTech.h
+    Lua/CvLuaUnit.h
+    _precompile.cpp
+    CustomMods.cpp
+    CvAchievementInfo.cpp
+    CvAchievementUnlocker.cpp
+    CvAdvisorCounsel.cpp
+    CvAdvisorRecommender.cpp
+    CvAIOperation.cpp
+    CvArea.cpp
+    CvArmyAI.cpp
+    CvAStar.cpp
+    CvAStarNode.cpp
+    CvBarbarians.cpp
+    CvBeliefClasses.cpp
+    CvBuilderTaskingAI.cpp
+    CvBuildingClasses.cpp
+    CvBuildingProductionAI.cpp
+    CvCity.cpp
+    CvCityAI.cpp
+    CvCityCitizens.cpp
+    CvCityConnections.cpp
+    CvCityManager.cpp
+    CvCitySpecializationAI.cpp
+    CvCityStrategyAI.cpp
+    CvContractClasses.cpp
+    CvCorporationClasses.cpp
+    CvCultureClasses.cpp
+    CvDangerPlots.cpp
+    CvDatabaseUtility.cpp
+    CvDealAI.cpp
+    CvDealClasses.cpp
+    CvDiplomacyAI.cpp
+    CvDiplomacyRequests.cpp
+    CvDistanceMap.cpp
+    CvDllBuildInfo.cpp
+    CvDllBuildingInfo.cpp
+    CvDllCity.cpp
+    CvDllCivilizationInfo.cpp
+    CvDllColorInfo.cpp
+    CvDllCombatInfo.cpp
+    CvDllContext.cpp
+    CvDllDatabaseUtility.cpp
+    CvDllDeal.cpp
+    CvDllDealAI.cpp
+    CvDllDiplomacyAI.cpp
+    CvDllDlcPackageInfo.cpp
+    CvDllEraInfo.cpp
+    CvDllFeatureInfo.cpp
+    CvDllGame.cpp
+    CvDllGameAsynch.cpp
+    CvDllGameDeals.cpp
+    CvDllGameOptionInfo.cpp
+    CvDllGameSpeedInfo.cpp
+    CvDllHandicapInfo.cpp
+    CvDllImprovementInfo.cpp
+    CvDllInterfaceModeInfo.cpp
+    CvDllLeaderheadInfo.cpp
+    CvDllMap.cpp
+    CvDllMinorCivInfo.cpp
+    CvDllMissionData.cpp
+    CvDllMissionInfo.cpp
+    CvDllNetInitInfo.cpp
+    CvDllNetLoadGameInfo.cpp
+    CvDllNetMessageExt.cpp
+    CvDllNetMessageHandler.cpp
+    CvDllNetworkSyncronization.cpp
+    CvDllPathFinderUpdate.cpp
+    CvDllPlayer.cpp
+    CvDllPlayerColorInfo.cpp
+    CvDllPlayerOptionInfo.cpp
+    CvDllPlot.cpp
+    CvDllPolicyInfo.cpp
+    CvDllPreGame.cpp
+    CvDllPromotionInfo.cpp
+    CvDllRandom.cpp
+    CvDllResourceInfo.cpp
+    CvDllScriptSystemUtility.cpp
+    CvDllTeam.cpp
+    CvDllTechInfo.cpp
+    CvDllTerrainInfo.cpp
+    CvDllUnit.cpp
+    CvDllUnitCombatClassInfo.cpp
+    CvDllUnitInfo.cpp
+    CvDllVictoryInfo.cpp
+    CvDllWorldBuilderMapLoader.cpp
+    CvDllWorldInfo.cpp
+    CvEconomicAI.cpp
+    CvEmphasisClasses.cpp
+    CvEspionageClasses.cpp
+    CvEventLog.cpp
+    CvFlavorManager.cpp
+    CvGame.cpp
+    CvGameCoreDLL.cpp
+    CvGameCoreEnumSerialization.cpp
+    CvGameCoreStructs.cpp
+    CvGameCoreUtils.cpp
+    CvGameQueries.cpp
+    CvGameTextMgr.cpp
+    CvGlobals.cpp
+    CvGoodyHuts.cpp
+    CvGrandStrategyAI.cpp
+    CvGreatPersonInfo.cpp
+    CvHomelandAI.cpp
+    CvImprovementClasses.cpp
+    CvInfos.cpp
+    CvInfosSerializationHelper.cpp
+    CvInternalGameCoreUtils.cpp
+    CvLoggerCSV.cpp
+    CvMap.cpp
+    CvMapGenerator.cpp
+    CvMilitaryAI.cpp
+    CvMinorCivAI.cpp
+    CvNotificationClasses.cpp
+    CvNotifications.cpp
+    CvPlayer.cpp
+    CvPlayerAI.cpp
+    CvPlayerManager.cpp
+    CvPlot.cpp
+    CvPlotInfo.cpp
+    CvPlotManager.cpp
+    CvPolicyAI.cpp
+    CvPolicyClasses.cpp
+    CvPopupInfoSerialization.cpp
+    CvPreGame.cpp
+    CvProcessProductionAI.cpp
+    CvProjectClasses.cpp
+    CvProjectProductionAI.cpp
+    CvPromotionClasses.cpp
+    CvRandom.cpp
+    CvReligionClasses.cpp
+    CvReplayInfo.cpp
+    CvReplayMessage.cpp
+    CvSerialize.cpp
+    CvSiteEvaluationClasses.cpp
+    CvStartPositioner.cpp
+    cvStopWatch.cpp
+    CvTacticalAI.cpp
+    CvTacticalAnalysisMap.cpp
+    CvTargeting.cpp
+    CvTeam.cpp
+    CvTechAI.cpp
+    CvTechClasses.cpp
+    CvTradeClasses.cpp
+    CvTraitClasses.cpp
+    CvTreasury.cpp
+    CvTypes.cpp
+    CvUnit.cpp
+    CvUnitClasses.cpp
+    CvUnitCombat.cpp
+    CvUnitCycler.cpp
+    CvUnitMission.cpp
+    CvUnitMovement.cpp
+    CvUnitProductionAI.cpp
+    CvVotingClasses.cpp
+    CvWonderProductionAI.cpp
+    CvWorldBuilderMapLoader.cpp
+    SqliteLogger.cpp
+    Exe/CvExe.cpp
+    Exe/CvExeApi.cpp
+    Exe/CvExeBuild.cpp
+    Exe/CvExeSymbols.cpp
+    Lua/CvLuaArea.cpp
+    Lua/CvLuaArgsHandle.cpp
+    Lua/CvLuaCity.cpp
+    Lua/CvLuaDeal.cpp
+    Lua/CvLuaEnums.cpp
+    Lua/CvLuaExe.cpp
+    Lua/CvLuaFractal.cpp
+    Lua/CvLuaGame.cpp
+    Lua/CvLuaGameInfo.cpp
+    Lua/CvLuaLeague.cpp
+    Lua/CvLuaMap.cpp
+    Lua/CvLuaPlayer.cpp
+    Lua/CvLuaPlot.cpp
+    Lua/CvLuaSupport.cpp
+    Lua/CvLuaTeam.cpp
+    Lua/CvLuaTeamTech.cpp
+    Lua/CvLuaUnit.cpp
+)
+
+include("${PROJECT_SOURCE_DIR}/cmake/check-sources.cmake")
+
+add_library(CvGameCore_Expansion2 SHARED)
+
+target_sources(CvGameCore_Expansion2 PRIVATE
+    ${GAMECORE_SRC}
+    CvGameCoreDLL.def
+)
+
+target_include_directories(CvGameCore_Expansion2 PRIVATE
+    "${CMAKE_CURRENT_SOURCE_DIR}"
+    "${PROJECT_SOURCE_DIR}/CvWorldBuilderMap/include"
+    "${PROJECT_SOURCE_DIR}/CvGameCoreDLLUtil/include"
+    "${PROJECT_SOURCE_DIR}/CvLocalization/include"
+    "${PROJECT_SOURCE_DIR}/CvGameDatabase/include"
+    "${PROJECT_SOURCE_DIR}/FirePlace/include"
+    "${PROJECT_SOURCE_DIR}/FirePlace/include/FireWorks"
+    "${PROJECT_SOURCE_DIR}/ThirdPartyLibs/Lua51/include"
+)
+
+set_target_properties(CvGameCore_Expansion2 PROPERTIES DEFINE_SYMBOL CVGAMECOREDLL_EXPORTS)
+target_compile_definitions(CvGameCore_Expansion2 PRIVATE
+    FXS_IS_DLL
+    WIN32
+    _WINDOWS
+    _USRDLL
+    _WINDLL
+    EXTERNAL_PAUSING
+    FINAL_RELEASE
+    _CRT_SECURE_NO_WARNINGS
+    $<$<CONFIG:Release>:STRONG_ASSUMPTIONS>
+    $<$<CONFIG:Release>:NDEBUG>
+    $<$<CONFIG:Release>:VPRELEASE_ERRORMSG>
+    $<$<CONFIG:Debug>:VPDEBUG>
+)
+
+target_compile_options(CvGameCore_Expansion2 PRIVATE /GS /EHsc /fp:precise /Zc:wchar_t)
+target_link_options(CvGameCore_Expansion2 PRIVATE
+    /DEBUG
+    /DYNAMICBASE
+    /NXCOMPAT
+    /SUBSYSTEM:WINDOWS
+    $<$<CONFIG:Release>:/OPT:REF>
+    $<$<CONFIG:Release>:/OPT:ICF>
+)
+
+if(CMAKE_CXX_COMPILER_ID STREQUAL "Clang")
+    target_sources(CvGameCore_Expansion2 PRIVATE "${PROJECT_SOURCE_DIR}/clang.cpp")
+    target_compile_options(CvGameCore_Expansion2 PRIVATE
+        -msse3
+        -Wno-invalid-offsetof
+        -Wno-tautological-constant-out-of-range-compare
+        -Wno-comment
+        # An error in clang before 20, which later versions no longer know.
+        $<$<VERSION_LESS:$<CXX_COMPILER_VERSION>,20>:-Wno-enum-constexpr-conversion>
+        "$<$<CONFIG:Release>:/Ox;/Ob2;/Zo;-flto>"
+        "$<$<CONFIG:Debug>:/Od;/Oy->"
+    )
+    target_link_options(CvGameCore_Expansion2 PRIVATE /MANIFEST:EMBED)
+    # These two .lib files hold code only link.exe can read, so clang builds use the .obj made from them.
+    set(prebuilt_type obj)
+else()
+    target_sources(CvGameCore_Expansion2 PRIVATE CvGameCoreDLL.rc)
+    target_compile_options(CvGameCore_Expansion2 PRIVATE
+        $<$<COMPILE_LANGUAGE:CXX>:/W3>
+        $<$<COMPILE_LANGUAGE:CXX>:/Zm450>
+        "$<$<AND:$<CONFIG:Release>,$<COMPILE_LANGUAGE:CXX>>:/Ox;/Oy-;/GL>"
+        "$<$<AND:$<CONFIG:Debug>,$<COMPILE_LANGUAGE:CXX>>:/Od;/Oy-;/RTC1>"
+    )
+    target_link_options(CvGameCore_Expansion2 PRIVATE $<$<CONFIG:Release>:/LTCG>)
+    set(prebuilt_type lib)
+endif()
+
+target_link_libraries(CvGameCore_Expansion2 PRIVATE
+    "${PROJECT_SOURCE_DIR}/CvWorldBuilderMap/lib/CvWorldBuilderMapWin32.${prebuilt_type}"
+    "${PROJECT_SOURCE_DIR}/CvGameCoreDLLUtil/lib/CvGameCoreDLLUtilWin32.lib"
+    "${PROJECT_SOURCE_DIR}/CvLocalization/lib/CvLocalizationWin32.lib"
+    "${PROJECT_SOURCE_DIR}/CvGameDatabase/lib/CvGameDatabaseWin32.lib"
+    "${PROJECT_SOURCE_DIR}/FirePlace/lib/FireWorksWin32.${prebuilt_type}"
+    "${PROJECT_SOURCE_DIR}/FirePlace/lib/FLuaWin32.lib"
+    "${PROJECT_SOURCE_DIR}/ThirdPartyLibs/Lua51/lib/lua51_Win32.lib"
+    winmm kernel32 user32 gdi32 winspool comdlg32 advapi32 shell32 ole32 oleaut32 uuid odbc32 odbccp32
+)
+
+if(NOT CMAKE_HOST_WIN32)
+    # The prebuilt files ask for these as "Version.lib", "MSVCRT.lib" and "OLDNAMES.lib": other files than the lowercase ones on Linux.
+    target_link_options(CvGameCore_Expansion2 PRIVATE /NODEFAULTLIB:Version.lib /NODEFAULTLIB:MSVCRT.lib /NODEFAULTLIB:OLDNAMES.lib)
+    target_link_libraries(CvGameCore_Expansion2 PRIVATE version msvcrt oldnames)
+endif()
+
+# Precompiled header. Not target_precompile_headers: every source includes CvGameCoreDLLPCH.h itself.
+set(pch "${CMAKE_CURRENT_BINARY_DIR}/CvGameCoreDLLPCH.pch")
+set(pch_users ${GAMECORE_SRC})
+list(FILTER pch_users INCLUDE REGEX "\\.cpp$")
+list(REMOVE_ITEM pch_users _precompile.cpp)
+set_source_files_properties(_precompile.cpp PROPERTIES
+    COMPILE_OPTIONS "/YcCvGameCoreDLLPCH.h;/Fp${pch}"
+    OBJECT_OUTPUTS "${pch}"
+)
+
+set_source_files_properties(${pch_users} PROPERTIES
+    COMPILE_OPTIONS "/YuCvGameCoreDLLPCH.h;/Fp${pch}"
+    OBJECT_DEPENDS "${pch}"
+)

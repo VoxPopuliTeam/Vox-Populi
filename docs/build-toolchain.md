@@ -9,6 +9,7 @@ This guide explains the Visual Studio toolchain requirements for building the Co
 - [Installation Order](#installation-order)
 - [Troubleshooting](#troubleshooting)
 - [Alternative: Clang Build](#alternative-clang-build)
+- [CMake Build](#cmake-build)
 - [Additional Resources](#additional-resources)
 
 ## Overview
@@ -156,6 +157,43 @@ CI uses this script for its clang build. Both CI build jobs install the compiler
 For local development, either script works: `build_vp_clang.py` with VC9's `VS90COMNTOOLS` set, or `build_vp_clang_sdk.py` with VC9 and SDK 7.0 (`install-vc9.ps1`) or 7.0A (installed with VS2010).
 
 See `DEVELOPMENT.md` for more details on the clang build option.
+
+## CMake Build
+
+`CMakeLists.txt` builds the same DLL as the clang scripts and the Visual Studio project. It stands next to them: releases don't use it.
+
+It needs CMake 3.25 or later and Ninja (both come with Visual Studio 2022's "C++ CMake tools for Windows"), VC9 SP1 and Windows SDK 7.0, 7.0A or 6.0A (`install-vc9.ps1` installs them), and for the clang presets a 64-bit LLVM in `PATH`. A developer prompt is not needed.
+
+```
+cmake --preset clang-release
+cmake --build --preset clang-release
+```
+
+| Preset | Compiler | Same as |
+|--------|----------|---------|
+| `clang-release`, `clang-debug` (Windows and Linux) | `clang-cl` and `lld-link` | `build_vp_clang.py` |
+| `vc9-release`, `vc9-debug` (Windows) | `cl.exe` and `link.exe` of VC9 | `VoxPopuli_vs2013.sln` |
+
+The DLL and its `.pdb` are in `cmake-build/<preset>`. Only changed files are compiled again. Visual Studio 2022, Visual Studio Code and CLion open the folder and offer the presets.
+
+- A new `.cpp` or `.h` file goes into `CvGameCoreDLL_Expansion2/CMakeLists.txt` too. Configuring fails when that list and `VoxPopuli.vcxproj` differ.
+- To choose the SDK or the VC9 folder: `cmake --preset clang-release -DWINDOWS_SDK_DIR="C:/Program Files (x86)/Microsoft SDKs/Windows/v7.0A"`, `-DVC9_DIR=...`.
+
+### On Linux
+
+The clang presets build the DLL on Linux too, with the clang of the distribution. VC9 SP1 and Windows SDK 7.0 are only needed as headers and libraries; `extract-vc9.sh` of [vc9-toolset](https://github.com/JohnsterID/vc9-toolset) downloads them (1.5 GB) and unpacks them into a folder. On Ubuntu 24.04:
+
+```
+sudo apt install clang clang-tools lld llvm cmake ninja-build git curl msitools p7zip-full
+git clone https://github.com/JohnsterID/vc9-toolset
+vc9-toolset/extract-vc9.sh ~/vc9sp1
+
+export VC9_ROOT=~/vc9sp1 PATH=/usr/lib/llvm-18/bin:$PATH
+cmake --preset clang-release
+cmake --build --preset clang-release
+```
+
+`clang-cl` and `lld-link` are in LLVM's own folder (`/usr/lib/llvm-<version>/bin`), which is why it goes into `PATH`.
 
 ## Additional Resources
 
