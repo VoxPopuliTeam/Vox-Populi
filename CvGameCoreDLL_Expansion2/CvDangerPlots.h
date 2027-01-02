@@ -143,6 +143,7 @@ struct CvDangerPlotContents
 	int GetDanger(const CvUnit* pUnit, const SUnitIDValueContainer& extraUnitDamage, int iExtraDamage, AirActionType iAirAction, class CDangerCache* pCache = NULL, const CvTacticalPosition* plan = NULL);
 	int GetDanger(const CvCity* pCity, const CvUnit* pPretendGarrison, const SUnitIDValueContainer& extraUnitDamage, int iExtraSelfDamage = 0, const CvTacticalPosition* plan = NULL);
 	std::vector<CvUnit*> GetPossibleAttackers(TeamTypes eTeamForVisibilityCheck) const;
+	bool HasPossibleAttacker(TeamTypes eTeamForVisibilityCheck) const;
 
 	// should not normally be used if a city or unit is known, primarily for compatibility
 	int GetDanger(bool bFixedDamageOnly);
@@ -186,6 +187,7 @@ public:
 	int GetPlannedDanger(const CvPlot& plot, const CvUnit* unit, const CvTacticalPosition& plan, int damage, CDangerCache& cache, CDangerCache* attacks);
 
 	std::vector<CvUnit*> GetPossibleAttackers(const CvPlot& Plot, TeamTypes eTeamForVisibilityCheck) const;
+	bool HasPossibleAttacker(const CvPlot& Plot, TeamTypes eTeamForVisibilityCheck) const;
 	bool IsKnownAttacker(const CvUnit* pUnit) const;
 	bool AddKnownAttacker(const CvUnit* pUnit);
 	const UnitSet& GetVanishedUnits() const { return m_vanishedUnits; }

@@ -5988,7 +5988,7 @@ bool CvUnit::canScrap(bool bTestVisible, CvString* toolTipSink) const
 	if (!bTestVisible)
 	{
 		//prevent an exploit where players disband units to deny kill yields to their enemies
-		if (MOD_BALANCE_VP && getDomainType() != DOMAIN_AIR && !GET_PLAYER(m_eOwner).GetPossibleAttackers(*plot(), getTeam()).empty() && !plot()->isCity())
+		if (MOD_BALANCE_VP && getDomainType() != DOMAIN_AIR && GET_PLAYER(m_eOwner).HasPossibleAttacker(*plot(), getTeam()) && !plot()->isCity())
 		{
 			if (toolTipSink == NULL)
 				return false;
@@ -19833,7 +19833,7 @@ bool CvUnit::IsCoveringFriendlyCivilian() const
 
 		if(pLoopUnit && pLoopUnit->getTeam() == getTeam())
 			if(!pLoopUnit->IsCanDefend() && pLoopUnit->TurnProcessed())
-				return !kPlayer.GetPossibleAttackers(*myPlot, getTeam()).empty();
+				return kPlayer.HasPossibleAttacker(*myPlot, getTeam());
 	}
 
 	return false;

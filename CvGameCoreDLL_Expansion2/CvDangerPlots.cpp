@@ -463,6 +463,11 @@ std::vector<CvUnit*> CvDangerPlots::GetPossibleAttackers(const CvPlot& Plot, Tea
 	return m_DangerPlots[Plot.GetPlotIndex()].GetPossibleAttackers(eTeamForVisibilityCheck);
 }
 
+bool CvDangerPlots::HasPossibleAttacker(const CvPlot& Plot, TeamTypes eTeamForVisibilityCheck) const
+{
+	return !m_DangerPlots.empty() && m_DangerPlots[Plot.GetPlotIndex()].HasPossibleAttacker(eTeamForVisibilityCheck);
+}
+
 bool CvDangerPlots::IsKnownAttacker(const CvUnit* pUnit) const
 {
 	if (m_DangerPlots.empty()  || !pUnit || !pUnit->IsCanAttack())
@@ -1066,19 +1071,37 @@ int CvDangerPlotContents::GetDanger(const CvCity* pCity, const CvUnit* pPretendG
 	return iPlotDamage;
 }
 
+static CvUnit* GetPossibleAttacker(const std::pair<PlayerTypes, int>& unit, TeamTypes eTeamForVisibilityCheck)
+{
+	CvUnit* pAttacker = GET_PLAYER(unit.first).getUnit(unit.second);
+	if (!pAttacker || pAttacker->isDelayedDeath() || pAttacker->IsDead())
+		return NULL;
+
+	if (eTeamForVisibilityCheck != NO_TEAM && !pAttacker->plot()->isVisible(eTeamForVisibilityCheck))
+		return NULL;
+
+	return pAttacker;
+}
+
 std::vector<CvUnit*> CvDangerPlotContents::GetPossibleAttackers(TeamTypes eTeamForVisibilityCheck) const
 {
 	//ignore cities
 	std::vector<CvUnit*> vResult;
 	for (DangerUnitVector::const_iterator it = m_apUnits.begin(); it < m_apUnits.end(); ++it)
 	{
-		CvUnit* pAttacker = GET_PLAYER(it->first).getUnit(it->second);
-		if (pAttacker && !pAttacker->isDelayedDeath() && !pAttacker->IsDead())
-		{
-			if (eTeamForVisibilityCheck == NO_TEAM || pAttacker->plot()->isVisible(eTeamForVisibilityCheck))
-				vResult.push_back(pAttacker);
-		}
+		CvUnit* pAttacker = GetPossibleAttacker(*it, eTeamForVisibilityCheck);
+		if (pAttacker)
+			vResult.push_back(pAttacker);
 	}
 
 	return vResult;
+}
+
+bool CvDangerPlotContents::HasPossibleAttacker(TeamTypes eTeamForVisibilityCheck) const
+{
+	for (DangerUnitVector::const_iterator it = m_apUnits.begin(); it < m_apUnits.end(); ++it)
+		if (GetPossibleAttacker(*it, eTeamForVisibilityCheck))
+			return true;
+
+	return false;
 }

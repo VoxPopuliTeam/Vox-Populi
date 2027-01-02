@@ -641,7 +641,7 @@ void CvTacticalAI::FindTacticalTargets()
 					{
 						int iDistance = GET_PLAYER(pOwningCity->getOwner()).GetCityDistanceInPlots(pLoopPlot);
 						//we want to stay for a while, so stay out of danger as far as possible
-						if (iDistance < 4 && m_pPlayer->GetPossibleAttackers(*pLoopPlot,NO_TEAM).empty())
+						if (iDistance < 4 && !m_pPlayer->HasPossibleAttacker(*pLoopPlot, NO_TEAM))
 						{
 							//try to stay away from land
 							int iWeight = pLoopPlot->GetSeaBlockadeScore(m_pPlayer->GetID());
@@ -11791,7 +11791,7 @@ void CvTacticalPosition::updateMoveAndAttackPlotsForUnit(SUnitStats unit)
 					if (!pUnit->isNativeDomain(pPlot))
 					{
 						//for embarked units, every attacker is bad news
-						if (bTargetIsEnemy || !kPlayer.GetPossibleAttackers(*pPlot, NO_TEAM).empty())
+						if (bTargetIsEnemy || kPlayer.HasPossibleAttacker(*pPlot, NO_TEAM))
 							continue;
 
 						CvTacticalDominanceZone* pZone = GET_PLAYER(ePlayer).GetTacticalAI()->GetTacticalAnalysisMap()->GetZoneByPlot(pPlot);

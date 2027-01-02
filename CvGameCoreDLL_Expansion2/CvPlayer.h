@@ -2624,6 +2624,7 @@ public:
 	int GetPlannedPlotDanger(const CvPlot& Plot, const CvUnit* pUnit, const class CvTacticalPosition& plan, int iExtraDamage, class CDangerCache& cache);
 	bool IsVanishedUnit(const IDInfo& id) const;
 	std::vector<CvUnit*> GetPossibleAttackers(const CvPlot& Plot, TeamTypes eTeamForVisibilityCheck);
+	bool HasPossibleAttacker(const CvPlot& Plot, TeamTypes eTeamForVisibilityCheck);
 
 	bool IsKnownAttacker(const CvUnit* pAttacker);
 	bool AddKnownAttacker(const CvUnit* pAttacker);

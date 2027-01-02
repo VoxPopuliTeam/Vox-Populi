@@ -47640,6 +47640,13 @@ std::vector<CvUnit*> CvPlayer::GetPossibleAttackers(const CvPlot& Plot, TeamType
 	return m_pDangerPlots->GetPossibleAttackers(Plot, eTeamForVisibilityCheck);
 }
 
+bool CvPlayer::HasPossibleAttacker(const CvPlot& Plot, TeamTypes eTeamForVisibilityCheck)
+{
+	UpdateDangerPlotsIfDirty();
+
+	return m_pDangerPlots->HasPossibleAttacker(Plot, eTeamForVisibilityCheck);
+}
+
 bool CvPlayer::IsKnownAttacker(const CvUnit* pAttacker)
 {
 	UpdateDangerPlotsIfDirty();

@@ -3641,7 +3641,7 @@ priority_queue<SPlotWithScore> CvPlayerAI::GetBestCultureBombPlots(const UnitTyp
 				}
 
 				// It's dangerous to go there - only check radius 1
-				if (bCheckDanger && iK < RING1_PLOTS && !GetPossibleAttackers(*pAdjacentPlot, getTeam()).empty())
+				if (bCheckDanger && iK < RING1_PLOTS && HasPossibleAttacker(*pAdjacentPlot, getTeam()))
 				{
 					iStealScore = 0;
 					break;
