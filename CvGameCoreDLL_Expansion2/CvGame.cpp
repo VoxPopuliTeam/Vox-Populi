@@ -11051,18 +11051,6 @@ void CvGame::Read(FDataStream& kStream)
 		CvGlobals::GameDataHash saveDataHash;
 		kStream >> saveDataHash;
 
-		if (saveDataHash != gameDataHash)
-		{
-			CUSTOMLOG(
-				"WARNING - Save data hash mismatch!\n"
-				"\tLoad will be attempted but corruption or crash is likely.\n"
-				"\tSave Hash = [%#010x-%#010x-%#010x-%#010x]\n"
-				"\tGame Hash = [%#010x-%#010x-%#010x-%#010x]",
-				saveDataHash[0], saveDataHash[1], saveDataHash[2], saveDataHash[3],
-				gameDataHash[0], gameDataHash[1], gameDataHash[2], gameDataHash[3]
-			);
-		}
-
 		//check the commit id that was used when generating this file
 		CvString save_gamecore_version;
 		kStream >> save_gamecore_version;
@@ -11082,6 +11070,23 @@ void CvGame::Read(FDataStream& kStream)
 			// later data, and the engine has no way to cancel a load once it has started: close the game instead.
 			ReportMajorCivCountMismatch(true, iSaveMaxMajorCivs);
 			TerminateProcess(GetCurrentProcess(), 1);
+		}
+
+		if (saveDataHash != gameDataHash && saveDataHash != GC.getOldGameDataHash())
+		{
+			CUSTOMLOG(
+				"WARNING - Save data hash mismatch!\n"
+				"\tCorruption or crash is likely.\n"
+				"\tSave Hash = [%#010x-%#010x-%#010x-%#010x]\n"
+				"\tGame Hash = [%#010x-%#010x-%#010x-%#010x]",
+				saveDataHash[0], saveDataHash[1], saveDataHash[2], saveDataHash[3],
+				gameDataHash[0], gameDataHash[1], gameDataHash[2], gameDataHash[3]
+			);
+			// Many saved arrays are sized by the database without a count, so a save made with other game data is
+			// misread from there on, and the engine has no way to cancel a load once it has started: let the player
+			// close the game instead.
+			if (!AskLoadSaveWithOtherGameData(save_gamecore_version.c_str()))
+				TerminateProcess(GetCurrentProcess(), 1);
 		}
 	}
 
