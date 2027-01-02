@@ -267,6 +267,15 @@ local function SetTooltip(tooltip, strTooltip)
 	tooltip.CityViewTooltipGrid:DoAutoSize();
 end
 
+-- World Congress projects finish; only continuous processes must end the queue.
+local function IsContinuousProcess(eOrder, eItem)
+	if eOrder ~= OrderTypes.ORDER_MAINTAIN then
+		return false;
+	end
+	local kProcessInfo = GameInfo.Processes[eItem];
+	return not GameInfo.LeagueProjects{Process = kProcessInfo.Type}();
+end
+
 ----------------------------------------------------------------
 -- Close the popup
 local function Close()
@@ -494,8 +503,8 @@ local function UpdateWindow(pCity)
 		end
 
 		for i = 1, iQueueLength do
-			local eOrder = pCity:GetOrderFromQueue(i - 1);
-			if eOrder == OrderTypes.ORDER_MAINTAIN then
+			local eOrder, eItem = pCity:GetOrderFromQueue(i - 1);
+			if IsContinuousProcess(eOrder, eItem) then
 				Close();
 				return;
 			end
