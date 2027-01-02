@@ -242,7 +242,7 @@ public:
 
 	void ClearAllCorporationsFromCity(CvCity* pCity);
 
-	void ClearCorporationFromCity(CvCity* pCity, CorporationTypes eCorporation, bool bAllButThis = false);
+	void ClearCorporationFromCity(CvCity* pCity, CorporationTypes eCorporation, bool bAllButThis = false, bool bExcludeVassals = false, bool bExcludeMasters = false);
 
 	void ClearCorporationFromForeignCities(bool bMinorsOnly = false, bool bExcludeVassals = false, bool bExcludeMasters = false);
 
